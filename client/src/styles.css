@@ -31,3 +31,4 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
   font-family: "Inter", system-ui, sans-serif; font-size: 14px; font-weight: 600;
   color: #c9c4ba; margin: 0 0 6px; letter-spacing: 0.01em;
 }
+main { padding-top: max(64px, env(safe-area-inset-top)); padding-bottom: max(120px, env(safe-area-inset-bottom)); }

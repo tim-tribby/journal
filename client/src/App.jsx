@@ -18,6 +18,31 @@ export default function App() {
     fetchGospels().then(setBooks).catch((e) => setError(e.message));
   }, []);
 
+  // Home-screen apps on iOS keep the page alive indefinitely. Whenever the app
+  // comes back to the foreground, compare the server's build version with the
+  // one we loaded and reload if it changed.
+  useEffect(() => {
+    let known = null;
+    const check = async () => {
+      try {
+        const res = await fetch("/api/version", { cache: "no-store" });
+        const { version } = await res.json();
+        if (known === null) known = version;
+        else if (version !== known) window.location.reload();
+      } catch {}
+    };
+    check();
+    const onVisible = () => document.visibilityState === "visible" && check();
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", check);
+    window.addEventListener("pageshow", check);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", check);
+      window.removeEventListener("pageshow", check);
+    };
+  }, []);
+
   useEffect(() => {
     if (books && window.location.hash) {
       document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
