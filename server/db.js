@@ -41,7 +41,7 @@ const stmts = {
   remove: db.prepare(`DELETE FROM entries WHERE id = ?`),
   stats: db.prepare(
     `SELECT COUNT(*) AS total,
-            SUM(LENGTH(body) - LENGTH(REPLACE(body, ' ', '')) + 1) AS words,
+            COALESCE(SUM(CASE WHEN body = '' THEN 0 ELSE LENGTH(body) - LENGTH(REPLACE(body, ' ', '')) + 1 END), 0) AS words,
             COUNT(DISTINCT date(created_at)) AS days
      FROM entries`
   ),
