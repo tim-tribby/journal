@@ -20,11 +20,6 @@ export default function App() {
 
   return (
     <>
-      <nav className="bar">
-        {books.map((b) => (
-          <a key={b.id} href={`#${b.id}`}>{b.name}</a>
-        ))}
-      </nav>
       <main>
         {books.map((b) => (
           <section key={b.id} id={b.id} className="book">

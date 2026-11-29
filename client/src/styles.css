@@ -6,35 +6,23 @@ body {
   line-height: 1.75;
   -webkit-font-smoothing: antialiased;
 }
-.bar {
-  position: sticky; top: 0; z-index: 1;
-  display: flex; justify-content: center; gap: 28px;
-  padding: 14px 20px;
-  background: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid #1c1c1c;
-  font-family: "Inter", system-ui, sans-serif;
-  font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase;
-}
-.bar a { color: #8a857c; text-decoration: none; }
-.bar a:hover { color: #fff; }
-main { max-width: 680px; margin: 0 auto; padding: 48px 20px 120px; }
-.book { scroll-margin-top: 60px; margin-bottom: 120px; }
+main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20px 120px; }
+.book { scroll-margin-top: 24px; margin-bottom: 96px; }
 .book h1 {
-  font-size: 56px; font-weight: 600; line-height: 1; margin: 0 0 56px;
-  text-align: center; letter-spacing: -0.01em;
+  font-size: 44px; font-weight: 600; line-height: 1; margin: 0 0 20px;
+  letter-spacing: -0.01em; text-align: left;
 }
-.chapter { scroll-margin-top: 60px; margin-bottom: 40px; }
+.chapter { scroll-margin-top: 24px; margin-bottom: 36px; }
 .chapter h2 {
-  font-size: 13px; font-weight: 600; letter-spacing: 0.15em; color: #8a857c;
-  font-family: "Inter", system-ui, sans-serif; margin: 0 0 10px;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.15em; color: #8a857c;
+  font-family: "Inter", system-ui, sans-serif; margin: 0 0 8px; text-transform: uppercase;
 }
 .chapter h2::before { content: "Chapter "; }
-.chapter p { margin: 0; text-align: justify; hyphens: auto; }
+.chapter p { margin: 0; text-align: left; }
 .verse sup { font-family: "Inter", system-ui, sans-serif; font-size: 10px; color: #8a857c; margin-right: 4px; }
-.status { color: #8a857c; text-align: center; padding: 80px 20px; }
+.status { color: #8a857c; padding: 80px 20px; }
 @media (max-width: 560px) {
   body { font-size: 17px; }
-  .book h1 { font-size: 40px; }
-  .bar { gap: 18px; }
+  main { margin-left: 0; }
+  .book h1 { font-size: 34px; }
 }
