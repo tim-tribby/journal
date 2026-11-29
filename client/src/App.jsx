@@ -27,8 +27,10 @@ function flatten(books) {
 }
 
 const ARM = 12;          // px of horizontal motion before a swipe is recognised
-const COMMIT = 1 / 3;    // fraction of screen width to complete the gesture
-const DURATION = 260;    // ms for the settle animation
+const TRAVEL = 120;      // px of finger movement for the gesture to reach 100%
+const SHIFT = 40;        // px the content actually slides; the rest is fade
+const COMMIT = 0.6;      // progress needed on release to complete
+const DURATION = 220;    // ms for the settle animation
 
 export default function App() {
   const [books, setBooks] = useState(null);
@@ -78,24 +80,28 @@ export default function App() {
 
   // ---- gesture handling -------------------------------------------------
 
+  // Map finger distance to 0..1 progress, then to a small slide plus a fade.
+  const progress = (dx, mode) => Math.min(1, Math.max(0, (mode === "hide" ? dx : -dx) / TRAVEL));
+
   const setTransforms = (dx, animate) => {
     const d = drag.current;
     if (!d) return;
-    const W = window.innerWidth;
     const tail = tailEl.current;
     const next = sectionEls.current[d.index + 1];
     const tailH = d.tailH;
-    const t = animate ? `transform ${DURATION}ms cubic-bezier(.2,.8,.2,1), opacity ${DURATION}ms` : "none";
-    if (d.mode === "hide") {
-      const x = Math.max(0, dx);
-      if (tail) { tail.style.transition = t; tail.style.transform = `translateX(${x}px)`; tail.style.opacity = String(1 - (x / W) * 0.6); }
-      if (next) { next.style.transition = t; next.style.transform = `translate(${x - W}px, ${-tailH}px)`; }
-    } else {
-      // restore: tail comes in from the right as the finger moves left; the
-      // next section eases down from the tail's position to its own.
-      const p = Math.min(1, Math.max(0, -dx / W));
-      if (tail) { tail.style.transition = t; tail.style.transform = `translateX(${W * (1 - p)}px)`; tail.style.opacity = String(0.4 + p * 0.6); }
-      if (next) { next.style.transition = t; next.style.transform = `translate(0px, ${-tailH * (1 - p)}px)`; }
+    const t = animate ? `transform ${DURATION}ms ease-out, opacity ${DURATION}ms ease-out` : "none";
+    const p = progress(dx, d.mode);
+    // q = how "gone" the tail is: 0 fully present, 1 fully dismissed
+    const q = d.mode === "hide" ? p : 1 - p;
+    if (tail) {
+      tail.style.transition = t;
+      tail.style.transform = `translateX(${q * SHIFT}px)`;
+      tail.style.opacity = String(1 - q);
+    }
+    if (next) {
+      next.style.transition = t;
+      next.style.transform = `translate(${(q - 1) * SHIFT}px, ${-tailH * q}px)`;
+      next.style.opacity = String(0.25 + 0.75 * q);
     }
   };
 
@@ -147,12 +153,11 @@ export default function App() {
     if (!d || d.pointerId !== e.pointerId) return;
     drag.current = null;
     if (!d.armed) return;
-    const W = window.innerWidth;
     const dx = e.clientX - d.x0;
-    const commit = d.mode === "hide" ? dx > W * COMMIT : -dx > W * COMMIT;
+    const commit = progress(dx, d.mode) >= COMMIT;
     const index = d.index;
     if (commit) {
-      setTransforms(d.mode === "hide" ? W : -W, true);
+      setTransforms(d.mode === "hide" ? TRAVEL : -TRAVEL, true);
       setTimeout(() => {
         clearTransforms(index);
         setHidden((h) => {
