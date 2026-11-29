@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import {
   listEntries, getEntry, createEntry, updateEntry, deleteEntry, getStats,
 } from "./db.js";
+import { listBooks, getChapter, searchGospels } from "./gospels.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 5180;
@@ -58,6 +59,20 @@ app.put("/api/entries/:id", (req, res) => {
 app.delete("/api/entries/:id", (req, res) => {
   if (!deleteEntry(Number(req.params.id))) return res.status(404).json({ error: "Entry not found." });
   res.status(204).end();
+});
+
+app.get("/api/gospels", (_req, res) => res.json(listBooks()));
+
+app.get("/api/gospels/search", (req, res) => {
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  if (q.length < 2) return res.status(400).json({ error: "Search needs at least 2 characters." });
+  res.json(searchGospels(q));
+});
+
+app.get("/api/gospels/:book/:chapter", (req, res) => {
+  const chapter = getChapter(req.params.book, req.params.chapter);
+  if (!chapter) return res.status(404).json({ error: "Chapter not found." });
+  res.json(chapter);
 });
 
 // In production, serve the built client and fall back to index.html for client routing.

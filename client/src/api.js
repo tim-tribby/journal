@@ -16,3 +16,9 @@ export const api = {
   update: (id, entry) => request(`/api/entries/${id}`, { method: "PUT", body: JSON.stringify(entry) }),
   remove: (id) => request(`/api/entries/${id}`, { method: "DELETE" }),
 };
+
+export const gospels = {
+  books: () => request("/api/gospels"),
+  chapter: (book, chapter) => request(`/api/gospels/${book}/${chapter}`),
+  search: (q) => request(`/api/gospels/search?q=${encodeURIComponent(q)}`),
+};
