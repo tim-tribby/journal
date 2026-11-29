@@ -28,7 +28,8 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
 .section h1 { margin-top: 72px; }
 .section:first-child h1 { margin-top: 0; }
 .section p { margin: 0 0 0.6em; }
-.tail { position: relative; z-index: 1; }
+.tail { position: relative; z-index: 1; overflow: hidden; }
+.tail-restoring { height: 0; opacity: 0; }
 .verse { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .trimmed .section-head h3 { opacity: 0.55; }
 .section h3 {

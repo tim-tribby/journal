@@ -89,19 +89,25 @@ export default function App() {
     const tail = tailEl.current;
     const next = sectionEls.current[d.index + 1];
     const tailH = d.tailH;
-    const t = animate ? `transform ${DURATION}ms ease-out, opacity ${DURATION}ms ease-out` : "none";
+    const t = animate ? `transform ${DURATION}ms ease-out, opacity ${DURATION}ms ease-out, height ${DURATION}ms ease-out` : "none";
     const p = progress(dx, d.mode);
-    // q = how "gone" the tail is: 0 fully present, 1 fully dismissed
+    // q = how "gone" the tail is: 0 fully present, 1 fully dismissed.
     const q = d.mode === "hide" ? p : 1 - p;
+    // Phase 1 (q 0 -> FADE_END): tail slides a little and fades out.
+    // Phase 2 (FADE_END -> 1): tail's space collapses; next section slides in.
+    const FADE_END = 0.55;
+    const fade = Math.min(1, q / FADE_END);
+    const collapse = Math.max(0, (q - FADE_END) / (1 - FADE_END));
     if (tail) {
       tail.style.transition = t;
-      tail.style.transform = `translateX(${q * SHIFT}px)`;
-      tail.style.opacity = String(1 - q);
+      tail.style.transform = `translateX(${fade * SHIFT}px)`;
+      tail.style.opacity = String(1 - fade);
+      tail.style.height = `${tailH * (1 - collapse)}px`;
     }
     if (next) {
       next.style.transition = t;
-      next.style.transform = `translate(${(q - 1) * SHIFT}px, ${-tailH * q}px)`;
-      next.style.opacity = String(0.25 + 0.75 * q);
+      next.style.transform = `translateX(${(collapse - 1) * SHIFT}px)`;
+      next.style.opacity = String(0.3 + 0.7 * collapse);
     }
   };
 
@@ -110,7 +116,7 @@ export default function App() {
     const next = sectionEls.current[index + 1];
     for (const el of [tail, next]) {
       if (!el) continue;
-      el.style.transition = ""; el.style.transform = ""; el.style.opacity = "";
+      el.style.transition = ""; el.style.transform = ""; el.style.opacity = ""; el.style.height = "";
     }
   };
 
@@ -144,7 +150,7 @@ export default function App() {
       setGesture({ index: d.index, cut: d.cut, mode: d.mode });
       return; // transforms start on the next move, once the tail exists
     }
-    if (!d.tailH && tailEl.current) d.tailH = tailEl.current.getBoundingClientRect().height;
+    if (!d.tailH && tailEl.current) d.tailH = tailEl.current.scrollHeight;
     setTransforms(dx, false);
   };
 
@@ -218,7 +224,7 @@ export default function App() {
               </p>
             )}
             {showTail && tail.length > 0 && (
-              <p className="tail" ref={tailEl}>
+              <p className={`tail ${g?.mode === "restore" ? "tail-restoring" : ""}`} ref={tailEl}>
                 {tail.map((v, k) => (
                   <span key={v.verse} className="verse" data-offset={cut + k}>
                     <sup>{v.verse}</sup>{v.text}{" "}
