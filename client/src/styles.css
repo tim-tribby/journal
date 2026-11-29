@@ -26,3 +26,8 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
   main { margin-left: 0; }
   .book h1 { font-size: 34px; }
 }
+.section { margin-bottom: 22px; }
+.section h3 {
+  font-family: "Inter", system-ui, sans-serif; font-size: 14px; font-weight: 600;
+  color: #c9c4ba; margin: 0 0 6px; letter-spacing: 0.01em;
+}
