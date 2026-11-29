@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchGospels } from "./api.js";
+import { Icon, iconFor } from "./icons.jsx";
 
 function splitSections(verses) {
   const sections = [];
@@ -63,7 +64,7 @@ export default function App() {
                 <h2>{c.chapter}</h2>
                 {splitSections(c.verses).map((sec, i) => (
                   <div key={i} className="section">
-                    {sec.heading && <h3>{sec.heading}</h3>}
+                    {sec.heading && <h3><Icon name={iconFor(sec.heading)} />{sec.heading}</h3>}
                     <p>
                       {sec.verses.map((v) => (
                         <span key={v.verse} className="verse">
