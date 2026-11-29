@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A full-stack personal journal: React + Vite frontend, Express + SQLite backend.",
+  "description": "Single-page reader for the four Gospels (KJV).",
   "scripts": {
     "dev": "concurrently -n server,client -c blue,magenta \"npm run dev:server\" \"npm run dev:client\"",
     "dev:server": "node --watch server/index.js",
