@@ -27,6 +27,10 @@ function flatten(books) {
   return out;
 }
 
+// Horizontal swipe on a verse to dismiss the rest of its section. Disabled for
+// now; flip this to true to bring it back. Horizontal gestures are reserved.
+const SWIPE_DISMISS_ENABLED = false;
+
 const ARM = 12;          // px of horizontal motion before a swipe is recognised
 const TRAVEL = 120;      // px of finger movement for the gesture to reach 100%
 const SHIFT = 40;        // px the content actually slides; the rest is fade
@@ -152,6 +156,7 @@ export default function App() {
   };
 
   const onPointerDown = (e) => {
+    if (!SWIPE_DISMISS_ENABLED) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
     if (drag.current || gesture) return;
     const sectionEl = e.target.closest("[data-index]");
