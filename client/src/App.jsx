@@ -43,6 +43,8 @@ export default function App() {
 
   const sections = useMemo(() => (books ? flatten(books) : []), [books]);
   const sectionEls = useRef([]);
+  const mainRef = useRef(null);
+  const scrollRef = useRef({ y: 0, scrollTo: null });
   const paraEl = useRef(null);   // paragraph of the section being gestured
   const drag = useRef(null);
 
@@ -51,8 +53,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (books && window.location.hash) {
-      document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+    if (!books || !window.location.hash) return;
+    const el = document.getElementById(window.location.hash.slice(1));
+    const main = mainRef.current;
+    if (el && main && scrollRef.current.scrollTo) {
+      const y = el.getBoundingClientRect().top - main.getBoundingClientRect().top - 24;
+      scrollRef.current.scrollTo(y);
     }
   }, [books]);
 
@@ -212,6 +218,7 @@ export default function App() {
     <>
     <div className="statusbar-shield" aria-hidden="true" />
     <main
+      ref={mainRef}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={finish}
@@ -253,7 +260,7 @@ export default function App() {
         );
       })}
     </main>
-    <Trackpad />
+    <Trackpad mainRef={mainRef} scrollRef={scrollRef} />
     </>
   );
 }

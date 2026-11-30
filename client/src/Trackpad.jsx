@@ -1,38 +1,61 @@
 import { useEffect, useRef } from "react";
 
-const GAIN = 1;         // 1:1 with the finger, same as native scrolling
+// The document never scrolls natively. The body is locked and <main> is moved
+// with a composited translate3d, driven only from this trackpad. This avoids
+// iOS WebKit's jank when scripts scroll the page during a touch.
+
+const GAIN = 1;         // 1:1 with the finger
 const FRICTION = 0.95;  // momentum decay per frame
 const MIN_V = 0.02;     // px/ms below which momentum stops
 const MAX_V = 2.5;      // px/ms cap on fling velocity
 
-export default function Trackpad() {
+export default function Trackpad({ mainRef, scrollRef }) {
   const ref = useRef(null);
   const state = useRef({ pointerId: null, lastY: 0, lastT: 0, v: 0, raf: 0, pending: 0, flush: 0 });
 
-  // Coalesce scroll deltas so the page moves at most once per frame.
+  const maxY = () => {
+    const el = mainRef.current;
+    if (!el) return 0;
+    return Math.max(0, el.offsetHeight - window.innerHeight);
+  };
+
+  const apply = () => {
+    const el = mainRef.current;
+    if (el) el.style.transform = `translate3d(0, ${-scrollRef.current.y}px, 0)`;
+  };
+
+  // Move by whole pixels only; keep the fractional remainder for the next frame.
   const queueScroll = (dy) => {
     const s = state.current;
     s.pending += dy;
     if (!s.flush) {
       s.flush = requestAnimationFrame(() => {
         s.flush = 0;
-        // Only ever move by whole pixels; keep the fractional remainder so slow
-        // drags still add up. Sub-pixel scroll positions make text shimmer.
         const d = Math.trunc(s.pending); s.pending -= d;
-        if (d) window.scrollBy(0, d);
+        if (!d) return;
+        scrollRef.current.y = Math.min(maxY(), Math.max(0, scrollRef.current.y + d));
+        apply();
       });
     }
   };
 
-  // Block every other way of scrolling the page.
+  // Expose a jump function (used for #hash deep links) and keep the
+  // position valid if the layout changes (e.g. verses hidden, rotation).
+  useEffect(() => {
+    scrollRef.current.scrollTo = (y) => { scrollRef.current.y = Math.min(maxY(), Math.max(0, Math.round(y))); apply(); };
+    const onResize = () => { scrollRef.current.y = Math.min(maxY(), scrollRef.current.y); apply(); };
+    window.addEventListener("resize", onResize);
+    const ro = new ResizeObserver(onResize);
+    if (mainRef.current) ro.observe(mainRef.current);
+    apply();
+    return () => { window.removeEventListener("resize", onResize); ro.disconnect(); };
+  }, [mainRef, scrollRef]);
+
+  // Block every other way of moving the page.
   useEffect(() => {
     const inside = (t) => ref.current && ref.current.contains(t);
-    // We do all scrolling ourselves, so native touch scrolling is always off.
     const onTouchMove = (e) => e.preventDefault();
-    const onWheel = (e) => {
-      if (inside(e.target)) { e.preventDefault(); window.scrollBy(0, e.deltaY); }
-      else e.preventDefault();
-    };
+    const onWheel = (e) => { e.preventDefault(); if (inside(e.target)) queueScroll(e.deltaY); };
     const onKey = (e) => {
       if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(e.key)) e.preventDefault();
     };
@@ -44,6 +67,25 @@ export default function Trackpad() {
       document.removeEventListener("wheel", onWheel);
       document.removeEventListener("keydown", onKey);
     };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Diagnostic: ?drive=<pxPerFrame>[,frames] replays a synthetic drag on the
+  // trackpad through the real pointer handlers, for recording on a simulator.
+  useEffect(() => {
+    const m = new URLSearchParams(window.location.search).get("drive");
+    if (!m || !ref.current) return;
+    const [step, frames = 240] = m.split(",").map(Number);
+    const el = ref.current;
+    const r = el.getBoundingClientRect();
+    const x = r.left + r.width / 2; let y = r.top + r.height - 20;
+    const fire = (type) => el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: "touch", clientX: x, clientY: y, isPrimary: true }));
+    let n = 0;
+    const t0 = setTimeout(() => {
+      fire("pointerdown");
+      const tick = () => { y -= step; fire("pointermove"); if (++n < frames) requestAnimationFrame(tick); else fire("pointerup"); };
+      requestAnimationFrame(tick);
+    }, 1500);
+    return () => clearTimeout(t0);
   }, []);
 
   const stopMomentum = () => { cancelAnimationFrame(state.current.raf); state.current.raf = 0; };
@@ -56,7 +98,12 @@ export default function Trackpad() {
       const dt = now - last; last = now;
       carry += s.v * dt;
       const d = Math.trunc(carry); carry -= d;
-      if (d) window.scrollBy(0, d);
+      if (d) {
+        const before = scrollRef.current.y;
+        scrollRef.current.y = Math.min(maxY(), Math.max(0, before + d));
+        apply();
+        if (scrollRef.current.y === before) { s.raf = 0; return; } // hit an edge
+      }
       s.v *= Math.pow(FRICTION, dt / 16.7);
       if (Math.abs(s.v) > MIN_V) s.raf = requestAnimationFrame(step);
       else s.raf = 0;
@@ -68,9 +115,8 @@ export default function Trackpad() {
     const s = state.current;
     stopMomentum();
     s.pending = 0;
-    window.scrollTo(0, Math.round(window.scrollY)); // start from a whole pixel
     s.pointerId = e.pointerId; s.lastY = e.clientY; s.lastT = e.timeStamp; s.v = 0;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     ref.current.classList.add("active");
   };
   const onPointerMove = (e) => {

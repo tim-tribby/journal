@@ -48,8 +48,16 @@ main { padding-top: max(64px, env(safe-area-inset-top)); padding-bottom: max(120
 }
 
 /* ---- scrolling is only possible via the trackpad ---- */
-html, body { overscroll-behavior: none; }
-main { touch-action: none; }
+/* Lock the document; <main> is moved with a composited transform instead. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; inset: 0; }
+main {
+  position: relative;
+  touch-action: none;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+}
 .trackpad {
   position: fixed; z-index: 20;
   right: max(14px, env(safe-area-inset-right));
