@@ -46,3 +46,30 @@ main { padding-top: max(64px, env(safe-area-inset-top)); padding-bottom: max(120
   background: #2b3031;
   pointer-events: none;
 }
+
+/* ---- scrolling is only possible via the trackpad ---- */
+html, body { overscroll-behavior: none; }
+main { touch-action: none; }
+.trackpad {
+  position: fixed; z-index: 20;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(18px, env(safe-area-inset-bottom));
+  width: 64px; height: 220px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
+  touch-action: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: ns-resize;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s;
+}
+.trackpad.active { background: rgba(255, 255, 255, 0.13); }
+.trackpad-grip {
+  width: 4px; height: 56px; border-radius: 2px;
+  background: rgba(255, 255, 255, 0.28);
+}
+main { padding-right: 96px; }
+@media (max-width: 560px) { main { padding-right: 84px; } }

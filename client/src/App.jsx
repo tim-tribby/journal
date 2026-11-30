@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fetchGospels } from "./api.js";
 import { Icon, iconFor } from "./icons.jsx";
+import Trackpad from "./Trackpad.jsx";
 
 // Flatten books -> chapters -> headed sections into one list so that "the next
 // section" is simply index + 1, even across chapter and book boundaries.
@@ -252,6 +253,7 @@ export default function App() {
         );
       })}
     </main>
+    <Trackpad />
     </>
   );
 }
