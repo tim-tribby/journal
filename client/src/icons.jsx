@@ -47,6 +47,7 @@ const P = {
 const RULES = [
   // ---- whole-Bible themes (checked first) ----
   [/creation|created|seventh day|in the beginning|heavens and the earth/i, "star"],
+  [/\b(first|second|third|fourth|fifth|sixth|seventh) day\b|sabbath|rest/i, "sunrise"],
   [/flood|ark|noah/i, "ark"],
   [/serpent|fall of man|deception|tempt/i, "serpent"],
   [/altar|sacrifice|offering|burnt|atonement|sin offering|peace offering|firstfruits|tithe/i, "altar"],
