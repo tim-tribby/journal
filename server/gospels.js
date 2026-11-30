@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const BOOKS = ["Matthew", "Mark", "Luke", "John"];
 const headings = JSON.parse(readFileSync(join(__dirname, "data", "headings.json"), "utf8"));
+const notes = JSON.parse(readFileSync(join(__dirname, "data", "notes.json"), "utf8"));
 
 export const gospels = BOOKS.map((name) => {
   const raw = JSON.parse(readFileSync(join(__dirname, "data", "gospels", `${name}.json`), "utf8"));
@@ -22,3 +23,96 @@ export const gospels = BOOKS.map((name) => {
     })),
   };
 });
+
+// ---- flat index for search and parallels ----------------------------------
+
+const STOP = new Set(("a an and the of to in that he him his unto for it is was be they them not with as which " +
+  "but have had shall said saith thou thee thy ye you your i me my we us our this these those there their " +
+  "are were been by from on upon into at all any also so then when who whom what if or no nor one out up " +
+  "do did done hath has do doth go went come came say unto art am were will would should may might can " +
+  "him her she its let yea verily even now how because therefore").split(" "));
+
+const tokenize = (text) => text.toLowerCase().replace(/[^a-z' ]+/g, " ").split(/\s+/).filter(Boolean);
+
+export const verses = [];
+for (const b of gospels) {
+  for (const c of b.chapters) {
+    for (const v of c.verses) {
+      const words = tokenize(v.text);
+      verses.push({
+        ref: `${b.id}-${c.chapter}-${v.verse}`,
+        bookId: b.id, book: b.name, chapter: c.chapter, verse: v.verse, text: v.text,
+        words,
+        sig: new Set(words.filter((w) => !STOP.has(w) && w.length > 2)),
+      });
+    }
+  }
+}
+const byRef = new Map(verses.map((v) => [v.ref, v]));
+
+// Inverse document frequency so rare shared words count for more.
+const df = new Map();
+for (const v of verses) for (const w of v.sig) df.set(w, (df.get(w) ?? 0) + 1);
+const idf = (w) => Math.log(verses.length / (df.get(w) ?? 1));
+
+export function getVerse(ref) {
+  const v = byRef.get(ref);
+  return v && { ref: v.ref, bookId: v.bookId, book: v.book, chapter: v.chapter, verse: v.verse, text: v.text };
+}
+
+// Whole-word occurrences of a word (or short phrase) across all four Gospels.
+export function findWord(q, limit = 300) {
+  const needle = tokenize(q).join(" ");
+  if (!needle) return { query: q, total: 0, byBook: {}, hits: [] };
+  const re = new RegExp(`\\b${needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+  const hits = []; const byBook = {}; let total = 0;
+  for (const v of verses) {
+    if (!re.test(v.text)) continue;
+    total++; byBook[v.book] = (byBook[v.book] ?? 0) + 1;
+    if (hits.length < limit) hits.push({ ref: v.ref, book: v.book, chapter: v.chapter, verse: v.verse, text: v.text });
+  }
+  return { query: needle, total, byBook, hits };
+}
+
+// Verses in the *other* Gospels that most resemble this one (shared rare words).
+export function parallels(ref, limit = 4) {
+  const v = byRef.get(ref);
+  if (!v) return null;
+  const scored = [];
+  for (const o of verses) {
+    if (o.bookId === v.bookId) continue;
+    let s = 0;
+    for (const w of v.sig) if (o.sig.has(w)) s += idf(w);
+    if (s > 0) scored.push({ s: s / Math.sqrt(1 + Math.abs(o.sig.size - v.sig.size)), o });
+  }
+  scored.sort((a, b) => b.s - a.s);
+  const top = scored.slice(0, limit).filter((x) => x.s >= 2.5);
+  return {
+    ref: v.ref,
+    matches: top.map(({ s, o }) => ({ ref: o.ref, book: o.book, chapter: o.chapter, verse: o.verse, text: o.text, score: Math.round(s * 10) / 10 })),
+  };
+}
+
+// Parallels for a whole passage: union of per-verse parallels, grouped by book.
+export function passageParallels(refs, limit = 6) {
+  const agg = new Map();
+  for (const r of refs) {
+    const p = parallels(r, 3);
+    if (!p) continue;
+    for (const m of p.matches) {
+      const cur = agg.get(m.ref);
+      if (cur) cur.score += m.score; else agg.set(m.ref, { ...m });
+    }
+  }
+  return [...agg.values()].sort((a, b) => b.score - a.score).slice(0, limit);
+}
+
+export function notesFor(ref) {
+  const [bookId, ch, vs] = ref.split("-");
+  const out = [];
+  const exact = notes[`${bookId} ${ch}:${vs}`];
+  if (exact) out.push(...exact.map((n) => ({ ...n, scope: "verse" })));
+  const chapter = notes[`${bookId} ${ch}`];
+  if (chapter) out.push(...chapter.map((n) => ({ ...n, scope: "chapter" })));
+  return out;
+}

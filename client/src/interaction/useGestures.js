@@ -1,0 +1,73 @@
+import { useRef } from "react";
+
+// Classifies free-form touch on the text into: tap, strike (a line through
+// words), lasso (a drawn loop), or nothing. Vertical scrolling lives on the
+// trackpad, so every gesture here is available for meaning.
+
+const TAP_MOVE = 8, TAP_MS = 600;
+const dbg = (...a) => window.__gospels?.log.push(a);
+
+// A tap handled here also produces a synthetic `click` ~immediately after,
+// which would land on whatever the tap just revealed (e.g. a nav button).
+let suppressClicksUntil = 0;
+if (typeof document !== "undefined") {
+  document.addEventListener("click", (e) => {
+    if (performance.now() < suppressClicksUntil) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+}
+
+const pathLength = (pts) => pts.reduce((n, p, i) => (i ? n + Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) : 0), 0);
+
+export function classify(pts) {
+  if (pts.length < 2) return { type: "tap" };
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
+  const w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys);
+  const dur = pts.at(-1).t - pts[0].t;
+  const len = pathLength(pts);
+  const gap = Math.hypot(pts.at(-1).x - pts[0].x, pts.at(-1).y - pts[0].y);
+  if (Math.max(w, h) < TAP_MOVE && dur < TAP_MS) return { type: "tap" };
+  const closed = gap < Math.max(36, len * 0.3);
+  if (w > 24 && h > 16 && closed && len > 90) return { type: "lasso", w, h };
+  if (w > 28 && h < 30 && !closed) return { type: "strike", w, h };
+  if (w > 24 && h > 16 && len > 140) return { type: "lasso", w, h }; // open-ish loop
+  return { type: "none" };
+}
+
+export function useGestures({ ignore, onTap, onStrike, onLasso, onInk, onInkEnd }) {
+  const g = useRef(null);
+
+  const onPointerDown = (e) => {
+    dbg("down", e.pointerId, e.pointerType, e.target.tagName, e.target.className, ignore?.(e.target));
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (ignore?.(e.target)) return;
+    g.current = { id: e.pointerId, pts: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }], target: e.target };
+  };
+  const onPointerMove = (e) => {
+    const s = g.current;
+    if (!s || s.id !== e.pointerId) return;
+    const last = s.pts.at(-1);
+    if (Math.hypot(e.clientX - last.x, e.clientY - last.y) < 1.5) return;
+    s.pts.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+    if (s.pts.length === 4) e.currentTarget.setPointerCapture?.(e.pointerId);
+    if (s.pts.length >= 3) onInk?.(s.pts);
+  };
+  const finish = (e, cancelled) => {
+    const s = g.current;
+    dbg("finish", e.type, e.pointerId, s?.id, s?.pts.length);
+    if (!s || s.id !== e.pointerId) return;
+    g.current = null;
+    // A cancel after real movement is almost always the browser deciding to
+    // "scroll" something that cannot scroll; keep what was drawn.
+    const kind = cancelled && s.pts.length < 3 ? { type: "none" } : classify(s.pts);
+    onInkEnd?.(kind.type);
+    if (kind.type === "tap") { suppressClicksUntil = performance.now() + 400; onTap?.(s.pts[0], s.target); }
+    else if (kind.type === "strike") onStrike?.(s.pts);
+    else if (kind.type === "lasso") onLasso?.(s.pts);
+  };
+  return {
+    onPointerDown,
+    onPointerMove,
+    onPointerUp: (e) => finish(e, false),
+    onPointerCancel: (e) => finish(e, true),
+  };
+}

@@ -75,3 +75,120 @@ main {
   width: 4px; height: 56px; border-radius: 2px;
   background: rgba(255, 255, 255, 0.28);
 }
+
+/* =====================================================================
+   Interaction layer: everything is tappable; hints reveal softly.
+   ===================================================================== */
+main { position: relative; }
+.verse { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: default; }
+.section h1, .section h2, .section h3 { cursor: pointer; }
+.verse sup { padding: 0 2px; }
+
+/* words only exist as spans while something in that verse is focused */
+.w { display: inline; transition: color 0.35s ease, text-shadow 0.35s ease, transform 0.35s ease; }
+.w.focused { color: #fff; text-shadow: 0 0 14px rgba(255, 255, 255, 0.35); }
+.w.near { color: #f2f2f2; }
+.has-focus .section { transition: opacity 0.4s ease; }
+
+/* ---- overlay (SVG) ---- */
+.overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.halo {
+  fill: rgba(255, 255, 255, 0.035);
+  stroke: rgba(255, 244, 214, 0.85); stroke-width: 1.2; stroke-linecap: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: draw 0.7s cubic-bezier(.3,.7,.2,1) forwards, breathe 3.2s ease-in-out 0.8s infinite;
+}
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes breathe { 0%, 100% { stroke-opacity: 0.85; } 50% { stroke-opacity: 0.45; } }
+.flash {
+  fill: none; stroke: rgba(255, 244, 214, 0.9); stroke-width: 1.4;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: draw 0.45s ease-out forwards, vanish 0.5s ease-in 0.45s forwards;
+}
+@keyframes vanish { to { opacity: 0; stroke-width: 6; } }
+.ink {
+  fill: none; stroke: rgba(255, 244, 214, 0.9); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round;
+  opacity: 0; transition: opacity 0.6s ease;
+}
+.ink.drawing { opacity: 0.9; transition: none; }
+.ink.fading { opacity: 0; }
+.mark { fill: rgba(255, 214, 120, 0.22); transform-box: fill-box; transform-origin: left center; }
+.mark.fresh { animation: sweep 0.55s cubic-bezier(.2,.7,.2,1) backwards; }
+@keyframes sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* ---- hint chips ---- */
+.hints {
+  position: absolute; z-index: 5; display: flex; flex-wrap: wrap; gap: 6px; max-width: 290px;
+  padding: 0; pointer-events: none;
+}
+.hint {
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(43, 48, 49, 0.72); color: #e2e2e2;
+  border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 999px;
+  padding: 6px 11px 6px 8px; font: 500 12.5px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.01em;
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  opacity: 0; transform: translateY(6px) scale(0.96);
+  animation: hint-in 0.45s cubic-bezier(.2,.8,.2,1) forwards;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.hint .icon { color: #ffe9b8; }
+.hint:active { background: rgba(255, 255, 255, 0.16); }
+@keyframes hint-in { to { opacity: 1; transform: none; } }
+
+/* ---- hole between lines ---- */
+.hole {
+  display: block; margin: 14px 0 16px; padding: 12px 14px 10px;
+  border-left: 1px solid rgba(255, 244, 214, 0.35);
+  background: linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0));
+  border-radius: 0 10px 10px 0;
+  font-family: "Inter", system-ui, sans-serif; font-size: 14px; line-height: 1.5; color: #d6d8d8;
+  animation: hole-open 0.5s cubic-bezier(.2,.8,.2,1);
+  -webkit-user-select: text; user-select: text;
+}
+@keyframes hole-open { from { opacity: 0; clip-path: inset(0 0 100% 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+.hole-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: #e2e2e2; }
+.hole-head .icon { color: #ffe9b8; }
+.hole-title { font-weight: 600; }
+.hole-sub { color: #9aa0a1; font-size: 12px; }
+.hole-close { margin-left: auto; background: none; border: 0; color: #9aa0a1; font-size: 20px; line-height: 1; padding: 0 4px; cursor: pointer; }
+.hole-stats { display: flex; flex-wrap: wrap; gap: 10px; color: #9aa0a1; font-size: 12px; margin-bottom: 8px; }
+.hole-stats em { font-style: normal; color: #c9ccc8; }
+.hole-list { display: flex; flex-direction: column; gap: 2px; }
+.hole-item, .hole-note {
+  display: block; text-align: left; background: none; border: 0; color: inherit; padding: 7px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.06); cursor: pointer; font: inherit;
+}
+.hole-item b, .hole-note b { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa0a1; margin-bottom: 2px; font-weight: 600; }
+.hole-item i, .hole-note i { display: block; font-style: normal; font-family: "Fraunces", Georgia, serif; font-size: 16px; line-height: 1.5; color: #e2e2e2; }
+.hole-item:active i { color: #fff; }
+.hole-more { background: none; border: 0; color: #ffe9b8; font: inherit; padding: 8px 0 0; cursor: pointer; }
+.hole-empty { display: block; color: #9aa0a1; padding: 4px 0; }
+.hole code { font-size: 12px; color: #c9ccc8; }
+
+/* ---- nav rail ---- */
+.navrail {
+  position: fixed; z-index: 30; top: 0; bottom: 0; left: 0; width: min(78vw, 300px);
+  padding: max(24px, env(safe-area-inset-top)) 18px 24px 18px;
+  background: rgba(43, 48, 49, 0.82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex; flex-direction: column; gap: 18px; overflow: hidden;
+  animation: rail-in 0.35s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes rail-in { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.navrail-books { display: flex; flex-direction: column; gap: 2px; }
+.navrail-book {
+  background: none; border: 0; text-align: left; color: #9aa0a1; cursor: pointer;
+  font-family: "Fraunces", Georgia, serif; font-size: 28px; font-weight: 600; padding: 4px 0;
+  opacity: 0; animation: hint-in 0.4s ease forwards;
+}
+.navrail-book.current { color: #fff; }
+.navrail-chapters { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.navrail-ch {
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px;
+  color: #d6d8d8; font: 500 14px/1 "Inter", system-ui, sans-serif; padding: 10px 0; cursor: pointer;
+  opacity: 0; animation: hint-in 0.35s ease forwards;
+}
+.navrail-ch.current { background: #e2e2e2; color: #2b3031; border-color: #e2e2e2; }
+.navrail-close { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 10px; background: none; border: 0; color: #9aa0a1; font-size: 26px; cursor: pointer; }

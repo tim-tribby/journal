@@ -9,7 +9,7 @@ const FRICTION = 0.95;  // momentum decay per frame
 const MIN_V = 0.02;     // px/ms below which momentum stops
 const MAX_V = 2.5;      // px/ms cap on fling velocity
 
-export default function Trackpad({ mainRef, scrollRef }) {
+export default function Trackpad({ mainRef, scrollRef, onTap }) {
   const ref = useRef(null);
   const state = useRef({ pointerId: null, lastY: 0, lastT: 0, v: 0, raf: 0, pending: 0, flush: 0 });
 
@@ -116,6 +116,7 @@ export default function Trackpad({ mainRef, scrollRef }) {
     stopMomentum();
     s.pending = 0;
     s.pointerId = e.pointerId; s.lastY = e.clientY; s.lastT = e.timeStamp; s.v = 0;
+    s.downY = e.clientY; s.downT = e.timeStamp; s.moved = 0;
     try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     ref.current.classList.add("active");
   };
@@ -123,6 +124,7 @@ export default function Trackpad({ mainRef, scrollRef }) {
     const s = state.current;
     if (s.pointerId !== e.pointerId) return;
     const dy = (s.lastY - e.clientY) * GAIN;      // drag up = scroll down
+    s.moved += Math.abs(dy);
     const dt = Math.max(1, e.timeStamp - s.lastT);
     queueScroll(dy);
     s.v = Math.max(-MAX_V, Math.min(MAX_V, 0.6 * s.v + 0.4 * (dy / dt)));
@@ -133,6 +135,7 @@ export default function Trackpad({ mainRef, scrollRef }) {
     if (s.pointerId !== e.pointerId) return;
     s.pointerId = null;
     ref.current.classList.remove("active");
+    if (s.moved < 6 && e.timeStamp - s.downT < 350) { s.v = 0; onTap?.(); return; } // a tap: "back to normal"
     if (e.timeStamp - s.lastT > 80) s.v = 0;     // finger paused: no fling
     if (Math.abs(s.v) > MIN_V) momentum();
   };

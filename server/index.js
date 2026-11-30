@@ -2,7 +2,7 @@ import express from "express";
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { gospels } from "./gospels.js";
+import { gospels, getVerse, findWord, parallels, passageParallels, notesFor } from "./gospels.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 5180;
@@ -26,6 +26,29 @@ const noStore = (res) => res.set("Cache-Control", "no-store");
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
 app.get("/api/version", (_req, res) => { noStore(res); res.json({ version: VERSION }); });
 app.get("/api/gospels", (_req, res) => { noStore(res); res.json(gospels); });
+
+// ---- interaction endpoints --------------------------------------------------
+app.get("/api/find", (req, res) => {
+  const q = typeof req.query.q === "string" ? req.query.q.trim() : "";
+  if (!q) return res.status(400).json({ error: "q is required" });
+  res.json(findWord(q));
+});
+app.get("/api/verse/:ref", (req, res) => {
+  const v = getVerse(req.params.ref);
+  if (!v) return res.status(404).json({ error: "Verse not found." });
+  res.json(v);
+});
+app.get("/api/parallels/:ref", (req, res) => {
+  const p = parallels(req.params.ref);
+  if (!p) return res.status(404).json({ error: "Verse not found." });
+  res.json(p);
+});
+app.get("/api/parallels", (req, res) => {
+  const refs = String(req.query.refs ?? "").split(",").filter(Boolean);
+  if (!refs.length) return res.status(400).json({ error: "refs is required" });
+  res.json({ refs, matches: passageParallels(refs) });
+});
+app.get("/api/notes/:ref", (req, res) => res.json({ ref: req.params.ref, notes: notesFor(req.params.ref) }));
 
 if (existsSync(dist)) {
   // Hashed assets can be cached forever; index.html must never be cached.

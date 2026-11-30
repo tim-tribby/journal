@@ -1,0 +1,13 @@
+{
+  "_readme": "Keys are 'bookId chapter:verse' for a verse, or 'bookId chapter' for a whole chapter. Each value is a list of {source, text}. Add freely.",
+  "matthew 1:1": [{ "source": "Note", "text": "Matthew opens by rooting Jesus in two covenants: to David (a king) and to Abraham (a people). The genealogy that follows is arranged in three groups of fourteen (1:17)." }],
+  "matthew 1:23": [{ "source": "Note", "text": "Quoting Isaiah 7:14. 'Emmanuel' is Hebrew for 'God with us', a theme Matthew closes on in 28:20: 'I am with you alway'." }],
+  "matthew 5:3": [{ "source": "Note", "text": "The Beatitudes (5:3–12) open the Sermon on the Mount. 'Blessed' translates makarios, a settled happiness rather than a passing feeling." }],
+  "matthew 6:9": [{ "source": "Note", "text": "The Lord's Prayer. Luke records a shorter form in 11:2–4; the doxology at the end of verse 13 is absent from the earliest manuscripts." }],
+  "mark 1:1": [{ "source": "Note", "text": "Mark has no birth story and moves fast; 'straightway' (immediately) appears over forty times. Many take it to reflect Peter's preaching." }],
+  "luke 1:1": [{ "source": "Note", "text": "Luke's formal Greek preface, addressed to Theophilus, is the only one of its kind in the Gospels and continues in Acts 1:1." }],
+  "luke 15:11": [{ "source": "Note", "text": "The third of three 'lost' parables in this chapter: sheep, coin, son. Each ends in a celebration, answering the complaint of 15:2." }],
+  "john 1:1": [{ "source": "Note", "text": "'The Word' translates Logos. John deliberately echoes Genesis 1:1 ('In the beginning') and identifies the Word with God and with creation." }],
+  "john 3:16": [{ "source": "Note", "text": "Often read as the climax of the conversation with Nicodemus; many translators end Jesus' speech at verse 15 and treat 16–21 as John's reflection." }],
+  "john 11:35": [{ "source": "Note", "text": "The shortest verse in English Bibles. The Greek verb (edakrusen) suggests quiet weeping, distinct from the loud lament of the mourners in 11:33." }]
+}

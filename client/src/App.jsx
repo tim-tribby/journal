@@ -1,9 +1,28 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fetchGospels } from "./api.js";
 import { Icon, iconFor } from "./icons.jsx";
 import Trackpad from "./Trackpad.jsx";
+import Overlay from "./Overlay.jsx";
+import Hints from "./Hints.jsx";
+import NavRail from "./NavRail.jsx";
+import Hole from "./Hole.jsx";
+import { useGestures } from "./interaction/useGestures.js";
+import { actionsFor } from "./interaction/actions.js";
+import {
+  wordAt, wordsInPolygon, rangeFromOffsets, relRects, elRects, lineEndOffset, verseText, verseAtY,
+} from "./interaction/dom.js";
 
-// Flatten books -> chapters -> headed sections into one list.
+const WORD = /[A-Za-z'’]/;
+const EDGE = 28; // px: left/right edge tap zones
+
+// Debug hooks for the console / automated tests: window.__gospels
+import { classify } from "./interaction/useGestures.js";
+import * as domHelpers from "./interaction/dom.js";
+if (typeof window !== "undefined") window.__gospels = { classify, ...domHelpers, log: [] };
+const dbg = (...a) => { const g = window.__gospels; g.log.push(a); if (g.log.length > 200) g.log.shift(); if (g.verbose) console.log("[gospels]", ...a); };
+
+// ---- data shaping -----------------------------------------------------------
+
 function flatten(books) {
   const out = [];
   for (const b of books) {
@@ -15,38 +34,65 @@ function flatten(books) {
             key: `${b.id}-${c.chapter}-${v.verse}`,
             bookId: b.id, bookName: b.name, chapter: c.chapter,
             firstOfBook: ci === 0 && vi === 0, firstOfChapter: vi === 0,
-            heading: v.heading ?? null, verses: [],
+            heading: v.heading ?? null, verses: [], refs: [],
           };
           out.push(cur);
         }
-        cur.verses.push(v);
+        const ref = `${b.id}-${c.chapter}-${v.verse}`;
+        cur.verses.push({ ...v, ref });
+        cur.refs.push(ref);
       });
     });
   }
   return out;
 }
 
+const loadMarks = () => { try { return JSON.parse(localStorage.getItem("gospels.marks") ?? "[]"); } catch { return []; } };
+const saveMarks = (m) => localStorage.setItem("gospels.marks", JSON.stringify(m));
+const uid = () => Math.random().toString(36).slice(2, 9);
+
+// ---- verse body: plain text until it is touched ------------------------------
+
+function VerseBody({ text, parts, cut, holeNode }) {
+  if (!parts && cut == null) return text;
+  const out = []; let key = 0;
+  const emit = (s, e, isWord) => {
+    const seg = text.slice(s, e);
+    if (parts && isWord) {
+      const f = parts.some((p) => s >= p.start && e <= p.end);
+      const near = !f && parts.some((p) => Math.min(Math.abs(s - p.end), Math.abs(p.start - e)) <= 16);
+      out.push(<span key={key++} className={`w ${f ? "focused" : near ? "near" : ""}`}>{seg}</span>);
+    } else out.push(seg);
+    if (e === cut) out.push(<Fragment key={key++}>{holeNode}</Fragment>);
+  };
+  if (cut === 0) out.push(<Fragment key={key++}>{holeNode}</Fragment>);
+  const re = /[A-Za-z'’]+|[^A-Za-z'’]+/g; let m;
+  while ((m = re.exec(text))) {
+    const s = m.index, e = s + m[0].length, isWord = WORD.test(m[0][0]);
+    if (cut != null && cut > s && cut < e) { emit(s, cut, isWord); emit(cut, e, isWord); } else emit(s, e, isWord);
+  }
+  return out;
+}
+
+// ---- app ---------------------------------------------------------------------
+
 export default function App() {
   const [books, setBooks] = useState(null);
   const [error, setError] = useState("");
   const sections = useMemo(() => (books ? flatten(books) : []), [books]);
   const mainRef = useRef(null);
+  const overlayRef = useRef(null);
   const scrollRef = useRef({ y: 0, scrollTo: null });
 
-  useEffect(() => {
-    fetchGospels().then(setBooks).catch((e) => setError(e.message));
-  }, []);
+  const [focus, setFocus] = useState(null);   // what is lit up
+  const [hole, setHole] = useState(null);     // { ref, offset, panel }
+  const [nav, setNav] = useState(null);       // { bookId, chapter }
+  const [marks, setMarks] = useState(loadMarks);
+  const [markRects, setMarkRects] = useState([]);
+  const [flashes, setFlashes] = useState([]);
 
-  // #hash deep links (e.g. #luke or #john-3)
-  useEffect(() => {
-    if (!books || !window.location.hash) return;
-    const el = document.getElementById(window.location.hash.slice(1));
-    const main = mainRef.current;
-    if (el && main && scrollRef.current.scrollTo) {
-      const y = el.getBoundingClientRect().top - main.getBoundingClientRect().top - 24;
-      scrollRef.current.scrollTo(y);
-    }
-  }, [books]);
+  useEffect(() => { fetchGospels().then(setBooks).catch((e) => setError(e.message)); }, []);
+  useEffect(() => { saveMarks(marks); }, [marks]);
 
   // Reload when a new build is deployed and the app returns to the foreground.
   useEffect(() => {
@@ -55,8 +101,7 @@ export default function App() {
       try {
         const res = await fetch("/api/version", { cache: "no-store" });
         const { version } = await res.json();
-        if (known === null) known = version;
-        else if (version !== known) window.location.reload();
+        if (known === null) known = version; else if (version !== known) window.location.reload();
       } catch {}
     };
     check();
@@ -71,17 +116,248 @@ export default function App() {
     };
   }, []);
 
+  // ---- helpers ---------------------------------------------------------------
+
+  const main = () => mainRef.current;
+  const verseEl = (ref) => document.getElementById(`v-${ref}`);
+  // Where the hint chips go: just under the focused thing, kept on screen and
+  // clear of the trackpad. `nearY` (main coords) anchors tall things to the tap.
+  const anchorFor = (rects, nearY) => {
+    if (!rects.length) return null;
+    const m = main().getBoundingClientRect();
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const chipsW = Math.min(290, vw - 100), chipsH = 76;
+    const first = rects[0], last = rects[rects.length - 1];
+    let top = nearY != null ? nearY + 26 : last.top + last.height + 10;
+    const viewportTop = () => top + m.top;
+    if (viewportTop() + chipsH > vh - 12) top = (nearY != null ? nearY : first.top) - chipsH - 6;
+    if (viewportTop() < 8) top = 8 - m.top;
+    const left = Math.max(6, Math.min(first.left, m.width - 100 - chipsW));
+    return { left, top, width: chipsW };
+  };
+  const flash = (rects) => {
+    const id = uid();
+    setFlashes((f) => [...f, { id, rects }]);
+    setTimeout(() => setFlashes((f) => f.filter((x) => x.id !== id)), 1000);
+  };
+  const scrollToEl = (el, pad = 24) => {
+    const y = el.getBoundingClientRect().top - main().getBoundingClientRect().top - pad;
+    scrollRef.current.scrollTo?.(y);
+  };
+  const sectionMeta = (el) => {
+    const sec = el?.closest(".section");
+    return sec ? { bookId: sec.dataset.book, chapter: Number(sec.dataset.chapter), refs: sec.dataset.refs.split(","), el: sec } : null;
+  };
+
+  const reset = useCallback(() => { dbg("reset"); setFocus(null); setHole(null); setNav(null); }, []);
+  useEffect(() => { dbg("nav", nav ? `${nav.bookId} ${nav.chapter}` : null); }, [nav]);
+
+  // ---- focus builders --------------------------------------------------------
+
+  const focusWord = (hit) => {
+    const rects = relRects(rangeFromOffsets(hit.verseEl, hit.start, hit.end), main());
+    const meta = sectionMeta(hit.verseEl);
+    setFocus({ kind: "word", key: uid(), ref: hit.ref, start: hit.start, end: hit.end, text: hit.word,
+      parts: { [hit.ref]: [{ start: hit.start, end: hit.end }] }, rects, anchor: anchorFor(rects), ...meta });
+  };
+  const focusVerse = (el) => {
+    const rects = elRects(el, main());
+    const meta = sectionMeta(el);
+    setFocus({ kind: "verse", key: uid(), ref: el.dataset.ref, text: verseText(el), rects, anchor: anchorFor(rects), ...meta });
+  };
+  const focusSection = (sec, nearClientY) => {
+    const p = sec.querySelector("p");
+    const m = main().getBoundingClientRect(), r = p.getBoundingClientRect();
+    const rects = [{ left: r.left - m.left, top: r.top - m.top, width: r.width, height: r.height }];
+    const meta = sectionMeta(sec);
+    const text = [...sec.querySelectorAll(".verse")].map((v) => verseText(v)).join(" ");
+    const nearY = nearClientY != null ? nearClientY - m.top : null;
+    setFocus({ kind: "section", key: uid(), ref: meta.refs[0], text, rects, anchor: anchorFor(rects, nearY), ...meta });
+  };
+  const focusWords = (hits) => {
+    const parts = {};
+    for (const h of hits) (parts[h.ref] ??= []).push({ start: h.start, end: h.end });
+    const rects = [];
+    for (const [ref, ps] of Object.entries(parts)) {
+      const el = verseEl(ref);
+      const s = Math.min(...ps.map((p) => p.start)), e = Math.max(...ps.map((p) => p.end));
+      rects.push(...relRects(rangeFromOffsets(el, s, e), main()));
+    }
+    rects.sort((a, b) => a.top - b.top);
+    const text = hits.map((h) => h.word).join(" ");
+    const last = hits[hits.length - 1];
+    const meta = sectionMeta(last.verseEl);
+    setFocus({ kind: "words", key: uid(), ref: last.ref, end: last.end, text, parts, rects, anchor: anchorFor(rects), ...meta });
+  };
+
+  // ---- marks (persisted highlights) -----------------------------------------
+
+  const addMarks = (parts, kind = "pen") => {
+    const fresh = Object.entries(parts).flatMap(([ref, ps]) => ps.map((p) => ({ id: uid(), ref, start: p.start, end: p.end, kind, fresh: true })));
+    setMarks((m) => [...m, ...fresh]);
+    setTimeout(() => setMarks((m) => m.map((x) => ({ ...x, fresh: false }))), 1200);
+  };
+  const toggleMarksFor = (hits) => {
+    const covered = hits.every((h) => marks.some((m) => m.ref === h.ref && m.start <= h.start && m.end >= h.end));
+    if (covered) {
+      setMarks((m) => m.filter((x) => !hits.some((h) => x.ref === h.ref && x.start <= h.start && x.end >= h.end)));
+      return;
+    }
+    const parts = {};
+    for (const h of hits) {
+      const ps = (parts[h.ref] ??= []);
+      const last = ps[ps.length - 1];
+      if (last && h.start - last.end <= 2) last.end = h.end; else ps.push({ start: h.start, end: h.end });
+    }
+    addMarks(parts);
+  };
+
+  useLayoutEffect(() => {
+    if (!books || !main()) return;
+    const out = [];
+    for (const mk of marks) {
+      const el = verseEl(mk.ref);
+      if (!el) continue;
+      out.push({ ...mk, rects: relRects(rangeFromOffsets(el, mk.start, mk.end), main()) });
+    }
+    setMarkRects(out);
+  }, [marks, books, hole, focus?.key]);
+
+  // ---- commits ---------------------------------------------------------------
+
+  const openHoleAfter = (ref, offset, panel) => { dbg("hole", ref, offset, panel.type); setHole({ ref, offset, panel }); };
+  useEffect(() => { dbg("hole-state", hole ? `${hole.ref}@${hole.offset}` : null); }, [hole]);
+
+  const commit = (id, how) => {
+    dbg("commit", id, how, focus?.kind, focus?.ref);
+    if (!focus) return;
+    const refs = focus.kind === "section" ? focus.refs : Object.keys(focus.parts ?? { [focus.ref]: 1 });
+    const lastRef = refs[refs.length - 1];
+    const el = verseEl(lastRef);
+    const endOf = () => {
+      if (focus.kind === "word" || focus.kind === "words") return lineEndOffset(el, focus.end);
+      return verseText(el).length;
+    };
+    const label = focus.kind === "section" ? "this passage" : focus.kind === "verse" ? "this verse" : `“${focus.text}”`;
+    switch (id) {
+      case "find":
+        openHoleAfter(lastRef, endOf(), { type: "find", query: focus.text });
+        break;
+      case "parallels":
+        openHoleAfter(lastRef, endOf(), { type: "parallels", refs, subtitle: label });
+        break;
+      case "notes":
+        openHoleAfter(lastRef, endOf(), { type: "notes", refs, subtitle: label });
+        break;
+      case "highlight": {
+        const parts = focus.parts ?? { [focus.ref]: [{ start: 0, end: verseText(verseEl(focus.ref)).length }] };
+        addMarks(parts);
+        flash(focus.rects);
+        setFocus(null);
+        break;
+      }
+      case "copy":
+        navigator.clipboard?.writeText(focus.text).catch(() => {});
+        flash(focus.rects);
+        setFocus(null);
+        break;
+      case "nav":
+        setNav({ bookId: focus.bookId, chapter: focus.chapter });
+        setFocus(null);
+        break;
+      default:
+        break;
+    }
+  };
+
+  const jump = (ref) => {
+    setHole(null); setFocus(null); setNav(null);
+    requestAnimationFrame(() => {
+      const el = verseEl(ref);
+      if (!el) return;
+      scrollToEl(el, 96);
+      requestAnimationFrame(() => focusVerse(el));
+    });
+  };
+  const jumpChapter = (bookId, chapter) => {
+    setNav(null); setFocus(null); setHole(null);
+    requestAnimationFrame(() => {
+      const el = document.getElementById(`${bookId}-${chapter}`);
+      if (el) scrollToEl(el);
+    });
+  };
+
+  // ---- gestures --------------------------------------------------------------
+
+  const openNavAt = (y) => {
+    const v = verseAtY(main(), y);
+    const meta = sectionMeta(v) ?? { bookId: sections[0]?.bookId, chapter: 1 };
+    dbg("openNavAt", Math.round(y), v?.id, meta.bookId, meta.chapter);
+    setFocus(null);
+    setNav({ bookId: meta.bookId, chapter: meta.chapter });
+  };
+
+  const gestures = useGestures({
+    ignore: (t) => !!t.closest?.(".hints, .hole, .navrail, .trackpad"),
+    onInk: (pts) => overlayRef.current?.ink(pts, main().getBoundingClientRect()),
+    onInkEnd: (kind) => overlayRef.current?.endInk(kind),
+    onTap: (pt, target) => {
+      const el = target.nodeType === 1 ? target : target.parentElement;
+      dbg("tap", Math.round(pt.x), Math.round(pt.y), el.tagName, el.className);
+      if (pt.x < EDGE) return openNavAt(pt.y);
+      if (pt.x > window.innerWidth - EDGE) {
+        const v = verseAtY(main(), pt.y); const meta = sectionMeta(v);
+        return meta ? focusSection(meta.el, pt.y) : reset();
+      }
+      const h1 = el.closest("h1"), h2 = el.closest("h2"), h3 = el.closest("h3"), sup = el.closest("sup");
+      if (h1 || h2) { const meta = sectionMeta(el); setFocus(null); return setNav({ bookId: meta.bookId, chapter: meta.chapter }); }
+      if (h3) return focusSection(el.closest(".section"), pt.y);
+      if (sup) return focusVerse(sup.closest(".verse"));
+      const hit = wordAt(pt.x, pt.y);
+      if (hit) return focusWord(hit);
+      reset();
+    },
+    onStrike: (pts) => {
+      dbg("strike", pts.length);
+      const seen = new Map();
+      for (const p of pts) { const h = wordAt(p.x, p.y); if (h) seen.set(`${h.ref}:${h.start}`, h); }
+      // also sample between points so fast strokes don't skip words
+      for (let i = 1; i < pts.length; i++) {
+        const a = pts[i - 1], b = pts[i];
+        for (let t = 0.5; t < 1; t += 0.5) { const h = wordAt(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t); if (h) seen.set(`${h.ref}:${h.start}`, h); }
+      }
+      const hits = [...seen.values()].sort((a, b) => a.ref === b.ref ? a.start - b.start : 0);
+      if (!hits.length) return;
+      toggleMarksFor(hits);
+      setFocus(null);
+    },
+    onLasso: (pts) => {
+      const hits = wordsInPolygon(main(), pts);
+      dbg("lasso", pts.length, "hits", hits.length);
+      if (!hits.length) return;
+      focusWords(hits);
+    },
+  });
+
+  // ---- render ----------------------------------------------------------------
+
   if (error) return <p className="status">{error}</p>;
   if (!books) return <p className="status">Loading…</p>;
+
+  const holeNode = hole ? <Hole panel={hole.panel} onJump={jump} onClose={() => setHole(null)} /> : null;
+  const actions = actionsFor(focus);
 
   return (
     <>
       <div className="statusbar-shield" aria-hidden="true" />
-      <main ref={mainRef}>
+      <main ref={mainRef} {...gestures} className={focus || hole ? "has-focus" : ""}>
         {sections.map((s) => (
           <section
             key={s.key}
             className="section"
+            data-book={s.bookId}
+            data-chapter={s.chapter}
+            data-refs={s.refs.join(",")}
             id={s.firstOfChapter ? `${s.bookId}-${s.chapter}` : undefined}
           >
             {s.firstOfBook && <h1 id={s.bookId}>{s.bookName}</h1>}
@@ -89,15 +365,29 @@ export default function App() {
             {s.heading && <h3><Icon name={iconFor(s.heading)} />{s.heading}</h3>}
             <p>
               {s.verses.map((v) => (
-                <span key={v.verse} className="verse">
-                  <sup>{v.verse}</sup>{v.text}{" "}
-                </span>
+                <Fragment key={v.verse}>
+                <span className="verse" id={`v-${v.ref}`} data-ref={v.ref}>
+                  <sup>{v.verse}</sup>
+                  <VerseBody
+                    text={v.text}
+                    parts={focus?.parts?.[v.ref] ?? null}
+                    cut={hole?.ref === v.ref ? hole.offset : null}
+                    holeNode={holeNode}
+                  />
+                </span>{" "}
+                </Fragment>
               ))}
             </p>
           </section>
         ))}
+        <Overlay ref={overlayRef} focusRects={hole ? [] : (focus?.rects ?? [])} focusKey={focus?.key} marks={markRects} flashes={flashes} />
+        {focus && !hole && <Hints anchor={focus.anchor} actions={actions} onCommit={commit} />}
       </main>
-      <Trackpad mainRef={mainRef} scrollRef={scrollRef} />
+      {nav && (
+        <NavRail books={books} currentBook={nav.bookId} currentChapter={nav.chapter}
+          onPick={jumpChapter} onPickBook={(b) => setNav({ bookId: b, chapter: nav.bookId === b ? nav.chapter : 0 })} onClose={() => setNav(null)} />
+      )}
+      <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} />
     </>
   );
 }
