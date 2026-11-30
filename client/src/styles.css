@@ -175,14 +175,15 @@ main { position: relative; }
   padding: max(24px, env(safe-area-inset-top)) 18px 24px 18px;
   background: rgba(43, 48, 49, 0.82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
   border-right: 1px solid rgba(255, 255, 255, 0.08);
-  display: flex; flex-direction: column; gap: 18px; overflow: hidden;
+  display: flex; flex-direction: column; gap: 18px; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch;
   animation: rail-in 0.35s cubic-bezier(.2,.8,.2,1);
 }
 @keyframes rail-in { from { transform: translateX(-24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .navrail-books { display: flex; flex-direction: column; gap: 2px; }
+.navrail-books { flex-direction: row; flex-wrap: wrap; gap: 4px 10px; }
 .navrail-book {
   background: none; border: 0; text-align: left; color: #9aa0a1; cursor: pointer;
-  font-family: "Fraunces", Georgia, serif; font-size: 28px; font-weight: 600; padding: 4px 0;
+  font-family: "Fraunces", Georgia, serif; font-size: 17px; font-weight: 600; padding: 2px 0;
   opacity: 0; animation: hint-in 0.4s ease forwards;
 }
 .navrail-book.current { color: #fff; }
@@ -232,15 +233,35 @@ main.peeking { opacity: 0; }
 .peek-card b .icon { color: #7f8586; flex: none; }
 .peek-card.lit b .icon { color: #ffe9b8; }
 .peek-books {
-  position: absolute; left: 0; top: 50%; transform: translateY(-50%);
-  display: flex; flex-direction: column; gap: 6px; padding: 18px 22px 18px 18px;
-  background: rgba(43, 48, 49, 0.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-  border-radius: 0 16px 16px 0; border: 1px solid rgba(255,255,255,0.08); border-left: 0;
-  margin-top: -120px; will-change: transform;
+  position: absolute; left: 0; top: 0; bottom: 0; width: min(68vw, 260px); overflow: hidden;
+  background: rgba(43, 48, 49, 0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-right: 1px solid rgba(255,255,255,0.08); will-change: transform;
 }
+.peek-books-list { display: flex; flex-direction: column; padding-left: 20px; will-change: transform; }
+.peek-book { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.peek-label {
+  position: absolute; display: inline-flex; align-items: center; gap: 6px;
+  background: none; border: 0; padding: 4px 0; color: #9aa0a1;
+  font: 600 13px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.01em;
+  transition: color 0.2s;
+}
+.peek-label .icon { color: #9aa0a1; }
+.peek-label.lit, .peek-label.lit .icon { color: #ffe9b8; }
+.peek-card {
+  position: absolute; display: flex; align-items: center; text-align: left; box-sizing: border-box;
+  background: none; border: 0; padding: 0; color: #e2e2e2; will-change: transform;
+}
+.peek-card b {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
+  font: 600 15px/1.2 "Inter", system-ui, sans-serif; color: #9aa0a1; transition: color 0.2s;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.peek-card.lit b { color: #ffe9b8; }
+.peek-card b .icon { color: #7f8586; flex: none; }
+.peek-card.lit b .icon { color: #ffe9b8; }
 .peek-book {
-  background: none; border: 0; text-align: left; color: #9aa0a1;
-  font: 600 26px/1.2 "Fraunces", Georgia, serif; padding: 4px 0; transition: color 0.15s;
+  background: none; border: 0; text-align: left; color: #9aa0a1; box-sizing: border-box;
+  font: 600 22px/1 "Fraunces", Georgia, serif; padding: 0; transition: color 0.15s; white-space: nowrap;
 }
 .peek-book.current { color: #d6d8d8; }
 .peek-book.lit { color: #ffe9b8; }

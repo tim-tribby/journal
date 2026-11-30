@@ -18,7 +18,8 @@ export function progressFor(dx) {
   return dx <= p1 ? Math.max(0, dx / p1) : 1 + Math.min(1.25, (dx - p1) / PHASE2);
 }
 
-const sectionTitle = (s) => s.heading ?? `Chapter ${s.chapter}`;
+const sectionTitle = (s) => s.heading ?? `${s.bookName} ${s.chapter}`;
+const BOOK_H = 38, BOOK_PAD = 18; // fixed row height for the book list so it can be centred
 
 export default function Peek({ peek, sections, books, onPick, onPickBook, onExit, onScrollBy }) {
   const { index, dx, y, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null } = peek;
@@ -41,6 +42,11 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
   const above = []; for (let d = 1; d <= nAbove && index - d >= 0; d++) above.push({ s: sections[index - d], i: index - d, d });
   const below = []; for (let d = 1; d <= nBelow && index + d < sections.length; d++) below.push({ s: sections[index + d], i: index + d, d });
   const [lit, setLit] = useState({ kind: "section", index });
+  // The 66-book list scrolls; start with the current book centred on screen.
+  const bookIdx = Math.max(0, books.findIndex((b) => b.id === cur.bookId));
+  const listH = books.length * BOOK_H + BOOK_PAD * 2;
+  const clampBooks = (v) => Math.min(0, Math.max(vh - listH, v));
+  const [booksScroll, setBooksScroll] = useState(() => clampBooks(vh / 2 - (BOOK_PAD + bookIdx * BOOK_H + BOOK_H / 2)));
   const aboveRef = useRef(null), bandRef = useRef(null), belowRef = useRef(null);
   const stageRef = useRef(null);
 
@@ -90,9 +96,12 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
   const restStyle = { transform: `translateX(${dx}px)`, opacity: 1 - reveal };
   const bandStyle = { transform: `translate(${over + outX}px, ${scroll}px)`, opacity: 1 - out };
 
-  // After release, a vertical drag anywhere scrolls the stack (band + cards).
+  // After release, a vertical drag anywhere scrolls the stack (band + cards),
+  // or the book list when the books are showing.
   const drag = useRef(null);
-  const canScroll = released && progress < 1.5;
+  const canScroll = released;
+  const inBooks = progress >= 1.5;
+  const scrollBy = (dy) => { if (inBooks) setBooksScroll((v) => clampBooks(v + dy)); else onScrollBy(dy); };
   const onPointerDown = (e) => {
     if (!canScroll) return;
     drag.current = { id: e.pointerId, y: e.clientY, moved: false, v: 0, t: e.timeStamp };
@@ -105,7 +114,7 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
     d.moved = true;
     const dt = Math.max(1, e.timeStamp - d.t);
     d.v = 0.6 * d.v + 0.4 * (dy / dt); d.t = e.timeStamp; d.y = e.clientY;
-    onScrollBy(dy);
+    scrollBy(dy);
   };
   const onPointerUp = (e) => {
     const d = drag.current; if (!d || d.id !== e.pointerId) return;
@@ -115,7 +124,7 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
       const until = performance.now() + 400;
       stageRef.current.dataset.dragged = String(until);
       let v = Math.max(-2, Math.min(2, d.v)), last = performance.now();
-      const step = (t) => { const dt = t - last; last = t; onScrollBy(v * dt); v *= Math.pow(0.94, dt / 16.7); if (Math.abs(v) > 0.03) requestAnimationFrame(step); };
+      const step = (t) => { const dt = t - last; last = t; scrollBy(v * dt); v *= Math.pow(0.94, dt / 16.7); if (Math.abs(v) > 0.03) requestAnimationFrame(step); };
       if (Math.abs(v) > 0.1) requestAnimationFrame(step);
     }
   };
@@ -169,12 +178,15 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
       ))}
 
       <div className="peek-books" style={{ transform: `translateX(${(-1 + booksIn - out) * 100}%)`, opacity: booksIn * (1 - out) }}>
-        {books.map((b) => (
-          <button type="button" key={b.id} data-book={b.id} className={`peek-book ${isLit("book", b.id) ? "lit" : ""} ${b.id === cur.bookId ? "current" : ""}`}
-            onClick={() => onPickBook(b.id)}>
-            {b.name}
-          </button>
-        ))}
+        <div className="peek-books-list" style={{ transform: `translateY(${booksScroll}px)`, padding: `${BOOK_PAD}px 0` }}>
+          {books.map((b) => (
+            <button type="button" key={b.id} data-book={b.id} style={{ height: BOOK_H }}
+              className={`peek-book ${isLit("book", b.id) ? "lit" : ""} ${b.id === cur.bookId ? "current" : ""}`}
+              onClick={() => onPickBook(b.id)}>
+              {b.name}
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

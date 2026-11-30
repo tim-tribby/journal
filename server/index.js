@@ -1,4 +1,5 @@
 import express from "express";
+import compression from "compression";
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,12 +21,14 @@ function currentVersion() {
 const VERSION = currentVersion();
 
 const app = express();
+app.use(compression());
 
 const noStore = (res) => res.set("Cache-Control", "no-store");
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
 app.get("/api/version", (_req, res) => { noStore(res); res.json({ version: VERSION }); });
-app.get("/api/gospels", (_req, res) => { noStore(res); res.json(gospels); });
+app.get("/api/books", (_req, res) => { noStore(res); res.json(gospels); });
+app.get("/api/gospels", (_req, res) => { noStore(res); res.json(gospels); }); // legacy alias
 
 // ---- interaction endpoints --------------------------------------------------
 app.get("/api/find", (req, res) => {

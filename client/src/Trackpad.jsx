@@ -56,7 +56,7 @@ export default function Trackpad({ mainRef, scrollRef, onTap }) {
   // Block every other way of moving the page.
   useEffect(() => {
     const inside = (t) => ref.current && ref.current.contains(t);
-    const onTouchMove = (e) => e.preventDefault();
+    const onTouchMove = (e) => { if (!e.target.closest?.(".navrail")) e.preventDefault(); };
     const onWheel = (e) => { e.preventDefault(); if (inside(e.target)) queueScroll(e.deltaY); };
     const onKey = (e) => {
       if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(e.key)) e.preventDefault();

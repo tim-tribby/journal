@@ -8,7 +8,7 @@ export default function NavRail({ books, currentBook, currentChapter, onPick, on
       <div className="navrail-books">
         {books.map((b, i) => (
           <button key={b.id} className={`navrail-book ${b.id === book.id ? "current" : ""}`}
-            style={{ animationDelay: `${i * 60}ms` }} onClick={() => onPickBook(b.id)}>
+            style={{ animationDelay: `${Math.min(i, 12) * 25}ms` }} onClick={() => onPickBook(b.id)}>
             {b.name}
           </button>
         ))}
@@ -16,7 +16,7 @@ export default function NavRail({ books, currentBook, currentChapter, onPick, on
       <div className="navrail-chapters">
         {book.chapters.map((c, i) => (
           <button key={c.chapter} className={`navrail-ch ${c.chapter === currentChapter && book.id === currentBook ? "current" : ""}`}
-            style={{ animationDelay: `${120 + i * 18}ms` }} onClick={() => onPick(book.id, c.chapter)}>
+            style={{ animationDelay: `${120 + Math.min(i, 30) * 12}ms` }} onClick={() => onPick(book.id, c.chapter)}>
             {c.chapter}
           </button>
         ))}

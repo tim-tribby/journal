@@ -3,19 +3,21 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const BOOKS = ["Matthew", "Mark", "Luke", "John"];
+// All 66 books of the KJV, in canonical order (server/data/Books.json).
+const BOOKS = JSON.parse(readFileSync(join(__dirname, "data", "Books.json"), "utf8"));
 const headings = JSON.parse(readFileSync(join(__dirname, "data", "headings.json"), "utf8"));
+const idOf = (name) => name.toLowerCase().replace(/\s+/g, "");
 const notes = JSON.parse(readFileSync(join(__dirname, "data", "notes.json"), "utf8"));
 
 export const gospels = BOOKS.map((name) => {
-  const raw = JSON.parse(readFileSync(join(__dirname, "data", "gospels", `${name}.json`), "utf8"));
+  const raw = JSON.parse(readFileSync(join(__dirname, "data", "kjv", `${name.replace(/\s+/g, "")}.json`), "utf8"));
   return {
-    id: name.toLowerCase(),
+    id: idOf(name),
     name,
     chapters: raw.chapters.map((c) => ({
       chapter: Number(c.chapter),
       verses: c.verses.map((v) => {
-        const heading = headings[name.toLowerCase()]?.[`${c.chapter}:${v.verse}`];
+        const heading = headings[idOf(name)]?.[`${c.chapter}:${v.verse}`];
         return heading
           ? { verse: Number(v.verse), text: v.text, heading }
           : { verse: Number(v.verse), text: v.text };

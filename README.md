@@ -1,9 +1,12 @@
-# The Gospels
+# Bible
 
-A single-page reader for Matthew, Mark, Luke and John (King James Version), all four books back to back on a black page.
+A single-page reader for the whole King James Bible, all 66 books back to back
+on one continuous page. Section headings exist for the four Gospels; other
+books are divided by chapter.
 
 - **Frontend:** React + Vite
-- **Backend:** Express serving the text from bundled JSON (`server/data/gospels`)
+- **Backend:** Express serving the text from bundled JSON (`server/data/kjv`,
+  one file per book, order from `server/data/Books.json`), gzip-compressed
 
 ```bash
 npm install
@@ -49,9 +52,10 @@ gestures (`window.__gospels.verbose = true` to echo to the console).
 
 ### Data
 
+- `GET /api/books` — all books, chapters, verses (and Gospel headings).
 - `GET /api/find?q=word` — whole-word occurrences with per-book counts.
-- `GET /api/parallels/:ref` and `/api/parallels?refs=a,b` — verses in the
-  other Gospels sharing rare words (IDF-weighted overlap).
+- `GET /api/parallels/:ref` and `/api/parallels?refs=a,b` — verses in other
+  books sharing rare words (IDF-weighted overlap).
 - `GET /api/notes/:ref` — notes from `server/data/notes.json`
   (keys `"book ch:verse"` or `"book ch"`).
 
@@ -62,7 +66,8 @@ Marks persist in `localStorage` under `gospels.marks`.
 Drag in from the left edge. The few lines around your finger stay frozen while
 the rest of the page slides away; the previous and next sections slide in
 above and below (name + two lines). Keep dragging and everything moves right
-while the four books slide in. Moving your finger up and down while dragging
-highlights a section name or a book. Release, then tap a name to go there, or
-tap anywhere else (or the trackpad) to return. Implementation: `Peek.jsx`
+while the book list slides in, centred on the current book. Moving your finger
+up and down while dragging highlights a section name or a book. Release, then
+drag vertically to scroll the list, and tap a name to go there, or tap anywhere
+else (or the trackpad) to return. Implementation: `Peek.jsx`
 clones the on-screen sections into three clipped layers so nothing reflows.

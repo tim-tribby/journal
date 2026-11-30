@@ -407,7 +407,11 @@ export default function App() {
   const leavePeek = (targetEl, landTop, picked) => {
     cancelAnimationFrame(peekAnim.current);
     const m = main();
-    if (targetEl) scrollRef.current.scrollTo?.(targetEl.getBoundingClientRect().top - m.getBoundingClientRect().top - landTop);
+    if (targetEl) {
+      const want = targetEl.getBoundingClientRect().top - m.getBoundingClientRect().top - landTop;
+      scrollRef.current.scrollTo?.(want);
+      dbg("leave", targetEl.id || targetEl.dataset.index, Math.round(want), scrollRef.current.y);
+    }
     const fromX = Math.max(40, Math.min(PHASE1(), peek?.dx ?? PHASE1()));
     m.style.opacity = "0";
     scrollRef.current.x = fromX; scrollRef.current.apply?.();

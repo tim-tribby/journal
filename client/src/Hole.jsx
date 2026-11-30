@@ -53,7 +53,8 @@ export default function Hole({ panel, onJump, onClose }) {
         <>
           <span className="hole-stats">
             {data.total} {data.total === 1 ? "verse" : "verses"}
-            {Object.entries(data.byBook).map(([b, n]) => <em key={b}>{b} {n}</em>)}
+            {Object.entries(data.byBook).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([b, n]) => <em key={b}>{b} {n}</em>)}
+            {Object.keys(data.byBook).length > 8 && <em>+{Object.keys(data.byBook).length - 8} books</em>}
           </span>
           <span className="hole-list">
             {(showAll ? data.hits : data.hits.slice(0, 8)).map((h) => (
