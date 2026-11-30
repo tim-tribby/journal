@@ -14,6 +14,8 @@ import {
 
 const WORD = /[A-Za-z'’]/;
 const EDGE = 28; // px: left/right edge tap zones
+// Verse numbers are off for now; this will become a user setting.
+const SHOW_VERSE_NUMBERS = false;
 
 // Debug hooks for the console / automated tests: window.__gospels
 import { classify } from "./interaction/useGestures.js";
@@ -405,7 +407,7 @@ export default function App() {
               {s.verses.map((v) => (
                 <Fragment key={v.verse}>
                 <span className="verse" id={`v-${v.ref}`} data-ref={v.ref}>
-                  <sup>{v.verse}</sup>
+                  {SHOW_VERSE_NUMBERS && <sup>{v.verse}</sup>}
                   <VerseBody
                     text={v.text}
                     parts={focus?.parts?.[v.ref] ?? null}
