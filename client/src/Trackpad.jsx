@@ -16,7 +16,9 @@ export default function Trackpad() {
     if (!s.flush) {
       s.flush = requestAnimationFrame(() => {
         s.flush = 0;
-        const d = s.pending; s.pending = 0;
+        // Only ever move by whole pixels; keep the fractional remainder so slow
+        // drags still add up. Sub-pixel scroll positions make text shimmer.
+        const d = Math.trunc(s.pending); s.pending -= d;
         if (d) window.scrollBy(0, d);
       });
     }
@@ -49,9 +51,12 @@ export default function Trackpad() {
   const momentum = () => {
     const s = state.current;
     let last = performance.now();
+    let carry = 0;
     const step = (now) => {
       const dt = now - last; last = now;
-      window.scrollBy(0, s.v * dt);  // already once per frame
+      carry += s.v * dt;
+      const d = Math.trunc(carry); carry -= d;
+      if (d) window.scrollBy(0, d);
       s.v *= Math.pow(FRICTION, dt / 16.7);
       if (Math.abs(s.v) > MIN_V) s.raf = requestAnimationFrame(step);
       else s.raf = 0;
@@ -62,6 +67,8 @@ export default function Trackpad() {
   const onPointerDown = (e) => {
     const s = state.current;
     stopMomentum();
+    s.pending = 0;
+    window.scrollTo(0, Math.round(window.scrollY)); // start from a whole pixel
     s.pointerId = e.pointerId; s.lastY = e.clientY; s.lastT = e.timeStamp; s.v = 0;
     e.currentTarget.setPointerCapture(e.pointerId);
     ref.current.classList.add("active");
