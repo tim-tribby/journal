@@ -532,9 +532,8 @@ export default function App() {
         {focus && !hole && <Hints anchor={focus.anchor} actions={actions} onCommit={commit} />}
       </main>
       {peek && (
-        <div onClick={(e) => { if (!e.target.closest("button")) exitPeek(); }}>
-          <Peek peek={peek} sections={sections} books={books} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek} />
-        </div>
+        <Peek peek={peek} sections={sections} books={books} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
+          onScrollBy={(dy) => setPeek((p) => (p ? { ...p, scroll: (p.scroll ?? 0) + dy } : p))} />
       )}
       {nav && (
         <NavRail books={books} currentBook={nav.bookId} currentChapter={nav.chapter}

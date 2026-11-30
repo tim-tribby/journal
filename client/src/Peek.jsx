@@ -21,8 +21,8 @@ export function progressFor(dx) {
 const sectionTitle = (s) => s.heading ?? `Chapter ${s.chapter}`;
 const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 260);
 
-export default function Peek({ peek, sections, books, onPick, onPickBook, onExit }) {
-  const { index, dx, y, mainRect, winTop, winBottom, textLeft, textWidth, released } = peek;
+export default function Peek({ peek, sections, books, onPick, onPickBook, onExit, onScrollBy }) {
+  const { index, dx, y, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0 } = peek;
   const vw = window.innerWidth, vh = window.innerHeight;
   const p1 = PHASE1();
   const progress = progressFor(dx);
@@ -33,8 +33,10 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
   const cur = sections[index];
   // As many neighbours as fit: stacking upward from the band and downward.
   // Fill to the edges; the outermost cards may clip off the top and bottom.
-  const nAbove = Math.max(0, Math.ceil((winTop - CARD_GAP) / (CARD_H + STACK_GAP)));
-  const nBelow = Math.max(0, Math.ceil((vh - (winBottom + 18)) / (CARD_H + STACK_GAP)));
+  // `scroll` shifts the whole stack vertically once released, so count cards
+  // against the shifted positions.
+  const nAbove = Math.max(0, Math.ceil((winTop + scroll - CARD_GAP) / (CARD_H + STACK_GAP)));
+  const nBelow = Math.max(0, Math.ceil((vh - (winBottom + scroll + 18)) / (CARD_H + STACK_GAP)));
   const above = []; for (let d = 1; d <= nAbove && index - d >= 0; d++) above.push({ s: sections[index - d], i: index - d, d });
   const below = []; for (let d = 1; d <= nBelow && index + d < sections.length; d++) below.push({ s: sections[index + d], i: index + d, d });
   const [lit, setLit] = useState({ kind: "section", index });
@@ -85,12 +87,47 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
 
   const isLit = (kind, v) => lit.kind === kind && (kind === "book" ? lit.id === v : lit.index === v);
   const restStyle = { transform: `translateX(${dx}px)`, opacity: 1 - reveal };
-  const bandStyle = { transform: `translateX(${over}px)` };
+  const bandStyle = { transform: `translate(${over}px, ${scroll}px)` };
+
+  // After release, a vertical drag anywhere scrolls the stack (band + cards).
+  const drag = useRef(null);
+  const canScroll = released && progress < 1.5;
+  const onPointerDown = (e) => {
+    if (!canScroll) return;
+    drag.current = { id: e.pointerId, y: e.clientY, moved: false, v: 0, t: e.timeStamp };
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+  };
+  const onPointerMove = (e) => {
+    const d = drag.current; if (!d || d.id !== e.pointerId) return;
+    const dy = e.clientY - d.y;
+    if (!d.moved && Math.abs(dy) < 6) return;
+    d.moved = true;
+    const dt = Math.max(1, e.timeStamp - d.t);
+    d.v = 0.6 * d.v + 0.4 * (dy / dt); d.t = e.timeStamp; d.y = e.clientY;
+    onScrollBy(dy);
+  };
+  const onPointerUp = (e) => {
+    const d = drag.current; if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    if (d.moved) {
+      // swallow the click that follows a drag, then coast a little
+      const until = performance.now() + 400;
+      stageRef.current.dataset.dragged = String(until);
+      let v = Math.max(-2, Math.min(2, d.v)), last = performance.now();
+      const step = (t) => { const dt = t - last; last = t; onScrollBy(v * dt); v *= Math.pow(0.94, dt / 16.7); if (Math.abs(v) > 0.03) requestAnimationFrame(step); };
+      if (Math.abs(v) > 0.1) requestAnimationFrame(step);
+    }
+  };
+  const onClick = (e) => {
+    const until = Number(stageRef.current.dataset.dragged || 0);
+    if (performance.now() < until) { e.stopPropagation(); e.preventDefault(); return; }
+    if (!e.target.closest("button")) onExit();
+  };
   // Further cards begin their slide a little later, but all arrive together.
   const cardX = (d) => {
     const lag = TRAIL * (d - 1);
     const r = Math.min(1, Math.max(0, (reveal - lag) / (1 - lag)));
-    return `translateX(${(-1 + r) * (textWidth + 40) + over}px)`;
+    return `translate(${(-1 + r) * (textWidth + 40) + over}px, ${scroll}px)`;
   };
   const Card = ({ s, i, d, style }) => (
     <button type="button" className={`peek-card ${isLit("section", i) ? "lit" : ""}`} data-index={i}
@@ -102,14 +139,15 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
   );
 
   return (
-    <div className="peek" ref={stageRef}>
+    <div className={`peek ${canScroll ? "scrollable" : ""}`} ref={stageRef}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}>
       <div className="peek-layer" ref={aboveRef} style={{ ...restStyle, clipPath: `inset(0 0 ${Math.max(0, vh - winTop)}px 0)` }} />
       <div className="peek-layer" ref={belowRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, winBottom)}px 0 0 0)` }} />
       <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: `inset(${winTop}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />
 
       {/* current section's name, above the frozen band */}
       <button type="button" className={`peek-label ${isLit("section", index) ? "lit" : ""}`} data-index={index}
-        style={{ left: textLeft, top: winTop - 34, transform: `translateX(${over}px)`, opacity: reveal }}
+        style={{ left: textLeft, top: winTop - 34, transform: `translate(${over}px, ${scroll}px)`, opacity: reveal }}
         onClick={() => onExit()}>
         {cur.heading && <Icon name={iconFor(cur.heading)} />}
         <span>{sectionTitle(cur)}</span>
