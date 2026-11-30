@@ -7,7 +7,20 @@ const MAX_V = 2.5;      // px/ms cap on fling velocity
 
 export default function Trackpad() {
   const ref = useRef(null);
-  const state = useRef({ pointerId: null, lastY: 0, lastT: 0, v: 0, raf: 0 });
+  const state = useRef({ pointerId: null, lastY: 0, lastT: 0, v: 0, raf: 0, pending: 0, flush: 0 });
+
+  // Coalesce scroll deltas so the page moves at most once per frame.
+  const queueScroll = (dy) => {
+    const s = state.current;
+    s.pending += dy;
+    if (!s.flush) {
+      s.flush = requestAnimationFrame(() => {
+        s.flush = 0;
+        const d = s.pending; s.pending = 0;
+        if (d) window.scrollBy(0, d);
+      });
+    }
+  };
 
   // Block every other way of scrolling the page.
   useEffect(() => {
@@ -38,7 +51,7 @@ export default function Trackpad() {
     let last = performance.now();
     const step = (now) => {
       const dt = now - last; last = now;
-      window.scrollBy(0, s.v * dt);
+      window.scrollBy(0, s.v * dt);  // already once per frame
       s.v *= Math.pow(FRICTION, dt / 16.7);
       if (Math.abs(s.v) > MIN_V) s.raf = requestAnimationFrame(step);
       else s.raf = 0;
@@ -58,7 +71,7 @@ export default function Trackpad() {
     if (s.pointerId !== e.pointerId) return;
     const dy = (s.lastY - e.clientY) * GAIN;      // drag up = scroll down
     const dt = Math.max(1, e.timeStamp - s.lastT);
-    window.scrollBy(0, dy);
+    queueScroll(dy);
     s.v = Math.max(-MAX_V, Math.min(MAX_V, 0.6 * s.v + 0.4 * (dy / dt)));
     s.lastY = e.clientY; s.lastT = e.timeStamp;
   };
