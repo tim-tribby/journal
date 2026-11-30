@@ -1,8 +1,10 @@
 # Bible
 
 A single-page reader for the whole King James Bible, all 66 books back to back
-on one continuous page. Section headings exist for the four Gospels; other
-books are divided by chapter.
+on one continuous page, with section headings throughout: hand-written for
+the four Gospels, and from the public-domain Berean Standard Bible for the
+other 62 books (`server/data/headings.json`, about 3,000 in all). Each heading
+gets a small icon chosen by keyword (`client/src/icons.jsx`).
 
 - **Frontend:** React + Vite
 - **Backend:** Express serving the text from bundled JSON (`server/data/kjv`,
