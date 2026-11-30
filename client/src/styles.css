@@ -40,3 +40,9 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
 main { padding-top: max(64px, env(safe-area-inset-top)); padding-bottom: max(120px, env(safe-area-inset-bottom)); }
 .section h3 { display: flex; align-items: center; gap: 8px; }
 .section h3 .icon { flex: none; color: #8a857c; }
+.statusbar-shield {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+  height: env(safe-area-inset-top, 0px);
+  background: #000;
+  pointer-events: none;
+}

@@ -208,6 +208,8 @@ export default function App() {
   if (!books) return <p className="status">Loading…</p>;
 
   return (
+    <>
+    <div className="statusbar-shield" aria-hidden="true" />
     <main
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -250,5 +252,6 @@ export default function App() {
         );
       })}
     </main>
+    </>
   );
 }
