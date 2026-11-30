@@ -30,6 +30,7 @@ const P = {
   home: "M4 11l8-7 8 7v9H4zM10 20v-6h4v6",
   fish: "M3 12c3-4 7-6 11-6 3 3 3 9 0 12-4 0-8-2-11-6zM14 6l6 6-6 6M8 11h.01",
   book: "M4 5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2zM4 20V5M8 7h7",
+  eraser: "M14 4l6 6-9 9H7l-3-3zM8 11l5 5M9 20h11",
 };
 
 const RULES = [

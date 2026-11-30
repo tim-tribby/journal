@@ -18,6 +18,20 @@ if (typeof document !== "undefined") {
 
 const pathLength = (pts) => pts.reduce((n, p, i) => (i ? n + Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) : 0), 0);
 
+// Count direction reversals along one axis, ignoring jitter under `min` px.
+function reversals(pts, axis, min = 6) {
+  let dir = 0, run = 0, count = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = pts[i][axis] - pts[i - 1][axis];
+    if (!d) continue;
+    const sgn = Math.sign(d);
+    if (sgn === dir) { run += Math.abs(d); continue; }
+    if (run >= min && dir !== 0) count++;
+    dir = sgn; run = Math.abs(d);
+  }
+  return count;
+}
+
 export function classify(pts) {
   if (pts.length < 2) return { type: "tap" };
   const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y);
@@ -26,6 +40,9 @@ export function classify(pts) {
   const len = pathLength(pts);
   const gap = Math.hypot(pts.at(-1).x - pts[0].x, pts.at(-1).y - pts[0].y);
   if (Math.max(w, h) < TAP_MOVE && dur < TAP_MS) return { type: "tap" };
+  // A squiggle: several back-and-forth reversals in a small area.
+  // (a straight strike has none, a drawn loop has one per axis)
+  if (Math.max(reversals(pts, "x"), reversals(pts, "y")) >= 3) return { type: "scribble", w, h };
   const closed = gap < Math.max(36, len * 0.3);
   if (w > 24 && h > 16 && closed && len > 90) return { type: "lasso", w, h };
   if (w > 28 && h < 30 && !closed) return { type: "strike", w, h };
@@ -33,7 +50,7 @@ export function classify(pts) {
   return { type: "none" };
 }
 
-export function useGestures({ ignore, onTap, onStrike, onLasso, onInk, onInkEnd }) {
+export function useGestures({ ignore, onTap, onStrike, onLasso, onScribble, onInk, onInkEnd }) {
   const g = useRef(null);
 
   const onPointerDown = (e) => {
@@ -63,6 +80,7 @@ export function useGestures({ ignore, onTap, onStrike, onLasso, onInk, onInkEnd 
     if (kind.type === "tap") { suppressClicksUntil = performance.now() + 400; onTap?.(s.pts[0], s.target); }
     else if (kind.type === "strike") onStrike?.(s.pts);
     else if (kind.type === "lasso") onLasso?.(s.pts);
+    else if (kind.type === "scribble") onScribble?.(s.pts);
   };
   return {
     onPointerDown,

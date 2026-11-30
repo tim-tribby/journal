@@ -25,6 +25,10 @@ export function actionsFor(focus) {
         { id: "highlight", glyph: "lamp", label: "Mark verse" },
         { id: "copy", glyph: "scroll", label: "Copy" },
       ];
+    case "mark":
+      return [
+        { id: "erase", glyph: "eraser", label: focus.count > 1 ? `Erase ${focus.count} marks` : "Erase mark" },
+      ];
     case "section":
       return [
         { id: "parallels", glyph: "people", label: "Parallels" },

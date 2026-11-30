@@ -265,6 +265,10 @@ export default function App() {
   const commit = (id, how) => {
     dbg("commit", id, how, focus?.kind, focus?.ref);
     if (!focus) return;
+    if (focus.kind === "mark") {
+      if (id === "erase") { setMarks((m) => m.filter((x) => !focus.ids.includes(x.id))); flash(focus.rects); setFocus(null); }
+      return;
+    }
     const refs = focus.kind === "section" ? focus.refs : Object.keys(focus.parts ?? { [focus.ref]: 1 });
     const lastRef = refs[refs.length - 1];
     const el = verseEl(lastRef);
@@ -297,6 +301,11 @@ export default function App() {
         break;
       case "nav":
         setNav({ bookId: focus.bookId, chapter: focus.chapter });
+        setFocus(null);
+        break;
+      case "erase":
+        setMarks((m) => m.filter((x) => !focus.ids.includes(x.id)));
+        flash(focus.rects);
         setFocus(null);
         break;
       default:
@@ -364,6 +373,20 @@ export default function App() {
       if (!hits.length) return;
       toggleMarksFor(hits);
       setFocus(null);
+    },
+    onScribble: (pts) => {
+      // Marks touched or nearly touched by the squiggle.
+      const m = main().getBoundingClientRect();
+      const xs = pts.map((p) => p.x - m.left), ys = pts.map((p) => p.y - m.top);
+      const PADN = 16;
+      const box = { left: Math.min(...xs) - PADN, right: Math.max(...xs) + PADN, top: Math.min(...ys) - PADN, bottom: Math.max(...ys) + PADN };
+      const hit = markRects.filter((mk) => mk.rects.some((r) =>
+        r.left < box.right && r.left + r.width > box.left && r.top < box.bottom && r.top + r.height > box.top));
+      dbg("scribble", pts.length, "marks", hit.length);
+      if (!hit.length) return;
+      const rects = hit.flatMap((mk) => mk.rects).sort((a, b) => a.top - b.top);
+      const nearY = Math.max(...ys);
+      setFocus({ kind: "mark", key: uid(), ids: hit.map((mk) => mk.id), count: hit.length, rects, anchor: anchorFor(rects, nearY) });
     },
     onLasso: (pts) => {
       const hits = wordsInPolygon(main(), pts);
