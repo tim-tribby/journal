@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fetchGospels } from "./api.js";
 import { Icon, iconFor } from "./icons.jsx";
 
@@ -42,7 +42,7 @@ export default function App() {
 
   const sections = useMemo(() => (books ? flatten(books) : []), [books]);
   const sectionEls = useRef([]);
-  const tailEl = useRef(null);
+  const paraEl = useRef(null);   // paragraph of the section being gestured
   const drag = useRef(null);
 
   useEffect(() => {
@@ -79,49 +79,74 @@ export default function App() {
   }, []);
 
   // ---- gesture handling -------------------------------------------------
+  //
+  // The paragraph is never re-laid-out during a swipe. The dismissed verses
+  // are inline spans that we offset with `position: relative; left` and fade
+  // with opacity (both layout-neutral), and the paragraph's height is clipped
+  // to collapse the space they occupied.
 
-  // Map finger distance to 0..1 progress, then to a small slide plus a fade.
   const progress = (dx, mode) => Math.min(1, Math.max(0, (mode === "hide" ? dx : -dx) / TRAVEL));
+
+  // Once the gesture render has committed, measure what we need before paint.
+  useLayoutEffect(() => {
+    const d = drag.current;
+    const para = paraEl.current;
+    if (!gesture || !d || !para) return;
+    const tailSpans = para.querySelectorAll(".tail-verse");
+    // Measure the exact height the paragraph will have once the tail is gone
+    // by hiding the tail spans for one synchronous layout (before paint).
+    const fullH = para.getBoundingClientRect().height;
+    for (const el of tailSpans) el.style.display = "none";
+    const keepH = para.getBoundingClientRect().height;
+    for (const el of tailSpans) el.style.display = "";
+    const pRect = { height: fullH };
+    d.fullH = pRect.height;
+    d.keepH = keepH;
+    d.tailH = pRect.height - keepH;
+    // Starting pose: hide starts fully present, restore starts fully dismissed.
+    setTransforms(d.mode === "hide" ? 0 : 0, false);
+  }, [gesture]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const setTransforms = (dx, animate) => {
     const d = drag.current;
-    if (!d) return;
-    const tail = tailEl.current;
+    const para = paraEl.current;
+    if (!d || !para) return;
     const next = sectionEls.current[d.index + 1];
-    const tailH = d.tailH;
-    const t = animate ? `transform ${DURATION}ms ease-out, opacity ${DURATION}ms ease-out, height ${DURATION}ms ease-out` : "none";
+    const t = animate ? `${DURATION}ms ease-out` : "none";
     const p = progress(dx, d.mode);
-    // q = how "gone" the tail is: 0 fully present, 1 fully dismissed.
-    const q = d.mode === "hide" ? p : 1 - p;
-    // Phase 1 (q 0 -> FADE_END): tail slides a little and fades out.
-    // Phase 2 (FADE_END -> 1): tail's space collapses; next section slides in.
+    const q = d.mode === "hide" ? p : 1 - p;       // 0 present .. 1 dismissed
     const FADE_END = 0.55;
     const fade = Math.min(1, q / FADE_END);
     const collapse = Math.max(0, (q - FADE_END) / (1 - FADE_END));
-    if (tail) {
-      tail.style.transition = t;
-      tail.style.transform = `translateX(${fade * SHIFT}px)`;
-      tail.style.opacity = String(1 - fade);
-      tail.style.height = `${tailH * (1 - collapse)}px`;
+    for (const span of para.querySelectorAll(".tail-verse")) {
+      span.style.transition = animate ? `left ${t}, opacity ${t}` : "none";
+      span.style.left = `${fade * SHIFT}px`;
+      span.style.opacity = String(1 - fade);
     }
+    para.style.transition = animate ? `height ${t}` : "none";
+    para.style.height = `${d.fullH - d.tailH * collapse}px`;
     if (next) {
-      next.style.transition = t;
+      next.style.transition = animate ? `transform ${t}, opacity ${t}` : "none";
       next.style.transform = `translateX(${(collapse - 1) * SHIFT}px)`;
       next.style.opacity = String(0.3 + 0.7 * collapse);
     }
   };
 
   const clearTransforms = (index) => {
-    const tail = tailEl.current;
+    const para = paraEl.current;
     const next = sectionEls.current[index + 1];
-    for (const el of [tail, next]) {
-      if (!el) continue;
-      el.style.transition = ""; el.style.transform = ""; el.style.opacity = ""; el.style.height = "";
+    if (para) {
+      para.style.transition = ""; para.style.height = "";
+      for (const span of para.querySelectorAll(".tail-verse")) {
+        span.style.transition = ""; span.style.left = ""; span.style.opacity = "";
+      }
     }
+    if (next) { next.style.transition = ""; next.style.transform = ""; next.style.opacity = ""; }
   };
 
   const onPointerDown = (e) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (drag.current || gesture) return;
     const sectionEl = e.target.closest("[data-index]");
     if (!sectionEl) return;
     const index = Number(sectionEl.dataset.index);
@@ -134,7 +159,7 @@ export default function App() {
       mode = "restore"; target = index - 1; cut = hidden[index - 1];
     }
     if (mode === null) return;
-    drag.current = { pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, armed: false, dead: false, mode, index: target, cut, tailH: 0 };
+    drag.current = { pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, armed: false, dead: false, mode, index: target, cut, fullH: 0, keepH: 0, tailH: 0 };
   };
 
   const onPointerMove = (e) => {
@@ -148,9 +173,9 @@ export default function App() {
       d.armed = true;
       e.currentTarget.setPointerCapture?.(e.pointerId);
       setGesture({ index: d.index, cut: d.cut, mode: d.mode });
-      return; // transforms start on the next move, once the tail exists
+      return;
     }
-    if (!d.tailH && tailEl.current) d.tailH = tailEl.current.scrollHeight;
+    if (!d.fullH) return; // layout effect has not measured yet
     setTransforms(dx, false);
   };
 
@@ -162,22 +187,21 @@ export default function App() {
     const dx = e.clientX - d.x0;
     const commit = progress(dx, d.mode) >= COMMIT;
     const index = d.index;
-    if (commit) {
-      setTransforms(d.mode === "hide" ? TRAVEL : -TRAVEL, true);
-      setTimeout(() => {
-        clearTransforms(index);
+    drag.current = d; // keep for setTransforms during the settle animation
+    setTransforms(commit ? (d.mode === "hide" ? TRAVEL : -TRAVEL) : 0, true);
+    setTimeout(() => {
+      clearTransforms(index);
+      drag.current = null;
+      if (commit) {
         setHidden((h) => {
           const n = { ...h };
           if (d.mode === "hide") n[index] = Math.min(d.cut, h[index] ?? Infinity);
           else delete n[index];
           return n;
         });
-        setGesture(null);
-      }, DURATION);
-    } else {
-      setTransforms(0, true);
-      setTimeout(() => { clearTransforms(index); setGesture(null); }, DURATION);
-    }
+      }
+      setGesture(null);
+    }, DURATION);
   };
 
   if (error) return <p className="status">{error}</p>;
@@ -193,14 +217,9 @@ export default function App() {
       {sections.map((s, i) => {
         const g = gesture && gesture.index === i ? gesture : null;
         const hiddenFrom = hidden[i];
-        // Where the paragraph splits into head and tail for this render.
-        let cut = s.verses.length;
-        let showTail = false;
-        if (g?.mode === "hide") { cut = g.cut; showTail = true; }
-        else if (g?.mode === "restore") { cut = g.cut; showTail = true; }
-        else if (hiddenFrom != null) { cut = hiddenFrom; showTail = false; }
-        const head = s.verses.slice(0, cut);
-        const tail = s.verses.slice(cut);
+        // During a gesture render every verse; otherwise drop hidden ones.
+        const cut = g ? g.cut : (hiddenFrom ?? s.verses.length);
+        const verses = g ? s.verses : s.verses.slice(0, cut);
         return (
           <section
             key={s.key}
@@ -214,19 +233,14 @@ export default function App() {
               {s.firstOfChapter && <h2>{s.chapter}</h2>}
               {s.heading && <h3><Icon name={iconFor(s.heading)} />{s.heading}</h3>}
             </div>
-            {head.length > 0 && (
-              <p>
-                {head.map((v, k) => (
-                  <span key={v.verse} className="verse" data-offset={k}>
-                    <sup>{v.verse}</sup>{v.text}{" "}
-                  </span>
-                ))}
-              </p>
-            )}
-            {showTail && tail.length > 0 && (
-              <p className={`tail ${g?.mode === "restore" ? "tail-restoring" : ""}`} ref={tailEl}>
-                {tail.map((v, k) => (
-                  <span key={v.verse} className="verse" data-offset={cut + k}>
+            {(verses.length > 0 || hiddenFrom === 0) && (
+              <p ref={g ? paraEl : null} className={g ? "gesturing" : ""}>
+                {verses.map((v, k) => (
+                  <span
+                    key={v.verse}
+                    className={`verse ${g && k >= cut ? "tail-verse" : ""} ${g?.mode === "restore" && k >= cut ? "tail-start-hidden" : ""}`}
+                    data-offset={k}
+                  >
                     <sup>{v.verse}</sup>{v.text}{" "}
                   </span>
                 ))}
