@@ -1,5 +1,5 @@
 * { box-sizing: border-box; }
-html, body { margin: 0; background: #000; color: #e8e4dc; }
+html, body { margin: 0; background: #2b3031; color: #e2e2e2; }
 body {
   font-family: "Fraunces", Georgia, serif;
   font-size: 19px;
@@ -12,13 +12,13 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
   letter-spacing: -0.01em; text-align: left;
 }
 .section h2 {
-  font-size: 12px; font-weight: 600; letter-spacing: 0.15em; color: #8a857c;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.15em; color: #9aa0a1;
   font-family: "Inter", system-ui, sans-serif; margin: 0 0 8px; text-transform: uppercase;
 }
 .section h2::before { content: "Chapter "; }
 .section p { margin: 0; text-align: left; }
-.verse sup { font-family: "Inter", system-ui, sans-serif; font-size: 10px; color: #8a857c; margin-right: 4px; }
-.status { color: #8a857c; padding: 80px 20px; }
+.verse sup { font-family: "Inter", system-ui, sans-serif; font-size: 10px; color: #9aa0a1; margin-right: 4px; }
+.status { color: #9aa0a1; padding: 80px 20px; }
 @media (max-width: 560px) {
   body { font-size: 17px; }
   main { margin-left: 0; }
@@ -35,14 +35,14 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
 .trimmed .section-head h3 { opacity: 0.55; }
 .section h3 {
   font-family: "Inter", system-ui, sans-serif; font-size: 14px; font-weight: 600;
-  color: #c9c4ba; margin: 0 0 6px; letter-spacing: 0.01em;
+  color: #d6d8d8; margin: 0 0 6px; letter-spacing: 0.01em;
 }
 main { padding-top: max(64px, env(safe-area-inset-top)); padding-bottom: max(120px, env(safe-area-inset-bottom)); }
 .section h3 { display: flex; align-items: center; gap: 8px; }
-.section h3 .icon { flex: none; color: #8a857c; }
+.section h3 .icon { flex: none; color: #9aa0a1; }
 .statusbar-shield {
   position: fixed; top: 0; left: 0; right: 0; z-index: 10;
   height: env(safe-area-inset-top, 0px);
-  background: #000;
+  background: #2b3031;
   pointer-events: none;
 }

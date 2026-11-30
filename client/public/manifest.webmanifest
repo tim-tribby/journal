@@ -3,7 +3,7 @@
   "short_name": "Gospels",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#2b3031",
+  "theme_color": "#2b3031",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
 }
