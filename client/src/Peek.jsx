@@ -9,8 +9,8 @@ import { Icon, iconFor } from "./icons.jsx";
 export const PHASE1 = () => Math.round(window.innerWidth * 0.42); // px of finger travel to full reveal
 export const PHASE2 = 200;                                       // px more to bring the books in
 const CARD_GAP = 52;   // space between the band (and its label) and the first card
-const CARD_H = 104;    // fixed card height so stacks are predictable
-const STACK_GAP = 10;  // between stacked cards
+const CARD_H = 94;     // fixed card height so stacks are predictable
+const STACK_GAP = 8;   // between stacked cards
 const TRAIL = 0.14;    // how much later each further card starts sliding in
 
 export function progressFor(dx) {
@@ -32,8 +32,9 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
 
   const cur = sections[index];
   // As many neighbours as fit: stacking upward from the band and downward.
-  const nAbove = Math.max(0, Math.floor((winTop - CARD_GAP - 10 + STACK_GAP) / (CARD_H + STACK_GAP)));
-  const nBelow = Math.max(0, Math.floor((vh - (winBottom + 18) - 10 + STACK_GAP) / (CARD_H + STACK_GAP)));
+  // Fill to the edges; the outermost cards may clip off the top and bottom.
+  const nAbove = Math.max(0, Math.ceil((winTop - CARD_GAP) / (CARD_H + STACK_GAP)));
+  const nBelow = Math.max(0, Math.ceil((vh - (winBottom + 18)) / (CARD_H + STACK_GAP)));
   const above = []; for (let d = 1; d <= nAbove && index - d >= 0; d++) above.push({ s: sections[index - d], i: index - d, d });
   const below = []; for (let d = 1; d <= nBelow && index + d < sections.length; d++) below.push({ s: sections[index + d], i: index + d, d });
   const [lit, setLit] = useState({ kind: "section", index });
