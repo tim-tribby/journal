@@ -6,10 +6,11 @@ import Overlay from "./Overlay.jsx";
 import Hints from "./Hints.jsx";
 import NavRail from "./NavRail.jsx";
 import Hole from "./Hole.jsx";
+import Peek, { PHASE1, PHASE2, progressFor } from "./Peek.jsx";
 import { useGestures } from "./interaction/useGestures.js";
 import { actionsFor } from "./interaction/actions.js";
 import {
-  wordAt, wordsInPolygon, rangeFromOffsets, relRects, elRects, lineEndOffset, verseText, verseAtY,
+  wordAt, wordsInPolygon, rangeFromOffsets, relRects, elRects, lineEndOffset, verseText, verseAtY, caretAt,
 } from "./interaction/dom.js";
 
 const WORD = /[A-Za-z'’]/;
@@ -89,6 +90,9 @@ export default function App() {
   const [focus, setFocus] = useState(null);   // what is lit up
   const [hole, setHole] = useState(null);     // { ref, offset, panel }
   const [nav, setNav] = useState(null);       // { bookId, chapter }
+  const [peek, setPeek] = useState(null);     // left-edge drag stage (see Peek.jsx)
+  const peekAnim = useRef(0);
+  const pendingPeek = useRef(null);           // measured at touch-down, shown on first move
   const [marks, setMarks] = useState(loadMarks);
   const [markRects, setMarkRects] = useState([]);
   const [flashes, setFlashes] = useState([]);
@@ -96,6 +100,21 @@ export default function App() {
   const [debugLines, setDebugLines] = useState(null);
 
   useEffect(() => { fetchGospels().then(setBooks).catch((e) => setError(e.message)); }, []);
+
+  // #hash deep links (e.g. #luke or #john-3). Re-run once web fonts are in,
+  // since the swap reflows the whole document.
+  useEffect(() => {
+    if (!books || !window.location.hash) return;
+    const go = () => {
+      const el = document.getElementById(window.location.hash.slice(1));
+      const m = mainRef.current;
+      if (el && m && scrollRef.current.scrollTo) {
+        scrollRef.current.scrollTo(el.getBoundingClientRect().top - m.getBoundingClientRect().top - 24);
+      }
+    };
+    go();
+    document.fonts?.ready.then(() => requestAnimationFrame(go));
+  }, [books]);
   useEffect(() => { saveMarks(marks); }, [marks]);
 
   // Reload when a new build is deployed and the app returns to the foreground.
@@ -178,7 +197,7 @@ export default function App() {
 
   const tapTimes = useRef([]);
   const reset = useCallback(() => {
-    dbg("reset"); setFocus(null); setHole(null); setNav(null);
+    dbg("reset"); setFocus(null); setHole(null); setNav(null); setPeek(null);
     // Triple-tap the trackpad to toggle the on-screen debug log.
     const now = performance.now();
     tapTimes.current = [...tapTimes.current.filter((t) => now - t < 700), now];
@@ -330,6 +349,66 @@ export default function App() {
     });
   };
 
+  // ---- peek (left-edge drag) ---------------------------------------------------
+
+  const startPeek = (pt) => {
+    if (pt.x >= EDGE || nav) return false;
+    const m = main().getBoundingClientRect();
+    const v = verseAtY(main(), pt.y);
+    const meta = sectionMeta(v);
+    if (!meta) return false;
+    const index = Number(meta.el.dataset.index);
+    const p = meta.el.querySelector("p");
+    const pR = p.getBoundingClientRect(), secR = meta.el.getBoundingClientRect();
+    const lh = parseFloat(getComputedStyle(p).lineHeight) || 33;
+    // Lines in a paragraph sit at pR.top + k*lh; snap the touched line to k.
+    const k = Math.max(0, Math.floor((pt.y - pR.top) / lh));
+    const lines = Math.max(1, Math.round(pR.height / lh));
+    const k0 = Math.max(0, k - 3), k1 = Math.min(lines, k + 4);
+    const winTop = k0 === 0 ? Math.min(secR.top, pR.top) : pR.top + k0 * lh;   // include the heading when at the top
+    const winBottom = pR.top + k1 * lh;
+    cancelAnimationFrame(peekAnim.current);
+    pendingPeek.current = { index, dx: 0, y: pt.y, mainRect: { left: m.left, width: m.width }, winTop, winBottom, textLeft: pR.left, textWidth: pR.width, released: false };
+    dbg("peek-ready", index, Math.round(winTop), Math.round(winBottom));
+    return true;
+  };
+  const movePeek = (pt, dx) => {
+    const pending = pendingPeek.current;
+    if (pending) { pendingPeek.current = null; setFocus(null); setHole(null); setNav(null); setPeek(null); }
+    setPeek((p) => (p ? { ...p, dx: Math.max(0, dx), y: pt.y } : pending ? { ...pending, dx: Math.max(0, dx), y: pt.y } : p));
+  };
+  const animatePeek = (to, onDone) => {
+    cancelAnimationFrame(peekAnim.current);
+    let from = null; const t0 = performance.now(), ms = 260;
+    const step = (t) => {
+      setPeek((p) => {
+        if (!p) return p;
+        if (from === null) from = p.dx;
+        const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+        return { ...p, dx: from + (to - from) * e, released: true };
+      });
+      if (t - t0 < ms) peekAnim.current = requestAnimationFrame(step); else onDone?.();
+    };
+    peekAnim.current = requestAnimationFrame(step);
+  };
+  const endPeek = (pt, dx) => {
+    pendingPeek.current = null;
+    const pr = progressFor(Math.max(0, dx));
+    dbg("peek-end", Math.round(dx), pr.toFixed(2));
+    if (pr < 0.5) animatePeek(0, () => setPeek(null));
+    else if (pr < 1.5) animatePeek(PHASE1());
+    else animatePeek(PHASE1() + PHASE2);
+  };
+  const exitPeek = () => { cancelAnimationFrame(peekAnim.current); setPeek(null); };
+  const peekPick = (i) => {
+    exitPeek();
+    requestAnimationFrame(() => { const el = main().querySelector(`.section[data-index="${i}"]`); if (el) scrollToEl(el, 24); });
+  };
+  const peekPickBook = (bookId) => {
+    exitPeek();
+    requestAnimationFrame(() => { const el = document.getElementById(bookId); if (el) scrollToEl(el, 24); });
+  };
+
   // ---- gestures --------------------------------------------------------------
 
   const openNavAt = (y) => {
@@ -341,12 +420,17 @@ export default function App() {
   };
 
   const gestures = useGestures({
-    ignore: (t) => !!t.closest?.(".hints, .hole, .navrail, .trackpad"),
+    ignore: (t) => !!t.closest?.(".hints, .hole, .navrail, .trackpad, .peek"),
+    edgeStart: startPeek,
+    onEdgeMove: movePeek,
+    onEdgeEnd: endPeek,
     onInk: (pts) => overlayRef.current?.ink(pts, main().getBoundingClientRect()),
     onInkEnd: (kind) => overlayRef.current?.endInk(kind),
     onTap: (pt, target) => {
       const el = target.nodeType === 1 ? target : target.parentElement;
       dbg("tap", Math.round(pt.x), Math.round(pt.y), el.tagName, el.className);
+      pendingPeek.current = null;
+      if (peek) return exitPeek();
       if (pt.x < EDGE) return openNavAt(pt.y);
       if (pt.x > window.innerWidth - EDGE) {
         const v = verseAtY(main(), pt.y); const meta = sectionMeta(v);
@@ -413,11 +497,12 @@ export default function App() {
   return (
     <>
       <div className="statusbar-shield" aria-hidden="true" />
-      <main ref={mainRef} {...gestures} className={focus || hole ? "has-focus" : ""}>
-        {sections.map((s) => (
+      <main ref={mainRef} {...gestures} className={`${focus || hole ? "has-focus" : ""} ${peek ? "peeking" : ""}`}>
+        {sections.map((s, i) => (
           <section
             key={s.key}
             className="section"
+            data-index={i}
             data-book={s.bookId}
             data-chapter={s.chapter}
             data-refs={s.refs.join(",")}
@@ -446,6 +531,11 @@ export default function App() {
         <Overlay ref={overlayRef} focusRects={hole ? [] : (focus?.rects ?? [])} focusKey={focus?.key} marks={markRects} flashes={flashes} />
         {focus && !hole && <Hints anchor={focus.anchor} actions={actions} onCommit={commit} />}
       </main>
+      {peek && (
+        <div onClick={(e) => { if (!e.target.closest("button")) exitPeek(); }}>
+          <Peek peek={peek} sections={sections} books={books} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek} />
+        </div>
+      )}
       {nav && (
         <NavRail books={books} currentBook={nav.bookId} currentChapter={nav.chapter}
           onPick={jumpChapter} onPickBook={(b) => setNav({ bookId: b, chapter: nav.bookId === b ? nav.chapter : 0 })} onClose={() => setNav(null)} />

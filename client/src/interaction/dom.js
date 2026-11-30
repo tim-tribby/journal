@@ -165,7 +165,8 @@ export function wordsInPolygon(mainEl, poly) {
   return hits;
 }
 
-// The section/verse under a given y along the text column.
+// The section/verse under a given y along the text column. Falls back to the
+// nearest section when y lands in a gap (between sections, around headings).
 export function verseAtY(mainEl, y) {
   const m = mainEl.getBoundingClientRect();
   const probeX = Math.min(window.innerWidth - 60, m.left + 120);
@@ -176,5 +177,13 @@ export function verseAtY(mainEl, y) {
     const sec = el?.closest?.(".section");
     if (sec) return sec.querySelector(".verse");
   }
-  return null;
+  let best = null, bestD = Infinity;
+  for (const sec of mainEl.querySelectorAll(".section")) {
+    const r = sec.getBoundingClientRect();
+    if (r.bottom < -2000 || r.top > window.innerHeight + 2000) continue;
+    const d = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0;
+    if (d < bestD) { bestD = d; best = sec; }
+    if (d === 0) break;
+  }
+  return best ? best.querySelector(".verse") : null;
 }

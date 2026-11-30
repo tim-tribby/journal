@@ -56,3 +56,13 @@ gestures (`window.__gospels.verbose = true` to echo to the console).
   (keys `"book ch:verse"` or `"book ch"`).
 
 Marks persist in `localStorage` under `gospels.marks`.
+
+### Left-edge drag: peek
+
+Drag in from the left edge. The few lines around your finger stay frozen while
+the rest of the page slides away; the previous and next sections slide in
+above and below (name + two lines). Keep dragging and everything moves right
+while the four books slide in. Moving your finger up and down while dragging
+highlights a section name or a book. Release, then tap a name to go there, or
+tap anywhere else (or the trackpad) to return. Implementation: `Peek.jsx`
+clones the on-screen sections into three clipped layers so nothing reflows.

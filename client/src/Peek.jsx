@@ -1,0 +1,123 @@
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Icon, iconFor } from "./icons.jsx";
+
+// The "peek" stage. A band of lines around the finger stays frozen; the rest
+// of the page slides away to the right with the finger while the neighbouring
+// sections slide in from the left (phase 1). Keep dragging and the whole thing
+// moves right while the books of the Bible come in (phase 2).
+
+export const PHASE1 = () => Math.round(window.innerWidth * 0.42); // px of finger travel to full reveal
+export const PHASE2 = 200;                                       // px more to bring the books in
+const CARD_GAP = 52;
+
+export function progressFor(dx) {
+  const p1 = PHASE1();
+  return dx <= p1 ? Math.max(0, dx / p1) : 1 + Math.min(1.25, (dx - p1) / PHASE2);
+}
+
+const sectionTitle = (s) => s.heading ?? `Chapter ${s.chapter}`;
+const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 260);
+
+export default function Peek({ peek, sections, books, onPick, onPickBook, onExit }) {
+  const { index, dx, y, mainRect, winTop, winBottom, textLeft, textWidth, released } = peek;
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const p1 = PHASE1();
+  const progress = progressFor(dx);
+  const reveal = Math.min(1, progress);              // 0..1 neighbours sliding in
+  const over = Math.max(0, dx - p1);                 // px past full reveal (phase 2)
+  const booksIn = Math.min(1, over / PHASE2);
+
+  const cur = sections[index], prev = sections[index - 1], next = sections[index + 1];
+  const [lit, setLit] = useState({ kind: "section", index });
+  const aboveRef = useRef(null), bandRef = useRef(null), belowRef = useRef(null);
+  const stageRef = useRef(null);
+
+  // Clone the on-screen sections three times (above / frozen band / below),
+  // positioned exactly where the real text is, then hide the real text.
+  useLayoutEffect(() => {
+    const main = document.querySelector("main");
+    const cs = getComputedStyle(main);
+    const visible = [...main.querySelectorAll(".section")].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.bottom > -40 && r.top < vh + 40;
+    });
+    const build = () => {
+      const wrap = document.createElement("div");
+      wrap.className = "peek-doc";
+      Object.assign(wrap.style, { left: `${mainRect.left}px`, width: `${mainRect.width}px` });
+      wrap.style.setProperty("--pl", cs.paddingLeft);
+      wrap.style.setProperty("--pr", cs.paddingRight);
+      for (const el of visible) {
+        const c = el.cloneNode(true);
+        c.removeAttribute("id");
+        c.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+        c.style.top = `${el.getBoundingClientRect().top}px`;
+        wrap.appendChild(c);
+      }
+      return wrap;
+    };
+    for (const ref of [aboveRef, bandRef, belowRef]) { ref.current.replaceChildren(build()); }
+  }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Which name is under the finger (vertical movement while dragging).
+  useLayoutEffect(() => {
+    if (released) return;
+    const stage = stageRef.current;
+    if (!stage) return;
+    if (progress >= 1.5) {
+      const el = [...stage.querySelectorAll(".peek-book")].find((b) => { const r = b.getBoundingClientRect(); return y >= r.top && y <= r.bottom; });
+      if (el) setLit({ kind: "book", id: el.dataset.book });
+    } else {
+      const el = [...stage.querySelectorAll(".peek-card, .peek-label")].find((b) => { const r = b.getBoundingClientRect(); return y >= r.top - 8 && y <= r.bottom + 8; });
+      if (el) setLit({ kind: "section", index: Number(el.dataset.index) });
+      else if (y >= winTop && y <= winBottom) setLit({ kind: "section", index });
+    }
+  }, [y, progress, released, winTop, winBottom, index]);
+
+  const isLit = (kind, v) => lit.kind === kind && (kind === "book" ? lit.id === v : lit.index === v);
+  const restStyle = { transform: `translateX(${dx}px)`, opacity: 1 - reveal };
+  const bandStyle = { transform: `translateX(${over}px)` };
+  const cardX = (dir) => `translateX(${(-1 + reveal) * (textWidth + 40) * (dir === "above" ? 1 : 1) + over}px)`;
+
+  return (
+    <div className="peek" ref={stageRef}>
+      <div className="peek-layer" ref={aboveRef} style={{ ...restStyle, clipPath: `inset(0 0 ${Math.max(0, vh - winTop)}px 0)` }} />
+      <div className="peek-layer" ref={belowRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, winBottom)}px 0 0 0)` }} />
+      <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: `inset(${winTop}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />
+
+      {/* current section's name, above the frozen band */}
+      <button type="button" className={`peek-label ${isLit("section", index) ? "lit" : ""}`} data-index={index}
+        style={{ left: textLeft, top: winTop - 34, transform: `translateX(${over}px)`, opacity: reveal }}
+        onClick={() => onExit()}>
+        {cur.heading && <Icon name={iconFor(cur.heading)} />}
+        <span>{sectionTitle(cur)}</span>
+      </button>
+
+      {prev && (
+        <button type="button" className={`peek-card ${isLit("section", index - 1) ? "lit" : ""}`} data-index={index - 1}
+          style={{ left: textLeft, width: textWidth, bottom: vh - (winTop - CARD_GAP), transform: cardX("above") }}
+          onClick={() => onPick(index - 1)}>
+          <b>{prev.heading && <Icon name={iconFor(prev.heading)} />}{sectionTitle(prev)}</b>
+          <i>{sectionBlurb(prev)}</i>
+        </button>
+      )}
+      {next && (
+        <button type="button" className={`peek-card ${isLit("section", index + 1) ? "lit" : ""}`} data-index={index + 1}
+          style={{ left: textLeft, width: textWidth, top: winBottom + 18, transform: cardX("below") }}
+          onClick={() => onPick(index + 1)}>
+          <b>{next.heading && <Icon name={iconFor(next.heading)} />}{sectionTitle(next)}</b>
+          <i>{sectionBlurb(next)}</i>
+        </button>
+      )}
+
+      <div className="peek-books" style={{ transform: `translateX(${(-1 + booksIn) * 100}%)`, opacity: booksIn }}>
+        {books.map((b) => (
+          <button type="button" key={b.id} data-book={b.id} className={`peek-book ${isLit("book", b.id) ? "lit" : ""} ${b.id === cur.bookId ? "current" : ""}`}
+            onClick={() => onPickBook(b.id)}>
+            {b.name}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}

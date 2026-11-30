@@ -50,21 +50,29 @@ export function classify(pts) {
   return { type: "none" };
 }
 
-export function useGestures({ ignore, onTap, onStrike, onLasso, onScribble, onInk, onInkEnd }) {
+// `edgeStart(pt)` may claim a pointer that goes down near an edge; it then
+// receives continuous onEdgeMove / onEdgeEnd instead of being classified.
+export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, onStrike, onLasso, onScribble, onInk, onInkEnd }) {
   const g = useRef(null);
 
   const onPointerDown = (e) => {
     dbg("down", e.pointerId, e.pointerType, e.target.tagName, e.target.className, ignore?.(e.target));
     if (e.pointerType === "mouse" && e.button !== 0) return;
     if (ignore?.(e.target)) return;
-    g.current = { id: e.pointerId, pts: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }], target: e.target };
+    const pt = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    const edge = edgeStart?.(pt);
+    g.current = { id: e.pointerId, pts: [pt], target: e.target, edge: !!edge, moved: 0 };
+    if (edge) e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const onPointerMove = (e) => {
     const s = g.current;
     if (!s || s.id !== e.pointerId) return;
     const last = s.pts.at(-1);
     if (Math.hypot(e.clientX - last.x, e.clientY - last.y) < 1.5) return;
-    s.pts.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+    const pt = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    s.pts.push(pt);
+    s.moved = Math.max(s.moved, Math.hypot(pt.x - s.pts[0].x, pt.y - s.pts[0].y));
+    if (s.edge) { onEdgeMove?.(pt, pt.x - s.pts[0].x, pt.y - s.pts[0].y); return; }
     if (s.pts.length === 4) e.currentTarget.setPointerCapture?.(e.pointerId);
     if (s.pts.length >= 3) onInk?.(s.pts);
   };
@@ -73,6 +81,12 @@ export function useGestures({ ignore, onTap, onStrike, onLasso, onScribble, onIn
     dbg("finish", e.type, e.pointerId, s?.id, s?.pts.length);
     if (!s || s.id !== e.pointerId) return;
     g.current = null;
+    if (s.edge) {
+      const pt = s.pts.at(-1);
+      if (s.moved < TAP_MOVE) { suppressClicksUntil = performance.now() + 400; onTap?.(s.pts[0], s.target); }
+      else onEdgeEnd?.(pt, pt.x - s.pts[0].x);
+      return;
+    }
     // A cancel after real movement is almost always the browser deciding to
     // "scroll" something that cannot scroll; keep what was drawn.
     const kind = cancelled && s.pts.length < 3 ? { type: "none" } : classify(s.pts);
