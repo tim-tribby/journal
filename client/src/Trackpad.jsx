@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 
 const GAIN = 1;         // 1:1 with the finger, same as native scrolling
-const FRICTION = 0.94;  // momentum decay per frame
+const FRICTION = 0.95;  // momentum decay per frame
 const MIN_V = 0.02;     // px/ms below which momentum stops
+const MAX_V = 2.5;      // px/ms cap on fling velocity
 
 export default function Trackpad() {
   const ref = useRef(null);
@@ -11,7 +12,8 @@ export default function Trackpad() {
   // Block every other way of scrolling the page.
   useEffect(() => {
     const inside = (t) => ref.current && ref.current.contains(t);
-    const onTouchMove = (e) => { if (!inside(e.target)) e.preventDefault(); };
+    // We do all scrolling ourselves, so native touch scrolling is always off.
+    const onTouchMove = (e) => e.preventDefault();
     const onWheel = (e) => {
       if (inside(e.target)) { e.preventDefault(); window.scrollBy(0, e.deltaY); }
       else e.preventDefault();
@@ -57,7 +59,7 @@ export default function Trackpad() {
     const dy = (s.lastY - e.clientY) * GAIN;      // drag up = scroll down
     const dt = Math.max(1, e.timeStamp - s.lastT);
     window.scrollBy(0, dy);
-    s.v = 0.6 * s.v + 0.4 * (dy / dt);
+    s.v = Math.max(-MAX_V, Math.min(MAX_V, 0.6 * s.v + 0.4 * (dy / dt)));
     s.lastY = e.clientY; s.lastT = e.timeStamp;
   };
   const onPointerUp = (e) => {

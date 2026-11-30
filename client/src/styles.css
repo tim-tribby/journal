@@ -24,7 +24,9 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
   main { margin-left: 0; }
   .section h1 { font-size: 34px; }
 }
-.section { margin-bottom: 22px; scroll-margin-top: 24px; touch-action: pan-y; position: relative; will-change: transform; }
+.section { margin-bottom: 22px; scroll-margin-top: 24px; touch-action: none; position: relative; }
+/* Skip layout/paint for off-screen sections: keeps memory and scroll cost low. */
+.section { content-visibility: auto; contain-intrinsic-size: auto 800px; }
 .section h1 { margin-top: 72px; }
 .section:first-child h1 { margin-top: 0; }
 .section p { margin: 0 0 0.6em; overflow: hidden; }
