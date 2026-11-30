@@ -8,7 +8,10 @@ import { Icon, iconFor } from "./icons.jsx";
 
 export const PHASE1 = () => Math.round(window.innerWidth * 0.42); // px of finger travel to full reveal
 export const PHASE2 = 200;                                       // px more to bring the books in
-const CARD_GAP = 52;
+const CARD_GAP = 52;   // space between the band (and its label) and the first card
+const CARD_H = 104;    // fixed card height so stacks are predictable
+const STACK_GAP = 10;  // between stacked cards
+const TRAIL = 0.14;    // how much later each further card starts sliding in
 
 export function progressFor(dx) {
   const p1 = PHASE1();
@@ -27,7 +30,12 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
   const over = Math.max(0, dx - p1);                 // px past full reveal (phase 2)
   const booksIn = Math.min(1, over / PHASE2);
 
-  const cur = sections[index], prev = sections[index - 1], next = sections[index + 1];
+  const cur = sections[index];
+  // As many neighbours as fit: stacking upward from the band and downward.
+  const nAbove = Math.max(0, Math.floor((winTop - CARD_GAP - 10 + STACK_GAP) / (CARD_H + STACK_GAP)));
+  const nBelow = Math.max(0, Math.floor((vh - (winBottom + 18) - 10 + STACK_GAP) / (CARD_H + STACK_GAP)));
+  const above = []; for (let d = 1; d <= nAbove && index - d >= 0; d++) above.push({ s: sections[index - d], i: index - d, d });
+  const below = []; for (let d = 1; d <= nBelow && index + d < sections.length; d++) below.push({ s: sections[index + d], i: index + d, d });
   const [lit, setLit] = useState({ kind: "section", index });
   const aboveRef = useRef(null), bandRef = useRef(null), belowRef = useRef(null);
   const stageRef = useRef(null);
@@ -77,7 +85,20 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
   const isLit = (kind, v) => lit.kind === kind && (kind === "book" ? lit.id === v : lit.index === v);
   const restStyle = { transform: `translateX(${dx}px)`, opacity: 1 - reveal };
   const bandStyle = { transform: `translateX(${over}px)` };
-  const cardX = (dir) => `translateX(${(-1 + reveal) * (textWidth + 40) * (dir === "above" ? 1 : 1) + over}px)`;
+  // Further cards begin their slide a little later, but all arrive together.
+  const cardX = (d) => {
+    const lag = TRAIL * (d - 1);
+    const r = Math.min(1, Math.max(0, (reveal - lag) / (1 - lag)));
+    return `translateX(${(-1 + r) * (textWidth + 40) + over}px)`;
+  };
+  const Card = ({ s, i, d, style }) => (
+    <button type="button" className={`peek-card ${isLit("section", i) ? "lit" : ""}`} data-index={i}
+      style={{ left: textLeft, width: textWidth, height: CARD_H, transform: cardX(d), ...style }}
+      onClick={() => onPick(i)}>
+      <b>{s.heading && <Icon name={iconFor(s.heading)} />}{sectionTitle(s)}</b>
+      <i>{sectionBlurb(s)}</i>
+    </button>
+  );
 
   return (
     <div className="peek" ref={stageRef}>
@@ -93,22 +114,12 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
         <span>{sectionTitle(cur)}</span>
       </button>
 
-      {prev && (
-        <button type="button" className={`peek-card ${isLit("section", index - 1) ? "lit" : ""}`} data-index={index - 1}
-          style={{ left: textLeft, width: textWidth, bottom: vh - (winTop - CARD_GAP), transform: cardX("above") }}
-          onClick={() => onPick(index - 1)}>
-          <b>{prev.heading && <Icon name={iconFor(prev.heading)} />}{sectionTitle(prev)}</b>
-          <i>{sectionBlurb(prev)}</i>
-        </button>
-      )}
-      {next && (
-        <button type="button" className={`peek-card ${isLit("section", index + 1) ? "lit" : ""}`} data-index={index + 1}
-          style={{ left: textLeft, width: textWidth, top: winBottom + 18, transform: cardX("below") }}
-          onClick={() => onPick(index + 1)}>
-          <b>{next.heading && <Icon name={iconFor(next.heading)} />}{sectionTitle(next)}</b>
-          <i>{sectionBlurb(next)}</i>
-        </button>
-      )}
+      {above.map(({ s, i, d }) => (
+        <Card key={i} s={s} i={i} d={d} style={{ bottom: vh - (winTop - CARD_GAP) + (d - 1) * (CARD_H + STACK_GAP) }} />
+      ))}
+      {below.map(({ s, i, d }) => (
+        <Card key={i} s={s} i={i} d={d} style={{ top: winBottom + 18 + (d - 1) * (CARD_H + STACK_GAP) }} />
+      ))}
 
       <div className="peek-books" style={{ transform: `translateX(${(-1 + booksIn) * 100}%)`, opacity: booksIn }}>
         {books.map((b) => (
