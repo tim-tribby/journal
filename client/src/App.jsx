@@ -400,13 +400,35 @@ export default function App() {
     else animatePeek(PHASE1() + PHASE2);
   };
   const exitPeek = () => { cancelAnimationFrame(peekAnim.current); setPeek(null); };
-  const peekPick = (i) => {
-    exitPeek();
-    requestAnimationFrame(() => { const el = main().querySelector(`.section[data-index="${i}"]`); if (el) scrollToEl(el, 24); });
+
+  // Leave the stage in reverse: position the real page under the stage, then
+  // slide the cards/band back out to the left while the page comes in from
+  // the right and fades up. `targetEl` lands at `landTop` (viewport px).
+  const leavePeek = (targetEl, landTop, picked) => {
+    cancelAnimationFrame(peekAnim.current);
+    const m = main();
+    if (targetEl) scrollRef.current.scrollTo?.(targetEl.getBoundingClientRect().top - m.getBoundingClientRect().top - landTop);
+    const fromX = Math.max(40, Math.min(PHASE1(), peek?.dx ?? PHASE1()));
+    m.style.opacity = "0";
+    scrollRef.current.x = fromX; scrollRef.current.apply?.();
+    setPeek((p) => (p ? { ...p, leaving: true, leave: 0, picked } : p));
+    const t0 = performance.now(), ms = 420;
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      scrollRef.current.x = fromX * (1 - e); scrollRef.current.apply?.();
+      m.style.opacity = String(e);
+      setPeek((p) => (p ? { ...p, leave: e } : p));
+      if (k < 1) peekAnim.current = requestAnimationFrame(step);
+      else { scrollRef.current.x = 0; scrollRef.current.apply?.(); m.style.opacity = ""; setPeek(null); }
+    };
+    peekAnim.current = requestAnimationFrame(step);
+  };
+  const peekPick = (i, cardTop) => {
+    const el = main().querySelector(`.section[data-index="${i}"]`);
+    leavePeek(el, (cardTop ?? 24) + 8, { kind: "section", index: i });
   };
   const peekPickBook = (bookId) => {
-    exitPeek();
-    requestAnimationFrame(() => { const el = document.getElementById(bookId); if (el) scrollToEl(el, 24); });
+    leavePeek(document.getElementById(bookId), 24, { kind: "book", id: bookId });
   };
 
   // ---- gestures --------------------------------------------------------------
@@ -497,7 +519,7 @@ export default function App() {
   return (
     <>
       <div className="statusbar-shield" aria-hidden="true" />
-      <main ref={mainRef} {...gestures} className={`${focus || hole ? "has-focus" : ""} ${peek ? "peeking" : ""}`}>
+      <main ref={mainRef} {...gestures} className={`${focus || hole ? "has-focus" : ""} ${peek && !peek.leaving ? "peeking" : ""}`}>
         {sections.map((s, i) => (
           <section
             key={s.key}

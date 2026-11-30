@@ -22,7 +22,9 @@ const sectionTitle = (s) => s.heading ?? `Chapter ${s.chapter}`;
 const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 260);
 
 export default function Peek({ peek, sections, books, onPick, onPickBook, onExit, onScrollBy }) {
-  const { index, dx, y, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0 } = peek;
+  const { index, dx, y, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null } = peek;
+  const out = leaving ? leave : 0;                   // 0..1 reverse-exit progress
+  const outX = -out * (textWidth + 40);              // cards/band slide back left
   const vw = window.innerWidth, vh = window.innerHeight;
   const p1 = PHASE1();
   const progress = progressFor(dx);
@@ -87,7 +89,7 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
 
   const isLit = (kind, v) => lit.kind === kind && (kind === "book" ? lit.id === v : lit.index === v);
   const restStyle = { transform: `translateX(${dx}px)`, opacity: 1 - reveal };
-  const bandStyle = { transform: `translate(${over}px, ${scroll}px)` };
+  const bandStyle = { transform: `translate(${over + outX}px, ${scroll}px)`, opacity: 1 - out };
 
   // After release, a vertical drag anywhere scrolls the stack (band + cards).
   const drag = useRef(null);
@@ -129,17 +131,25 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
     const r = Math.min(1, Math.max(0, (reveal - lag) / (1 - lag)));
     return `translate(${(-1 + r) * (textWidth + 40) + over}px, ${scroll}px)`;
   };
-  const Card = ({ s, i, d, style }) => (
-    <button type="button" className={`peek-card ${isLit("section", i) ? "lit" : ""}`} data-index={i}
-      style={{ left: textLeft, width: textWidth, height: CARD_H, transform: cardX(d), ...style }}
-      onClick={() => onPick(i)}>
-      <b>{s.heading && <Icon name={iconFor(s.heading)} />}{sectionTitle(s)}</b>
-      <i>{sectionBlurb(s)}</i>
-    </button>
-  );
+  const Card = ({ s, i, d, style }) => {
+    const isPicked = picked?.kind === "section" && picked.index === i;
+    // On exit the picked card stays put and fades (the real heading takes its
+    // place); the others slide back out to the left.
+    const exitStyle = leaving ? (isPicked
+      ? { opacity: 1 - out, transform: `translate(${over}px, ${scroll}px)` }
+      : { opacity: 1 - out, transform: `translate(${over + outX}px, ${scroll}px)` }) : {};
+    return (
+      <button type="button" className={`peek-card ${isLit("section", i) ? "lit" : ""} ${isPicked ? "picked" : ""}`} data-index={i}
+        style={{ left: textLeft, width: textWidth, height: CARD_H, transform: cardX(d), ...style, ...exitStyle }}
+        onClick={(e) => onPick(i, e.currentTarget.getBoundingClientRect().top)}>
+        <b>{s.heading && <Icon name={iconFor(s.heading)} />}{sectionTitle(s)}</b>
+        <i>{sectionBlurb(s)}</i>
+      </button>
+    );
+  };
 
   return (
-    <div className={`peek ${canScroll ? "scrollable" : ""}`} ref={stageRef}
+    <div className={`peek ${canScroll ? "scrollable" : ""} ${leaving ? "leaving" : ""}`} ref={stageRef}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}>
       <div className="peek-layer" ref={aboveRef} style={{ ...restStyle, clipPath: `inset(0 0 ${Math.max(0, vh - winTop)}px 0)` }} />
       <div className="peek-layer" ref={belowRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, winBottom)}px 0 0 0)` }} />
@@ -147,7 +157,7 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
 
       {/* current section's name, above the frozen band */}
       <button type="button" className={`peek-label ${isLit("section", index) ? "lit" : ""}`} data-index={index}
-        style={{ left: textLeft, top: winTop - 34, transform: `translate(${over}px, ${scroll}px)`, opacity: reveal }}
+        style={{ left: textLeft, top: winTop - 34, transform: `translate(${over + outX}px, ${scroll}px)`, opacity: reveal * (1 - out) }}
         onClick={() => onExit()}>
         {cur.heading && <Icon name={iconFor(cur.heading)} />}
         <span>{sectionTitle(cur)}</span>
@@ -160,7 +170,7 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
         <Card key={i} s={s} i={i} d={d} style={{ top: winBottom + 18 + (d - 1) * (CARD_H + STACK_GAP) }} />
       ))}
 
-      <div className="peek-books" style={{ transform: `translateX(${(-1 + booksIn) * 100}%)`, opacity: booksIn }}>
+      <div className="peek-books" style={{ transform: `translateX(${(-1 + booksIn - out) * 100}%)`, opacity: booksIn * (1 - out) }}>
         {books.map((b) => (
           <button type="button" key={b.id} data-book={b.id} className={`peek-book ${isLit("book", b.id) ? "lit" : ""} ${b.id === cur.bookId ? "current" : ""}`}
             onClick={() => onPickBook(b.id)}>

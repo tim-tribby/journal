@@ -19,9 +19,10 @@ export default function Trackpad({ mainRef, scrollRef, onTap }) {
     return Math.max(0, el.offsetHeight - window.innerHeight);
   };
 
+  // `x` is a transient horizontal offset used by the peek stage's exit animation.
   const apply = () => {
     const el = mainRef.current;
-    if (el) el.style.transform = `translate3d(0, ${-scrollRef.current.y}px, 0)`;
+    if (el) el.style.transform = `translate3d(${scrollRef.current.x || 0}px, ${-scrollRef.current.y}px, 0)`;
   };
 
   // Move by whole pixels only; keep the fractional remainder for the next frame.
@@ -43,6 +44,7 @@ export default function Trackpad({ mainRef, scrollRef, onTap }) {
   // position valid if the layout changes (e.g. verses hidden, rotation).
   useEffect(() => {
     scrollRef.current.scrollTo = (y) => { scrollRef.current.y = Math.min(maxY(), Math.max(0, Math.round(y))); apply(); };
+    scrollRef.current.apply = apply;
     const onResize = () => { scrollRef.current.y = Math.min(maxY(), scrollRef.current.y); apply(); };
     window.addEventListener("resize", onResize);
     const ro = new ResizeObserver(onResize);
