@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-const GAIN = 2.6;       // document px per trackpad px
+const GAIN = 1;         // 1:1 with the finger, same as native scrolling
 const FRICTION = 0.94;  // momentum decay per frame
 const MIN_V = 0.02;     // px/ms below which momentum stops
 

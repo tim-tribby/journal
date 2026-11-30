@@ -71,5 +71,3 @@ main { touch-action: none; }
   width: 4px; height: 56px; border-radius: 2px;
   background: rgba(255, 255, 255, 0.28);
 }
-main { padding-right: 96px; }
-@media (max-width: 560px) { main { padding-right: 84px; } }
