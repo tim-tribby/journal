@@ -9,8 +9,8 @@ import { Icon, iconFor } from "./icons.jsx";
 export const PHASE1 = () => Math.round(window.innerWidth * 0.42); // px of finger travel to full reveal
 export const PHASE2 = 200;                                       // px more to bring the books in
 const CARD_GAP = 52;   // space between the band (and its label) and the first card
-const CARD_H = 94;     // fixed card height so stacks are predictable
-const STACK_GAP = 8;   // between stacked cards
+const CARD_H = 40;     // fixed card height so stacks are predictable
+const STACK_GAP = 4;   // between stacked cards
 const TRAIL = 0.14;    // how much later each further card starts sliding in
 
 export function progressFor(dx) {
@@ -19,7 +19,6 @@ export function progressFor(dx) {
 }
 
 const sectionTitle = (s) => s.heading ?? `Chapter ${s.chapter}`;
-const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 260);
 
 export default function Peek({ peek, sections, books, onPick, onPickBook, onExit, onScrollBy }) {
   const { index, dx, y, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null } = peek;
@@ -143,7 +142,6 @@ export default function Peek({ peek, sections, books, onPick, onPickBook, onExit
         style={{ left: textLeft, width: textWidth, height: CARD_H, transform: cardX(d), ...style, ...exitStyle }}
         onClick={(e) => onPick(i, e.currentTarget.getBoundingClientRect().top)}>
         <b>{s.heading && <Icon name={iconFor(s.heading)} />}{sectionTitle(s)}</b>
-        <i>{sectionBlurb(s)}</i>
       </button>
     );
   };
