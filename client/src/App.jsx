@@ -90,6 +90,8 @@ export default function App() {
   const [marks, setMarks] = useState(loadMarks);
   const [markRects, setMarkRects] = useState([]);
   const [flashes, setFlashes] = useState([]);
+  const [debugOn, setDebugOn] = useState(() => new URLSearchParams(window.location.search).has("debug"));
+  const [debugLines, setDebugLines] = useState(null);
 
   useEffect(() => { fetchGospels().then(setBooks).catch((e) => setError(e.message)); }, []);
   useEffect(() => { saveMarks(marks); }, [marks]);
@@ -144,12 +146,42 @@ export default function App() {
     const y = el.getBoundingClientRect().top - main().getBoundingClientRect().top - pad;
     scrollRef.current.scrollTo?.(y);
   };
+  // Ease the page by `dy` pixels over a short moment.
+  const glide = (dy, ms = 380) => {
+    const from = scrollRef.current.y, t0 = performance.now();
+    const step = (t) => {
+      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      scrollRef.current.scrollTo?.(from + dy * e);
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  // When a hole opens low on the screen, bring it up so its top is visible.
+  useEffect(() => {
+    if (!hole) return;
+    const id = requestAnimationFrame(() => {
+      const el = main()?.querySelector(".hole");
+      if (!el) return;
+      const r = el.getBoundingClientRect(), vh = window.innerHeight;
+      dbg("hole-rect", Math.round(r.top), Math.round(r.height), vh);
+      if (r.top > vh * 0.55) glide(r.top - vh * 0.3);
+      else if (r.top < 0) glide(r.top - 80);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [hole]);
   const sectionMeta = (el) => {
     const sec = el?.closest(".section");
     return sec ? { bookId: sec.dataset.book, chapter: Number(sec.dataset.chapter), refs: sec.dataset.refs.split(","), el: sec } : null;
   };
 
-  const reset = useCallback(() => { dbg("reset"); setFocus(null); setHole(null); setNav(null); }, []);
+  const tapTimes = useRef([]);
+  const reset = useCallback(() => {
+    dbg("reset"); setFocus(null); setHole(null); setNav(null);
+    // Triple-tap the trackpad to toggle the on-screen debug log.
+    const now = performance.now();
+    tapTimes.current = [...tapTimes.current.filter((t) => now - t < 700), now];
+    if (tapTimes.current.length >= 3) { tapTimes.current = []; setDebugOn((d) => !d); }
+  }, []);
   useEffect(() => { dbg("nav", nav ? `${nav.bookId} ${nav.chapter}` : null); }, [nav]);
 
   // ---- focus builders --------------------------------------------------------
@@ -341,6 +373,12 @@ export default function App() {
 
   // ---- render ----------------------------------------------------------------
 
+  useEffect(() => {
+    if (!debugOn) { setDebugLines(null); return; }
+    const t = setInterval(() => setDebugLines(window.__gospels.log.slice(-9).map((a) => a.join(" "))), 250);
+    return () => clearInterval(t);
+  }, [debugOn]);
+
   if (error) return <p className="status">{error}</p>;
   if (!books) return <p className="status">Loading…</p>;
 
@@ -388,6 +426,7 @@ export default function App() {
           onPick={jumpChapter} onPickBook={(b) => setNav({ bookId: b, chapter: nav.bookId === b ? nav.chapter : 0 })} onClose={() => setNav(null)} />
       )}
       <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} />
+      {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
     </>
   );
 }
