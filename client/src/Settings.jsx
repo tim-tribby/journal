@@ -1,0 +1,46 @@
+import { useEffect, useState } from "react";
+
+// A very small gear in the bottom-right corner; tapping it opens a little
+// sheet of toggles. Settings persist in localStorage under "gospels.settings".
+
+const KEY = "gospels.settings";
+const DEFAULTS = { placeholder: false };
+
+export function loadSettings() {
+  try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { return { ...DEFAULTS }; }
+}
+
+export default function Settings({ settings, onChange }) {
+  const [open, setOpen] = useState(false);
+  useEffect(() => { localStorage.setItem(KEY, JSON.stringify(settings)); }, [settings]);
+
+  const toggle = (k) => onChange({ ...settings, [k]: !settings[k] });
+
+  return (
+    <>
+      {open && <div className="settings-scrim" onClick={() => setOpen(false)} />}
+      <button type="button" className={`settings-gear ${open ? "open" : ""}`} aria-label="Settings" aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}>
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+        </svg>
+      </button>
+      {open && (
+        <div className="settings-sheet" role="dialog" aria-label="Settings">
+          <div className="settings-title">Settings</div>
+          <label className="settings-row">
+            <span>
+              <b>Placeholder</b>
+              <small>Nothing yet. A toggle to be named later.</small>
+            </span>
+            <button type="button" role="switch" aria-checked={settings.placeholder} className={`switch ${settings.placeholder ? "on" : ""}`}
+              onClick={() => toggle("placeholder")}>
+              <i />
+            </button>
+          </label>
+        </div>
+      )}
+    </>
+  );
+}

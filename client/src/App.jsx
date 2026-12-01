@@ -7,6 +7,7 @@ import Hints from "./Hints.jsx";
 import NavRail from "./NavRail.jsx";
 import Hole from "./Hole.jsx";
 import Peek, { breakpoints, nearestStage } from "./Peek.jsx";
+import Settings, { loadSettings } from "./Settings.jsx";
 import { useGestures } from "./interaction/useGestures.js";
 import { actionsFor } from "./interaction/actions.js";
 import {
@@ -105,6 +106,7 @@ export default function App() {
   const [hole, setHole] = useState(null);     // { ref, offset, panel }
   const [nav, setNav] = useState(null);       // { bookId, chapter }
   const [peek, setPeek] = useState(null);     // left-edge drag stage (see Peek.jsx)
+  const [settings, setSettings] = useState(loadSettings);
   const peekAnim = useRef(0);
   const pendingPeek = useRef(null);           // measured at touch-down, shown on first move
   const [marks, setMarks] = useState(loadMarks);
@@ -589,6 +591,7 @@ export default function App() {
           onPick={jumpChapter} onPickBook={(b) => setNav({ bookId: b, chapter: nav.bookId === b ? nav.chapter : 0 })} onClose={() => setNav(null)} />
       )}
       <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} />
+      <Settings settings={settings} onChange={setSettings} />
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
     </>
   );
