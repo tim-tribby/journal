@@ -92,7 +92,14 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
     if (k < 0) return { x: textLeft, y: winTop - CARD_GAP - H1 - (-k - 1) * (H1 + G1), w: textWidth, h: H1 };
     return { x: textLeft, y: winBottom + 18 + (k - 1) * (H1 + G1), w: textWidth, h: H1 };
   };
-  const L2 = (i) => ({ x: textLeft, y: anchorY + (i - index) * (H2 + G2), w: textWidth, h: H2 });
+  // Stage 2 is one column of rows; each group contributes a heading row
+  // before its first section (a "slot" per item and per heading).
+  const slotOfItem = (i) => i + sections[i].gidx + 1;
+  const slotOfGroup = (g) => groups[g].start + g;
+  const slotCur = slotOfItem(index);
+  const rowAt = (slot) => ({ x: textLeft, y: anchorY + (slot - slotCur) * (H2 + G2), w: textWidth, h: H2 });
+  const L2 = (i) => rowAt(slotOfItem(i));
+  const L2h = (g) => rowAt(slotOfGroup(g));
   // stage 3: groups stacked, each a header plus rows of icons
   const C4 = Math.max(4, Math.floor((textWidth + G4) / (CELL + G4)));
   const gBlockH = (g) => HDR + Math.ceil((g.end - g.start + 1) / C4) * (CELL + G4) + GRP;
@@ -129,16 +136,18 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   }
   const L4h = (g) => (gTop[g] == null ? null : { x: textLeft, y: gTop[g], w: textWidth, h: HDR });
   const headers = [];
-  if (s > 1.5) {
+  if (s > 1) {
     const gLo = sections[lo].gidx, gHi = sections[hi].gidx;
     for (let g = gLo; g <= gHi; g++) {
-      const b = L4h(g); if (!b) continue;
+      let b;
+      if (s <= 2) b = L2h(g);
+      else { const b4 = L4h(g); if (!b4) continue; b = s >= 3 ? b4 : lerpBox(L2h(g), b4, t23); }
       const yy = b.y + scroll;
       if (yy + b.h < -60 || yy > vh + 60) continue;
       headers.push({ g, b });
     }
   }
-  const headerOp = t23;
+  const headerOp = s <= 2 ? t12 : 1;
 
   // ---- highlight under the finger -----------------------------------------------
   useLayoutEffect(() => {
