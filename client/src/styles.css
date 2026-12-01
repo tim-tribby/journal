@@ -254,18 +254,6 @@ main.peeking { opacity: 0; }
 }
 .peek-label .icon { color: #9aa0a1; }
 .peek-label.lit, .peek-label.lit .icon { color: #ffe9b8; }
-.peek-card {
-  position: absolute; display: flex; align-items: center; text-align: left; box-sizing: border-box;
-  background: none; border: 0; padding: 0; color: #e2e2e2; will-change: transform;
-}
-.peek-card b {
-  display: flex; align-items: center; gap: 8px; min-width: 0;
-  font: 600 15px/1.2 "Inter", system-ui, sans-serif; color: #9aa0a1; transition: color 0.2s;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-}
-.peek-card.lit b { color: #ffe9b8; }
-.peek-card b .icon { color: #7f8586; flex: none; }
-.peek-card.lit b .icon { color: #ffe9b8; }
 .peek-book {
   background: none; border: 0; text-align: left; color: #9aa0a1; box-sizing: border-box;
   font: 600 22px/1 "Fraunces", Georgia, serif; padding: 0; transition: color 0.15s; white-space: nowrap;
