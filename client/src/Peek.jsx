@@ -95,21 +95,26 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   };
   const L2 = (i) => ({ x: textLeft, y: anchorY + (i - index) * (H2 + G2), w: textWidth, h: H2 });
   // Stage 3 reads down the first column, then continues in the next
-  // (newspaper order). A "page" is one screenful of columns; pages stack.
+  // (newspaper order). Each group contributes a heading slot before its
+  // items. A "page" is one screenful of columns; pages stack.
   const C3 = vw < 480 ? 2 : 3;
   const cellW3 = (textWidth - GX3 * (C3 - 1)) / C3;
   const R3 = Math.max(4, Math.floor((vh - 40) / (H3 + G3)));
   const PAGE_GAP = 24, perPage = C3 * R3, pageH = R3 * (H3 + G3) + PAGE_GAP;
-  const cell3 = (i) => { const page = Math.floor(i / perPage), local = i - page * perPage; return { page, col: Math.floor(local / R3), row: local % R3 }; };
-  const cur3 = cell3(index);
-  const L3 = (i) => {
-    const c = cell3(i);
+  const slotOfItem = (i) => i + sections[i].gidx + 1;      // one heading slot per preceding group
+  const slotOfGroup = (g) => groups[g].start + g;
+  const cell3 = (slot) => { const page = Math.floor(slot / perPage), local = slot - page * perPage; return { page, col: Math.floor(local / R3), row: local % R3 }; };
+  const cur3 = cell3(slotOfItem(index));
+  const boxForSlot = (slot) => {
+    const c = cell3(slot);
     return {
       x: textLeft + c.col * (cellW3 + GX3),
       y: anchorY + (c.page - cur3.page) * pageH + (c.row - cur3.row) * (H3 + G3),
       w: cellW3, h: H3,
     };
   };
+  const L3 = (i) => boxForSlot(slotOfItem(i));
+  const L3h = (g) => boxForSlot(slotOfGroup(g));
   // stage 4: groups stacked, each a header plus rows of icons
   const C4 = Math.max(4, Math.floor((textWidth + G4) / (CELL + G4)));
   const gBlockH = (g) => HDR + Math.ceil((g.end - g.start + 1) / C4) * (CELL + G4) + GRP;
@@ -145,7 +150,20 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
     if (yy + b.h < -80 || yy > vh + 80) continue;
     items.push({ i, b });
   }
-  const headers = s > 2.5 ? Object.entries(gTop).map(([g, top]) => ({ g: Number(g), top })).filter(({ top }) => top + scroll > -60 && top + scroll < vh + 60) : [];
+  const L4h = (g) => (gTop[g] == null ? null : { x: textLeft, y: gTop[g], w: textWidth, h: HDR });
+  const headers = [];
+  if (s > 1.5) {
+    const gLo = sections[lo].gidx, gHi = sections[hi].gidx;
+    for (let g = gLo; g <= gHi; g++) {
+      let b;
+      if (s <= 3) b = L3h(g);
+      else { const b4 = L4h(g); if (!b4) continue; b = s >= 4 ? b4 : lerpBox(L3h(g), b4, t34); }
+      const yy = b.y + scroll;
+      if (yy + b.h < -60 || yy > vh + 60) continue;
+      headers.push({ g, b });
+    }
+  }
+  const headerOp = s <= 3 ? t23 : 1;
 
   // ---- highlight under the finger -----------------------------------------------
   useLayoutEffect(() => {
@@ -207,8 +225,8 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
       <div className="peek-layer" ref={belowRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, winBottom)}px 0 0 0)` }} />
       {s < 2 && <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: `inset(${winTop}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />}
 
-      {headers.map(({ g, top }) => (
-        <div key={`g${g}`} className="peek-group" style={{ left: textLeft, width: textWidth, height: HDR, transform: `translate(${over + outX}px, ${top + scroll}px)`, opacity: t34 * (1 - out) }}>
+      {headers.map(({ g, b }) => (
+        <div key={`g${g}`} className="peek-group" style={{ width: b.w, height: b.h, transform: `translate(${b.x + over + outX}px, ${b.y + scroll}px)`, opacity: headerOp * (1 - out) }}>
           {groups[g].name}
         </div>
       ))}

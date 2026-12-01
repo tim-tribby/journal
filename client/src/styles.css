@@ -230,7 +230,7 @@ main.peeking { opacity: 0; }
 .peek-item.current .icon { color: #c9ccc8; }
 .peek-item.lit b, .peek-item.lit .icon { color: #ffe9b8; }
 .peek-group {
-  position: absolute; left: 0; top: 0; display: flex; align-items: flex-end; box-sizing: border-box; padding: 0 0 6px 2px;
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; box-sizing: border-box; padding: 6px 0 0 2px;
   font: 600 12px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa0a1;
   pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
