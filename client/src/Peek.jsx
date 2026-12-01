@@ -94,13 +94,22 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
     return { x: textLeft, y: winBottom + 18 + (k - 1) * (H1 + G1), w: textWidth, h: H1 };
   };
   const L2 = (i) => ({ x: textLeft, y: anchorY + (i - index) * (H2 + G2), w: textWidth, h: H2 });
+  // Stage 3 reads down the first column, then continues in the next
+  // (newspaper order). A "page" is one screenful of columns; pages stack.
   const C3 = vw < 480 ? 2 : 3;
   const cellW3 = (textWidth - GX3 * (C3 - 1)) / C3;
-  const L3 = (i) => ({
-    x: textLeft + (i % C3) * (cellW3 + GX3),
-    y: anchorY + (Math.floor(i / C3) - Math.floor(index / C3)) * (H3 + G3),
-    w: cellW3, h: H3,
-  });
+  const R3 = Math.max(4, Math.floor((vh - 40) / (H3 + G3)));
+  const PAGE_GAP = 24, perPage = C3 * R3, pageH = R3 * (H3 + G3) + PAGE_GAP;
+  const cell3 = (i) => { const page = Math.floor(i / perPage), local = i - page * perPage; return { page, col: Math.floor(local / R3), row: local % R3 }; };
+  const cur3 = cell3(index);
+  const L3 = (i) => {
+    const c = cell3(i);
+    return {
+      x: textLeft + c.col * (cellW3 + GX3),
+      y: anchorY + (c.page - cur3.page) * pageH + (c.row - cur3.row) * (H3 + G3),
+      w: cellW3, h: H3,
+    };
+  };
   // stage 4: groups stacked, each a header plus rows of icons
   const C4 = Math.max(4, Math.floor((textWidth + G4) / (CELL + G4)));
   const gBlockH = (g) => HDR + Math.ceil((g.end - g.start + 1) / C4) * (CELL + G4) + GRP;
