@@ -246,7 +246,13 @@ main.peeking { opacity: 0; }
 }
 .peek-outline.group { font: 600 12px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa0a1; }
 .peek-outline.book { align-items: flex-end; padding-bottom: 8px; font: 600 28px/1 "Fraunces", Georgia, serif; color: #e2e2e2; letter-spacing: -0.01em; }
-.peek-outline.lit { color: #ffe9b8; }
+.peek-outline.division {
+  align-items: flex-end; gap: 10px; padding-bottom: 14px;
+  font: 600 13px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.22em; text-transform: uppercase; color: #ffe9b8;
+}
+.peek-outline.division .icon { width: 20px; height: 20px; color: #ffe9b8; flex: none; }
+.peek-outline.division::before { content: ""; position: absolute; left: 2px; right: 0; top: 24px; height: 1px; background: rgba(255, 233, 184, 0.25); }
+.peek-outline.lit { color: #fff; }
 .peek-group {
   position: absolute; left: 0; top: 0; display: flex; align-items: center; box-sizing: border-box; padding: 6px 0 0 2px;
   font: 600 12px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa0a1;

@@ -33,7 +33,7 @@ export function nearestStage(dx, vw) {
 const CARD_GAP = 52, H1 = 94, G1 = 8, HH1 = 30;   // stage 1: cards (+ group heading slots)
 const CELL = 40, G4 = 4, HDR = 30, GRP = 14, ROW = 34; // stage 2: icon grid, named current row
 const BOOK_HDR = 64;                                     // book name above a book's first group
-const OUT_H = 34, OUT_BOOK_H = 52;                       // stage 3 outline rows: group name / book name
+const OUT_H = 34, OUT_BOOK_H = 52, OUT_DIV_H = 72;       // stage 3 outline rows: group / book / division
 const TRAIL = 0.14;
 
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
@@ -134,17 +134,21 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
     return { x: textLeft + (local % C4) * (CELL + G4), y: top + HDR + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL };
   };
   const block5H = bookHdr(gc) + HDR + rowsOf(groups[gc].end - groups[gc].start + 1) * (CELL + G4) + GRP;
-  const outline = []; // { g, kind: "group" | "book", b }
+  const outline = []; // { g, kind: "group" | "book" | "division", b }
   {
+    const row = (g, kind, y, h) => outline.push({ g, kind, b: { x: textLeft, y, w: textWidth, h } });
     let yy = gTop[gc];
+    if (groups[gc].startsDivision) { yy -= OUT_DIV_H; row(gc, "division", yy, OUT_DIV_H); }   // current book opens a division
     for (let g = gc - 1; g >= 0 && yy > -vh * 1.5; g--) {
-      yy -= OUT_H; outline.push({ g, kind: "group", b: { x: textLeft, y: yy, w: textWidth, h: OUT_H } });
-      if (startsBook(g)) { yy -= OUT_BOOK_H; outline.push({ g, kind: "book", b: { x: textLeft, y: yy, w: textWidth, h: OUT_BOOK_H } }); }
+      yy -= OUT_H; row(g, "group", yy, OUT_H);
+      if (startsBook(g)) { yy -= OUT_BOOK_H; row(g, "book", yy, OUT_BOOK_H); }
+      if (groups[g].startsDivision) { yy -= OUT_DIV_H; row(g, "division", yy, OUT_DIV_H); }
     }
     yy = gTop[gc] + block5H;
     for (let g = gc + 1; g < groups.length && yy < vh * 2.5; g++) {
-      if (startsBook(g)) { outline.push({ g, kind: "book", b: { x: textLeft, y: yy, w: textWidth, h: OUT_BOOK_H } }); yy += OUT_BOOK_H; }
-      outline.push({ g, kind: "group", b: { x: textLeft, y: yy, w: textWidth, h: OUT_H } }); yy += OUT_H;
+      if (groups[g].startsDivision) { row(g, "division", yy, OUT_DIV_H); yy += OUT_DIV_H; }
+      if (startsBook(g)) { row(g, "book", yy, OUT_BOOK_H); yy += OUT_BOOK_H; }
+      row(g, "group", yy, OUT_H); yy += OUT_H;
     }
   }
 
@@ -303,7 +307,8 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
             className={`peek-outline ${kind} ${isLit("outline", id) ? "lit" : ""}`}
             style={{ width: b.w, height: b.h, transform: `translate(${b.x + outlineInX + outX}px, ${b.y + scroll}px)`, opacity: t23 * (1 - out) }}
             onClick={(e) => onPick(groups[g].start, e.currentTarget.getBoundingClientRect().top)}>
-            {kind === "book" ? groups[g].bookName : groups[g].name}
+            {kind === "division" && groups[g].division?.icon && <Icon name={groups[g].division.icon} />}
+            {kind === "division" ? groups[g].division?.name : kind === "book" ? groups[g].bookName : groups[g].name}
           </button>
         );
       })}

@@ -9,6 +9,8 @@ const headings = JSON.parse(readFileSync(join(__dirname, "data", "headings.json"
 const idOf = (name) => name.toLowerCase().replace(/\s+/g, "");
 const notes = JSON.parse(readFileSync(join(__dirname, "data", "notes.json"), "utf8"));
 const groupsData = JSON.parse(readFileSync(join(__dirname, "data", "groups.json"), "utf8"));
+const divisions = JSON.parse(readFileSync(join(__dirname, "data", "divisions.json"), "utf8"));
+const divisionOf = (bookId) => divisions.find((d) => d.books.includes(bookId));
 const parseStart = (v) => { const [c, vs] = String(v).split(":"); return { chapter: Number(c), verse: Number(vs ?? 1) }; };
 
 export const gospels = BOOKS.map((name) => {
@@ -17,6 +19,7 @@ export const gospels = BOOKS.map((name) => {
     id: idOf(name),
     name,
     groups: (groupsData[idOf(name)] ?? []).map(([gname, start]) => ({ name: gname, ...parseStart(start) })),
+    division: (() => { const d = divisionOf(idOf(name)); return d ? { name: d.name, icon: d.icon, first: d.books[0] === idOf(name) } : null; })(),
     chapters: raw.chapters.map((c) => ({
       chapter: Number(c.chapter),
       verses: c.verses.map((v) => {

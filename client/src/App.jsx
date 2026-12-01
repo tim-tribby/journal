@@ -40,7 +40,8 @@ function flatten(books) {
         // advance into the next group when its start verse is reached
         while (gi + 1 < defs.length && (c.chapter > defs[gi + 1].chapter || (c.chapter === defs[gi + 1].chapter && v.verse >= defs[gi + 1].verse))) {
           gi++;
-          groups.push({ key: `${b.id}:${gi}`, name: defs[gi].name, bookId: b.id, bookName: b.name, start: out.length, end: out.length - 1 });
+          groups.push({ key: `${b.id}:${gi}`, name: defs[gi].name, bookId: b.id, bookName: b.name, start: out.length, end: out.length - 1,
+            division: b.division ?? null, startsDivision: !!(b.division?.first && gi === 0) });
         }
         if (v.heading || !cur) {
           cur = {

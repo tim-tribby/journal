@@ -76,8 +76,10 @@ again on the view) to move through the stages; drag left to go back:
    other groups stacked beyond (`server/data/groups.json`, e.g. "Creation",
    "Abraham"; books without entries group by chapter)
 3. the current group's icons stay (the named row becomes a plain icon), the
-   other groups leave to the right, and an outline of book names and group
-   names slides in from the left above and below the frozen grid
+   other groups leave to the right, and an outline slides in from the left
+   above and below the frozen grid: group names, book names, and the
+   traditional divisions (Pentateuch, Historical Books, Prophets, Gospels,
+   Letters…; `server/data/divisions.json`) with an icon each
 
 Moving the finger vertically while dragging highlights the item under it.
 After release, drag up/down to scroll the list, and tap a name, icon or book
