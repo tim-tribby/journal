@@ -30,6 +30,7 @@ export function nearestStage(dx, vw) {
 
 const CARD_GAP = 52, H1 = 94, G1 = 8, HH1 = 30;   // stage 1: cards (+ group heading slots)
 const CELL = 40, G4 = 4, HDR = 30, GRP = 14, ROW = 34; // stage 2: icon grid, named current row
+const BOOK_HDR = 64;                                     // book name above a book's first group
 const TRAIL = 0.14;
 const BOOK_H = 38, BOOK_PAD = 18;
 
@@ -109,36 +110,40 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   const rowsOf = (n) => Math.ceil(n / C4);
   const gc = cur.gidx;
   const before = index - groups[gc].start, after = groups[gc].end - index;
-  const blockH = (g) => g === gc
+  const startsBook = (g) => g === 0 || groups[g].bookId !== groups[g - 1].bookId;
+  const bookHdr = (g) => (startsBook(g) ? BOOK_HDR : 0);
+  const blockH = (g) => bookHdr(g) + (g === gc
     ? HDR + rowsOf(before) * (CELL + G4) + ROW + G4 + rowsOf(after) * (CELL + G4) + GRP
-    : HDR + rowsOf(groups[g].end - groups[g].start + 1) * (CELL + G4) + GRP;
+    : HDR + rowsOf(groups[g].end - groups[g].start + 1) * (CELL + G4) + GRP);
   const gTop = {};
-  gTop[gc] = anchorY - HDR - rowsOf(before) * (CELL + G4);
+  gTop[gc] = anchorY - HDR - rowsOf(before) * (CELL + G4) - bookHdr(gc);
   for (let g = gc + 1, yy = gTop[gc] + blockH(gc); g < groups.length && yy < vh * 3; g++) { gTop[g] = yy; yy += blockH(g); }
   for (let g = gc - 1, yy = gTop[gc]; g >= 0 && yy > -vh * 3; g--) { yy -= blockH(g); gTop[g] = yy; }
   const L4 = (i) => {
-    const g = sections[i].gidx, top = gTop[g];
-    if (top == null) return null;
+    const g = sections[i].gidx;
+    if (gTop[g] == null) return null;
+    const top = gTop[g] + bookHdr(g);
     if (g !== gc) { const local = i - groups[g].start; return { x: textLeft + (local % C4) * (CELL + G4), y: top + HDR + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL }; }
     if (i === index) return { x: textLeft, y: anchorY, w: textWidth, h: ROW };
     if (i < index) { const local = i - groups[g].start; return { x: textLeft + (local % C4) * (CELL + G4), y: top + HDR + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL }; }
     const j = i - index - 1, y0 = anchorY + ROW + G4;
     return { x: textLeft + (j % C4) * (CELL + G4), y: y0 + Math.floor(j / C4) * (CELL + G4), w: CELL, h: CELL };
   };
-  const L4h = (g) => (gTop[g] == null ? null : { x: textLeft, y: gTop[g], w: textWidth, h: HDR });
+  const L4h = (g) => (gTop[g] == null ? null : { x: textLeft, y: gTop[g] + bookHdr(g), w: textWidth, h: HDR });
+  const L4b = (g) => (gTop[g] == null || !startsBook(g) ? null : { x: textLeft, y: gTop[g], w: textWidth, h: BOOK_HDR });
 
   // ---- what to draw ------------------------------------------------------------
   const lo = Math.max(0, index - 600), hi = Math.min(sections.length - 1, index + 600);
   const gLo = sections[lo].gidx, gHi = sections[hi].gidx;
   const onScreen = (b) => b && b.y + scroll + b.h > -80 && b.y + scroll < vh + 80;
-  const cards = [], cardHeaders = [], grid = [], gridHeaders = [];
+  const cards = [], cardHeaders = [], grid = [], gridHeaders = [], bookHeaders = [];
   if (s < 2) {
     for (let i = lo; i <= hi; i++) { const b = L1(i); if (onScreen(b)) cards.push({ i, b }); }
     for (let g = gLo; g <= gHi; g++) { const b = L1h(g); if (onScreen(b)) cardHeaders.push({ g, b }); }
   }
   if (s > 1) {
     for (let i = lo; i <= hi; i++) { const b = L4(i); if (onScreen(b)) grid.push({ i, b }); }
-    for (let g = gLo; g <= gHi; g++) { const b = L4h(g); if (onScreen(b)) gridHeaders.push({ g, b }); }
+    for (let g = gLo; g <= gHi; g++) { const b = L4h(g); if (onScreen(b)) gridHeaders.push({ g, b }); const bb = L4b(g); if (onScreen(bb)) bookHeaders.push({ g, b: bb }); }
   }
 
   // ---- highlight under the finger -----------------------------------------------
@@ -229,6 +234,11 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
       })}
 
       {/* stage 2: icon grid under group names; only the current section is named */}
+      {bookHeaders.map(({ g, b }) => (
+        <div key={`bh${g}`} className="peek-bookhdr" style={{ width: b.w, height: b.h, transform: `translate(${b.x + gridInX + over + outX}px, ${b.y + scroll}px)`, opacity: gridOp * (1 - out) }}>
+          {groups[g].bookName}
+        </div>
+      ))}
       {gridHeaders.map(({ g, b }) => (
         <div key={`gh${g}`} className="peek-group" style={{ width: b.w, height: b.h, transform: `translate(${b.x + gridInX + over + outX}px, ${b.y + scroll}px)`, opacity: gridOp * (1 - out) }}>
           {groups[g].name}
