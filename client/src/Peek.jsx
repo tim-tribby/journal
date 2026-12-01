@@ -33,7 +33,7 @@ export function nearestStage(dx, vw) {
   return best;
 }
 
-const CARD_GAP = 52, H1 = 94, G1 = 8, HH1 = 30;   // stage 1: cards (+ group heading slots)
+const CARD_GAP = 52, H1 = 104, G1 = 8, HH1 = 30;  // stage 1: cards (+ group heading slots)
 const CELL = 40, G4 = 4, HDR = 30, GRP = 14, ROW = 34; // stage 2: icon grid, named current row
 const BOOK_HDR = 64;                                     // book name above a book's first group
 const OUT_H = 34, OUT_BOOK_H = 52, OUT_DIV_H = 72;       // stage 3 outline rows: group / book / division

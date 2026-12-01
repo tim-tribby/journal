@@ -224,7 +224,7 @@ main.peeking { opacity: 0; }
 /* stage 1 cards get a soft tile; the current one (the band's label) stays bare */
 .peek-card:not(.current) {
   background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px;
-  padding: 8px 4px 0 2px; transition: border-color 0.2s, background 0.2s;
+  padding: 8px 6px 0 2px; transition: border-color 0.2s, background 0.2s;
 }
 .peek-card:not(.current).lit { border-color: rgba(255, 233, 184, 0.7); background: rgba(255, 233, 184, 0.07); }
 .peek-item-head { display: flex; align-items: center; gap: 8px; padding: 0 0 0 11px; }
