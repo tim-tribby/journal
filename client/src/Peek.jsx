@@ -2,23 +2,22 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Icon, iconFor } from "./icons.jsx";
 
 // The "peek" stage, driven by how far the finger has travelled to the right.
-// Stages (each a layout; the view interpolates between neighbours):
 //   0→1  the band of lines around the finger freezes, the rest of the page
 //        slides away, neighbouring sections slide in as cards (name + 2 lines)
-//   1→2  the two lines collapse; cards become single rows; the band collapses
-//   2→3  names fade; icons pack into a dense grid under group headings
-//   3→4  everything moves right while the book list slides in
+//   1→2  the cards leave to the right and the band collapses, while a grid of
+//        icons arrives from the left: the current section stays as the only
+//        named row, its group's icons above and below it under the group
+//        name, and the other groups stacked beyond
+//   2→3  everything moves right while the book list slides in
 // After release, dragging right/left on the stage moves between stages, and
-// dragging up/down scrolls the list.
+// dragging up/down scrolls.
 
 export function breakpoints(vw) {
-  const p1 = Math.round(vw * 0.4), st = Math.round(vw * 0.28);
-  return [0, p1, p1 + st, p1 + 2 * st, p1 + 2 * st + 150];
+  const p1 = Math.round(vw * 0.4), st = Math.round(vw * 0.3);
+  return [0, p1, p1 + st, p1 + st + 150];
 }
-// continuous stage value for a finger travel dx (0..4, a little past 4 when overshooting)
 export function stageOf(dx, vw) {
-  const B = breakpoints(vw);
-  const last = B.length - 1;
+  const B = breakpoints(vw), last = B.length - 1;
   for (let k = 0; k < last; k++) if (dx < B[k + 1]) return k + Math.max(0, dx - B[k]) / (B[k + 1] - B[k]);
   return last + Math.min(0.5, (dx - B[last]) / 300);
 }
@@ -29,16 +28,13 @@ export function nearestStage(dx, vw) {
   return best;
 }
 
-const CARD_GAP = 52, H1 = 94, G1 = 8, HH1 = 30; // stage 1: cards with two lines (+ group heading slots)
-const H2 = 32, G2 = 0;                        // stage 2: rows (tight)
-const CELL = 40, G4 = 4, HDR = 30, GRP = 14;  // stage 3: icon grid under group headers
+const CARD_GAP = 52, H1 = 94, G1 = 8, HH1 = 30;   // stage 1: cards (+ group heading slots)
+const CELL = 40, G4 = 4, HDR = 30, GRP = 14, ROW = 34; // stage 2: icon grid, named current row
 const TRAIL = 0.14;
 const BOOK_H = 38, BOOK_PAD = 18;
 
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const ease = (t) => { t = clamp01(t); return 1 - Math.pow(1 - t, 3); };
-const lerp = (a, b, t) => a + (b - a) * t;
-const lerpBox = (A, B, t) => ({ x: lerp(A.x, B.x, t), y: lerp(A.y, B.y, t), w: lerp(A.w, B.w, t), h: lerp(A.h, B.h, t) });
 const sectionTitle = (s) => s.heading ?? `${s.bookName} ${s.chapter}`;
 const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 220);
 
@@ -48,19 +44,19 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   const B = breakpoints(vw);
   const s = stageOf(dx, vw);
   const reveal = clamp01(s);
-  const t12 = ease(s - 1), t23 = ease(s - 2);
-  const over = Math.max(0, dx - B[3]);
+  const t12 = ease(s - 1);
+  const over = Math.max(0, dx - B[2]);
   const booksIn = Math.min(1, over / 150);
   const out = leaving ? leave : 0;
   const outX = -out * (textWidth + 40);
 
   const cur = sections[index];
-  const anchorY = winTop - 34;              // where the current section's name sits
+  const anchorY = winTop - 34;              // the current section's name sits here in every stage
   const stageRef = useRef(null);
   const aboveRef = useRef(null), bandRef = useRef(null), belowRef = useRef(null);
   const [lit, setLit] = useState({ kind: "section", index });
 
-  // ---- book list (stage 5) ----
+  // ---- book list (stage 3) ----
   const bookIdx = Math.max(0, books.findIndex((b) => b.id === cur.bookId));
   const listH = books.length * BOOK_H + BOOK_PAD * 2;
   const clampBooks = (v) => Math.min(0, Math.max(vh - listH, v));
@@ -85,94 +81,72 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
     for (const ref of [aboveRef, bandRef, belowRef]) ref.current.replaceChildren(build());
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ---- layouts ---------------------------------------------------------------
-  // Items and group headings share one sequence of "slots": each group
-  // contributes a heading slot before its first section.
+  // ---- stage 1: card stack (items + group heading slots) ----------------------
   const slotOfItem = (i) => i + sections[i].gidx + 1;
   const slotOfGroup = (g) => groups[g].start + g;
   const slotCur = slotOfItem(index);
-  // Stage 1: cards stack outward from the band; headings are shorter slots.
-  // Build positions by walking slots away from the current one.
-  const slotKind = new Map(); // slot -> {header:g} | {item:i}
-  for (let g = Math.max(0, cur.gidx - 40); g < Math.min(groups.length, cur.gidx + 40); g++) slotKind.set(slotOfGroup(g), { header: g });
+  const headerSlots = new Set();
+  for (let g = Math.max(0, cur.gidx - 40); g < Math.min(groups.length, cur.gidx + 40); g++) headerSlots.add(slotOfGroup(g));
   const L1box = new Map();
   {
     let bottom = winTop - CARD_GAP;
     for (let slot = slotCur - 1, n = 0; slot >= 0 && n < 40; slot--, n++) {
-      const h = slotKind.has(slot) ? HH1 : H1;
-      L1box.set(slot, { x: textLeft, y: bottom - h, w: textWidth, h });
-      bottom -= h + G1;
+      const h = headerSlots.has(slot) ? HH1 : H1;
+      L1box.set(slot, { x: textLeft, y: bottom - h, w: textWidth, h }); bottom -= h + G1;
     }
     let top = winBottom + 18;
     for (let slot = slotCur + 1, n = 0; n < 40; slot++, n++) {
-      const h = slotKind.has(slot) ? HH1 : H1;
-      L1box.set(slot, { x: textLeft, y: top, w: textWidth, h });
-      top += h + G1;
+      const h = headerSlots.has(slot) ? HH1 : H1;
+      L1box.set(slot, { x: textLeft, y: top, w: textWidth, h }); top += h + G1;
     }
   }
   const L1 = (i) => (i === index ? { x: textLeft, y: anchorY, w: textWidth, h: 34 } : L1box.get(slotOfItem(i)) ?? null);
   const L1h = (g) => L1box.get(slotOfGroup(g)) ?? null;
-  // Stage 2 is one column of rows.
-  const rowAt = (slot) => ({ x: textLeft, y: anchorY + (slot - slotCur) * (H2 + G2), w: textWidth, h: H2 });
-  const L2 = (i) => rowAt(slotOfItem(i));
-  const L2h = (g) => rowAt(slotOfGroup(g));
-  // stage 3: groups stacked, each a header plus rows of icons
+
+  // ---- stage 2: icon grid under group headings; the current section is a
+  // full-width named row splitting its own group into "before" and "after" ----
   const C4 = Math.max(4, Math.floor((textWidth + G4) / (CELL + G4)));
-  const gBlockH = (g) => HDR + Math.ceil((g.end - g.start + 1) / C4) * (CELL + G4) + GRP;
+  const rowsOf = (n) => Math.ceil(n / C4);
   const gc = cur.gidx;
+  const before = index - groups[gc].start, after = groups[gc].end - index;
+  const blockH = (g) => g === gc
+    ? HDR + rowsOf(before) * (CELL + G4) + ROW + G4 + rowsOf(after) * (CELL + G4) + GRP
+    : HDR + rowsOf(groups[g].end - groups[g].start + 1) * (CELL + G4) + GRP;
   const gTop = {};
-  {
-    const curRow = Math.floor((index - groups[gc].start) / C4);
-    gTop[gc] = anchorY - HDR - curRow * (CELL + G4);
-    for (let g = gc + 1, yy = gTop[gc] + gBlockH(groups[gc]); g < groups.length && yy < vh * 3; g++) { gTop[g] = yy; yy += gBlockH(groups[g]); }
-    for (let g = gc - 1, yy = gTop[gc]; g >= 0 && yy > -vh * 3; g--) { yy -= gBlockH(groups[g]); gTop[g] = yy; }
-  }
+  gTop[gc] = anchorY - HDR - rowsOf(before) * (CELL + G4);
+  for (let g = gc + 1, yy = gTop[gc] + blockH(gc); g < groups.length && yy < vh * 3; g++) { gTop[g] = yy; yy += blockH(g); }
+  for (let g = gc - 1, yy = gTop[gc]; g >= 0 && yy > -vh * 3; g--) { yy -= blockH(g); gTop[g] = yy; }
   const L4 = (i) => {
     const g = sections[i].gidx, top = gTop[g];
     if (top == null) return null;
-    const local = i - groups[g].start;
-    return { x: textLeft + (local % C4) * (CELL + G4), y: top + HDR + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL };
+    if (g !== gc) { const local = i - groups[g].start; return { x: textLeft + (local % C4) * (CELL + G4), y: top + HDR + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL }; }
+    if (i === index) return { x: textLeft, y: anchorY, w: textWidth, h: ROW };
+    if (i < index) { const local = i - groups[g].start; return { x: textLeft + (local % C4) * (CELL + G4), y: top + HDR + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL }; }
+    const j = i - index - 1, y0 = anchorY + ROW + G4;
+    return { x: textLeft + (j % C4) * (CELL + G4), y: y0 + Math.floor(j / C4) * (CELL + G4), w: CELL, h: CELL };
   };
-  const place = (i) => {
-    if (s <= 1) return L1(i);
-    if (s <= 2) { const a = L1(i); return a ? lerpBox(a, L2(i), t12) : L2(i); }
-    const b4 = L4(i);
-    if (!b4) return null;
-    return s >= 3 ? b4 : lerpBox(L2(i), b4, t23);
-  };
-
-  // ---- which items are on screen ---------------------------------------------
-  const items = [];
-  const lo = Math.max(0, index - 600), hi = Math.min(sections.length - 1, index + 600);
-  for (let i = lo; i <= hi; i++) {
-    const b = place(i); if (!b) continue;
-    const yy = b.y + scroll;
-    if (yy + b.h < -80 || yy > vh + 80) continue;
-    items.push({ i, b });
-  }
   const L4h = (g) => (gTop[g] == null ? null : { x: textLeft, y: gTop[g], w: textWidth, h: HDR });
-  const headers = [];
-  {
-    const gLo = sections[lo].gidx, gHi = sections[hi].gidx;
-    for (let g = gLo; g <= gHi; g++) {
-      let b;
-      if (s <= 1) b = L1h(g);
-      else if (s <= 2) { const a = L1h(g); b = a ? lerpBox(a, L2h(g), t12) : L2h(g); }
-      else { const b4 = L4h(g); if (!b4) continue; b = s >= 3 ? b4 : lerpBox(L2h(g), b4, t23); }
-      if (!b) continue;
-      const yy = b.y + scroll;
-      if (yy + b.h < -60 || yy > vh + 60) continue;
-      headers.push({ g, b });
-    }
+
+  // ---- what to draw ------------------------------------------------------------
+  const lo = Math.max(0, index - 600), hi = Math.min(sections.length - 1, index + 600);
+  const gLo = sections[lo].gidx, gHi = sections[hi].gidx;
+  const onScreen = (b) => b && b.y + scroll + b.h > -80 && b.y + scroll < vh + 80;
+  const cards = [], cardHeaders = [], grid = [], gridHeaders = [];
+  if (s < 2) {
+    for (let i = lo; i <= hi; i++) { const b = L1(i); if (onScreen(b)) cards.push({ i, b }); }
+    for (let g = gLo; g <= gHi; g++) { const b = L1h(g); if (onScreen(b)) cardHeaders.push({ g, b }); }
   }
-  const headerOp = s < 1 ? reveal : 1;
+  if (s > 1) {
+    for (let i = lo; i <= hi; i++) { const b = L4(i); if (onScreen(b)) grid.push({ i, b }); }
+    for (let g = gLo; g <= gHi; g++) { const b = L4h(g); if (onScreen(b)) gridHeaders.push({ g, b }); }
+  }
 
   // ---- highlight under the finger -----------------------------------------------
   useLayoutEffect(() => {
     if (released && !peek.dragging) return;
     const stage = stageRef.current; if (!stage) return;
-    const hitList = s >= 3.5 ? ".peek-book" : ".peek-item";
-    const el = [...stage.querySelectorAll(hitList)].find((b) => { const r = b.getBoundingClientRect(); return y >= r.top - 4 && y <= r.bottom + 4 && (s < 2.5 || (fx >= r.left - 4 && fx <= r.right + 4)); });
+    const sel = s >= 2.5 ? ".peek-book" : s >= 1.5 ? ".peek-grid" : ".peek-card";
+    const el = [...stage.querySelectorAll(sel)].find((b) => { const r = b.getBoundingClientRect(); return y >= r.top - 4 && y <= r.bottom + 4 && (s < 1.5 || (fx >= r.left - 4 && fx <= r.right + 4)); });
     if (!el) return;
     setLit(el.dataset.book ? { kind: "book", id: el.dataset.book } : { kind: "section", index: Number(el.dataset.index) });
   }, [y, fx, s, released, peek.dragging]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -180,7 +154,7 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
 
   // ---- pointer handling on the released stage ----------------------------------
   const drag = useRef(null);
-  const inBooks = s >= 3.5;
+  const inBooks = s >= 2.5;
   const scrollBy = (dy) => { if (inBooks) setBooksScroll((v) => clampBooks(v + dy)); else onScrollBy(dy); };
   const onPointerDown = (e) => {
     if (!released || leaving) return;
@@ -215,9 +189,13 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   // ---- render --------------------------------------------------------------------
   const restStyle = { transform: `translateX(${dx}px)`, opacity: 1 - reveal };
   const bandCollapse = 1 - t12;
-  const bandStyle = { transform: `translate(${over + outX}px, ${scroll}px) scaleY(${bandCollapse})`, transformOrigin: `0 ${winTop}px`, opacity: bandCollapse * (1 - out) };
-  const slideX = (k) => { const lag = TRAIL * Math.max(0, Math.abs(k) - 1); const r = clamp01((reveal - lag) / (1 - lag)); return (-1 + r) * (textWidth + 40); };
-  const nameOp = 1 - t23, blurbOp = s < 1 ? 1 : 1 - t12;
+  const bandStyle = { transform: `translate(${outX}px, ${scroll}px) scaleY(${bandCollapse})`, transformOrigin: `0 ${winTop}px`, opacity: bandCollapse * (1 - out) };
+  const slideIn = (k) => { const lag = TRAIL * Math.max(0, Math.abs(k) - 1); const r = clamp01((reveal - lag) / (1 - lag)); return (-1 + r) * (textWidth + 40); };
+  const cardsOutX = t12 * (vw + 40);                      // stage 1→2: cards leave to the right
+  const gridInX = -(1 - t12) * (textWidth + 40);          // stage 1→2: grid arrives from the left
+  const cardOp = 1 - t12, gridOp = t12;
+  const pickedIs = (i) => picked?.kind === "section" && picked.index === i;
+  const curBlurb = (i) => i === index;
 
   return (
     <div className={`peek ${released ? "scrollable" : ""} ${leaving ? "leaving" : ""}`} ref={stageRef}
@@ -226,26 +204,47 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
       <div className="peek-layer" ref={belowRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, winBottom)}px 0 0 0)` }} />
       {s < 2 && <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: `inset(${winTop}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />}
 
-      {headers.map(({ g, b }) => (
-        <div key={`g${g}`} className="peek-group" style={{ width: b.w, height: b.h, transform: `translate(${b.x + (s < 1 ? slideX(2) : 0) + over + outX}px, ${b.y + scroll}px)`, opacity: headerOp * (1 - out) }}>
+      {/* stage 1: cards */}
+      {cardHeaders.map(({ g, b }) => (
+        <div key={`ch${g}`} className="peek-group" style={{ width: b.w, height: b.h, transform: `translate(${b.x + (s < 1 ? slideIn(2) : cardsOutX) + outX}px, ${b.y + scroll}px)`, opacity: (s < 1 ? reveal : cardOp) * (1 - out) }}>
           {groups[g].name}
         </div>
       ))}
-
-      {items.map(({ i, b }) => {
-        const sec = sections[i], k = i - index;
-        const isCur = k === 0, isPicked = picked?.kind === "section" && picked.index === i;
-        const sx = (s < 1 && !isCur ? slideX(k) : 0) + over + (isPicked ? 0 : outX);
+      {cards.map(({ i, b }) => {
+        const sec = sections[i], k = i - index, isCur = k === 0;
+        const sx = isCur ? 0 : s < 1 ? slideIn(k) : cardsOutX;
+        const op = isCur ? (s < 1 ? reveal : cardOp) : cardOp;
         return (
-          <button type="button" key={sec.key} data-index={i}
-            className={`peek-item ${isCur ? "current" : ""} ${isLit("section", i) ? "lit" : ""} ${isPicked ? "picked" : ""}`}
-            style={{ width: b.w, height: b.h, transform: `translate(${b.x + sx}px, ${b.y + scroll}px)`, opacity: (isCur && s < 1 ? reveal : 1) * (1 - out) || 0 }}
+          <button type="button" key={`c${sec.key}`} data-index={i}
+            className={`peek-item peek-card ${isCur ? "current" : ""} ${isLit("section", i) ? "lit" : ""}`}
+            style={{ width: b.w, height: b.h, transform: `translate(${b.x + sx + (pickedIs(i) ? 0 : outX)}px, ${b.y + scroll}px)`, opacity: op * (1 - out) }}
             onClick={(e) => onPick(i, e.currentTarget.getBoundingClientRect().top)}>
             <span className="peek-item-head" style={{ height: Math.min(b.h, 40) }}>
               <Icon name={iconFor(sectionTitle(sec))} />
-              <b style={{ opacity: nameOp, maxWidth: Math.max(0, b.w - 44) }}>{sectionTitle(sec)}</b>
+              <b style={{ maxWidth: Math.max(0, b.w - 44) }}>{sectionTitle(sec)}</b>
             </span>
-            {!isCur && blurbOp > 0.02 && <i style={{ opacity: blurbOp }}>{sectionBlurb(sec)}</i>}
+            {!curBlurb(i) && <i>{sectionBlurb(sec)}</i>}
+          </button>
+        );
+      })}
+
+      {/* stage 2: icon grid under group names; only the current section is named */}
+      {gridHeaders.map(({ g, b }) => (
+        <div key={`gh${g}`} className="peek-group" style={{ width: b.w, height: b.h, transform: `translate(${b.x + gridInX + over + outX}px, ${b.y + scroll}px)`, opacity: gridOp * (1 - out) }}>
+          {groups[g].name}
+        </div>
+      ))}
+      {grid.map(({ i, b }) => {
+        const sec = sections[i], isCur = i === index;
+        return (
+          <button type="button" key={`g${sec.key}`} data-index={i}
+            className={`peek-item peek-grid ${isCur ? "current" : ""} ${isLit("section", i) ? "lit" : ""}`}
+            style={{ width: b.w, height: b.h, transform: `translate(${b.x + (isCur ? 0 : gridInX) + over + (pickedIs(i) ? 0 : outX)}px, ${b.y + scroll}px)`, opacity: gridOp * (1 - out) }}
+            onClick={(e) => onPick(i, e.currentTarget.getBoundingClientRect().top)}>
+            <span className="peek-item-head" style={{ height: b.h }}>
+              <Icon name={iconFor(sectionTitle(sec))} />
+              {isCur && <b style={{ maxWidth: Math.max(0, b.w - 44) }}>{sectionTitle(sec)}</b>}
+            </span>
           </button>
         );
       })}

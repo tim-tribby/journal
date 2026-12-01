@@ -70,11 +70,12 @@ the rest of the page slides away. Keep dragging (or, after release, drag right
 again on the view) to move through the stages; drag left to go back:
 
 1. neighbouring sections slide in as cards: name plus two lines of text
-2. the two lines collapse; the band collapses; everything becomes single rows
-3. names fade; icons pack into a dense grid under **group** headings
-   (`server/data/groups.json`, e.g. "Creation", "Abraham"; books without
-   entries group by chapter)
-4. the whole thing moves right while the 66-book list slides in
+2. the cards leave to the right and the band collapses while a grid of icons
+   arrives from the left: the current section stays as the only named row,
+   its group's icons above and below it under the **group** name, and the
+   other groups stacked beyond (`server/data/groups.json`, e.g. "Creation",
+   "Abraham"; books without entries group by chapter)
+3. the whole thing moves right while the 66-book list slides in
 
 Moving the finger vertically while dragging highlights the item under it.
 After release, drag up/down to scroll the list, and tap a name, icon or book
