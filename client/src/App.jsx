@@ -6,7 +6,7 @@ import Overlay from "./Overlay.jsx";
 import Hints from "./Hints.jsx";
 import NavRail from "./NavRail.jsx";
 import Hole from "./Hole.jsx";
-import Peek, { PHASE1, PHASE2, progressFor } from "./Peek.jsx";
+import Peek, { breakpoints, nearestStage } from "./Peek.jsx";
 import { useGestures } from "./interaction/useGestures.js";
 import { actionsFor } from "./interaction/actions.js";
 import {
@@ -26,20 +26,31 @@ const dbg = (...a) => { const g = window.__gospels; g.log.push(a); if (g.log.len
 
 // ---- data shaping -----------------------------------------------------------
 
+// Sections (headed passages) and the larger groups they belong to. A book's
+// groups come from server/data/groups.json; books without any fall back to
+// one group per chapter.
 function flatten(books) {
-  const out = [];
+  const out = [], groups = [];
   for (const b of books) {
+    const defs = b.groups?.length ? b.groups : b.chapters.map((c) => ({ name: `${b.name} ${c.chapter}`, chapter: c.chapter, verse: 1 }));
+    let gi = -1;
     b.chapters.forEach((c, ci) => {
       let cur = null;
       c.verses.forEach((v, vi) => {
+        // advance into the next group when its start verse is reached
+        while (gi + 1 < defs.length && (c.chapter > defs[gi + 1].chapter || (c.chapter === defs[gi + 1].chapter && v.verse >= defs[gi + 1].verse))) {
+          gi++;
+          groups.push({ key: `${b.id}:${gi}`, name: defs[gi].name, bookId: b.id, bookName: b.name, start: out.length, end: out.length - 1 });
+        }
         if (v.heading || !cur) {
           cur = {
             key: `${b.id}-${c.chapter}-${v.verse}`,
             bookId: b.id, bookName: b.name, chapter: c.chapter,
             firstOfBook: ci === 0 && vi === 0, firstOfChapter: vi === 0,
-            heading: v.heading ?? null, verses: [], refs: [],
+            heading: v.heading ?? null, verses: [], refs: [], gidx: groups.length - 1,
           };
           out.push(cur);
+          groups[groups.length - 1].end = out.length - 1;
         }
         const ref = `${b.id}-${c.chapter}-${v.verse}`;
         cur.verses.push({ ...v, ref });
@@ -47,7 +58,7 @@ function flatten(books) {
       });
     });
   }
-  return out;
+  return { sections: out, groups };
 }
 
 const loadMarks = () => { try { return JSON.parse(localStorage.getItem("gospels.marks") ?? "[]"); } catch { return []; } };
@@ -82,7 +93,7 @@ function VerseBody({ text, parts, cut, holeNode }) {
 export default function App() {
   const [books, setBooks] = useState(null);
   const [error, setError] = useState("");
-  const sections = useMemo(() => (books ? flatten(books) : []), [books]);
+  const { sections, groups } = useMemo(() => (books ? flatten(books) : { sections: [], groups: [] }), [books]);
   const mainRef = useRef(null);
   const overlayRef = useRef(null);
   const scrollRef = useRef({ y: 0, scrollTo: null });
@@ -375,7 +386,18 @@ export default function App() {
   const movePeek = (pt, dx) => {
     const pending = pendingPeek.current;
     if (pending) { pendingPeek.current = null; setFocus(null); setHole(null); setNav(null); setPeek(null); }
-    setPeek((p) => (p ? { ...p, dx: Math.max(0, dx), y: pt.y } : pending ? { ...pending, dx: Math.max(0, dx), y: pt.y } : p));
+    setPeek((p) => (p ? { ...p, dx: Math.max(0, dx), y: pt.y, x: pt.x } : pending ? { ...pending, dx: Math.max(0, dx), y: pt.y, x: pt.x } : p));
+  };
+  const peekDx = useRef(0);
+  useEffect(() => { peekDx.current = peek?.dx ?? 0; }, [peek]);
+  // Dragging on the released stage: horizontal moves between stages.
+  const dragPeekX = (ddx, x, y) => setPeek((p) => (p ? { ...p, dx: Math.max(0, p.dx + ddx), x, y, dragging: true } : p));
+  const snapPeek = (dx) => {
+    const k = nearestStage(dx, window.innerWidth);
+    dbg("peek-snap", Math.round(dx), k);
+    setPeek((p) => (p ? { ...p, dragging: false } : p));
+    if (k === 0) animatePeek(0, () => setPeek(null));
+    else animatePeek(breakpoints(window.innerWidth)[k]);
   };
   const animatePeek = (to, onDone) => {
     cancelAnimationFrame(peekAnim.current);
@@ -393,11 +415,7 @@ export default function App() {
   };
   const endPeek = (pt, dx) => {
     pendingPeek.current = null;
-    const pr = progressFor(Math.max(0, dx));
-    dbg("peek-end", Math.round(dx), pr.toFixed(2));
-    if (pr < 0.5) animatePeek(0, () => setPeek(null));
-    else if (pr < 1.5) animatePeek(PHASE1());
-    else animatePeek(PHASE1() + PHASE2);
+    snapPeek(Math.max(0, dx));
   };
   const exitPeek = () => { cancelAnimationFrame(peekAnim.current); setPeek(null); };
 
@@ -412,7 +430,7 @@ export default function App() {
       scrollRef.current.scrollTo?.(want);
       dbg("leave", targetEl.id || targetEl.dataset.index, Math.round(want), scrollRef.current.y);
     }
-    const fromX = Math.max(40, Math.min(PHASE1(), peek?.dx ?? PHASE1()));
+    const fromX = Math.max(40, Math.min(breakpoints(window.innerWidth)[1], peek?.dx ?? 160));
     m.style.opacity = "0";
     scrollRef.current.x = fromX; scrollRef.current.apply?.();
     setPeek((p) => (p ? { ...p, leaving: true, leave: 0, picked } : p));
@@ -558,8 +576,9 @@ export default function App() {
         {focus && !hole && <Hints anchor={focus.anchor} actions={actions} onCommit={commit} />}
       </main>
       {peek && (
-        <Peek peek={peek} sections={sections} books={books} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
-          onScrollBy={(dy) => setPeek((p) => (p ? { ...p, scroll: (p.scroll ?? 0) + dy } : p))} />
+        <Peek peek={peek} sections={sections} groups={groups} books={books} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
+          onScrollBy={(dy) => setPeek((p) => (p ? { ...p, scroll: (p.scroll ?? 0) + dy } : p))}
+          onDragX={dragPeekX} onDragXEnd={() => snapPeek(peekDx.current)} />
       )}
       {nav && (
         <NavRail books={books} currentBook={nav.bookId} currentChapter={nav.chapter}

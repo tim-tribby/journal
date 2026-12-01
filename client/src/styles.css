@@ -211,27 +211,29 @@ main.peeking { opacity: 0; }
 .peek-doc { position: absolute; top: 0; }
 .peek-doc .section { position: absolute; left: var(--pl, 20px); right: var(--pr, 20px); margin: 0; }
 .peek-doc .section h1 { margin-top: 0; }
-.peek-label, .peek-card, .peek-book { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.peek-label {
-  position: absolute; display: inline-flex; align-items: center; gap: 6px;
-  background: none; border: 0; padding: 4px 0; color: #9aa0a1;
-  font: 600 13px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.01em;
-  transition: color 0.2s;
-}
-.peek-label .icon { color: #9aa0a1; }
-.peek-label.lit, .peek-label.lit .icon { color: #ffe9b8; }
-.peek-card {
-  position: absolute; display: flex; align-items: center; text-align: left; box-sizing: border-box;
+.peek-item, .peek-book { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.peek-item {
+  position: absolute; left: 0; top: 0; display: block; text-align: left; box-sizing: border-box; overflow: hidden;
   background: none; border: 0; padding: 0; color: #e2e2e2; will-change: transform;
 }
-.peek-card b {
-  display: flex; align-items: center; gap: 8px; min-width: 0;
+.peek-item-head { display: flex; align-items: center; gap: 8px; padding: 0 0 0 11px; }
+.peek-item-head .icon { flex: none; color: #7f8586; transition: color 0.2s; }
+.peek-item-head b {
+  display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font: 600 15px/1.2 "Inter", system-ui, sans-serif; color: #9aa0a1; transition: color 0.2s;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
-.peek-card.lit b { color: #ffe9b8; }
-.peek-card b .icon { color: #7f8586; flex: none; }
-.peek-card.lit b .icon { color: #ffe9b8; }
+.peek-item i {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  margin: 2px 0 0 11px; font: 400 16px/1.45 "Fraunces", Georgia, serif; font-style: normal; color: #c9ccc8;
+}
+.peek-item.current b { color: #e2e2e2; }
+.peek-item.current .icon { color: #c9ccc8; }
+.peek-item.lit b, .peek-item.lit .icon { color: #ffe9b8; }
+.peek-group {
+  position: absolute; left: 0; top: 0; display: flex; align-items: flex-end; box-sizing: border-box; padding: 0 0 6px 2px;
+  font: 600 12px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa0a1;
+  pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
 .peek-books {
   position: absolute; left: 0; top: 0; bottom: 0; width: min(68vw, 260px); overflow: hidden;
   background: rgba(43, 48, 49, 0.92); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);

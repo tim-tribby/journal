@@ -66,10 +66,19 @@ Marks persist in `localStorage` under `gospels.marks`.
 ### Left-edge drag: peek
 
 Drag in from the left edge. The few lines around your finger stay frozen while
-the rest of the page slides away; the previous and next sections slide in
-above and below (name + two lines). Keep dragging and everything moves right
-while the book list slides in, centred on the current book. Moving your finger
-up and down while dragging highlights a section name or a book. Release, then
-drag vertically to scroll the list, and tap a name to go there, or tap anywhere
-else (or the trackpad) to return. Implementation: `Peek.jsx`
-clones the on-screen sections into three clipped layers so nothing reflows.
+the rest of the page slides away. Keep dragging (or, after release, drag right
+again on the view) to move through the stages; drag left to go back:
+
+1. neighbouring sections slide in as cards: name plus two lines of text
+2. the two lines collapse; the band collapses; everything becomes single rows
+3. rows reflow into two or three columns of icon + name
+4. names fade; icons pack into a dense grid under **group** headings
+   (`server/data/groups.json`, e.g. "Creation", "Abraham"; books without
+   entries group by chapter)
+5. the whole thing moves right while the 66-book list slides in
+
+Moving the finger vertically while dragging highlights the item under it.
+After release, drag up/down to scroll the list, and tap a name, icon or book
+to go there; the view plays the gesture in reverse as the page arrives.
+Implementation: `Peek.jsx` interpolates item positions between the stage
+layouts, so each item morphs continuously.

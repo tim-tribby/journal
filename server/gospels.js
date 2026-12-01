@@ -8,12 +8,15 @@ const BOOKS = JSON.parse(readFileSync(join(__dirname, "data", "Books.json"), "ut
 const headings = JSON.parse(readFileSync(join(__dirname, "data", "headings.json"), "utf8"));
 const idOf = (name) => name.toLowerCase().replace(/\s+/g, "");
 const notes = JSON.parse(readFileSync(join(__dirname, "data", "notes.json"), "utf8"));
+const groupsData = JSON.parse(readFileSync(join(__dirname, "data", "groups.json"), "utf8"));
+const parseStart = (v) => { const [c, vs] = String(v).split(":"); return { chapter: Number(c), verse: Number(vs ?? 1) }; };
 
 export const gospels = BOOKS.map((name) => {
   const raw = JSON.parse(readFileSync(join(__dirname, "data", "kjv", `${name.replace(/\s+/g, "")}.json`), "utf8"));
   return {
     id: idOf(name),
     name,
+    groups: (groupsData[idOf(name)] ?? []).map(([gname, start]) => ({ name: gname, ...parseStart(start) })),
     chapters: raw.chapters.map((c) => ({
       chapter: Number(c.chapter),
       verses: c.verses.map((v) => {
