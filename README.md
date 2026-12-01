@@ -80,6 +80,9 @@ again on the view) to move through the stages; drag left to go back:
    above and below the frozen grid: group names, book names, and the
    traditional divisions (Pentateuch, Historical Books, Prophets, Gospels,
    Letters…; `server/data/divisions.json`) with an icon each
+4. the current book's name and group rows stay, the icons dissolve, the other
+   books leave to the right, and division tiles arrive from the left, each
+   listing its books as chips
 
 Moving the finger vertically while dragging highlights the item under it.
 After release, drag up/down to scroll the list, and tap a name, icon or book

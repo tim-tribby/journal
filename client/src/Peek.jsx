@@ -11,12 +11,15 @@ import { Icon, iconFor } from "./icons.jsx";
 //   2→3  the current group's icons stay (its named row becomes a plain icon),
 //        the other groups leave to the right, and an outline of book names
 //        and group names slides in from the left around the frozen grid
+//   3→4  the current book's name and group rows stay, the icons dissolve, the
+//        other books leave to the right, and tiles arrive from the left: one
+//        per division of the Bible (Pentateuch, Gospels…) listing its books
 // After release, dragging right/left on the stage moves between stages, and
 // dragging up/down scrolls.
 
 export function breakpoints(vw) {
   const p1 = Math.round(vw * 0.4), st = Math.round(vw * 0.3);
-  return [0, p1, p1 + st, p1 + 2 * st];
+  return [0, p1, p1 + st, p1 + 2 * st, p1 + 3 * st];
 }
 export function stageOf(dx, vw) {
   const B = breakpoints(vw), last = B.length - 1;
@@ -34,6 +37,7 @@ const CARD_GAP = 52, H1 = 94, G1 = 8, HH1 = 30;   // stage 1: cards (+ group hea
 const CELL = 40, G4 = 4, HDR = 30, GRP = 14, ROW = 34; // stage 2: icon grid, named current row
 const BOOK_HDR = 64;                                     // book name above a book's first group
 const OUT_H = 34, OUT_BOOK_H = 52, OUT_DIV_H = 72;       // stage 3 outline rows: group / book / division
+const CHIP_H = 32, CHIP_GAP = 8, TILE_PAD = 22;            // stage 4 division tiles with book chips
 const TRAIL = 0.14;
 
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
@@ -47,7 +51,7 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   const B = breakpoints(vw);
   const s = stageOf(dx, vw);
   const reveal = clamp01(s);
-  const t12 = ease(s - 1), t23 = ease(s - 2);
+  const t12 = ease(s - 1), t23 = ease(s - 2), t34 = ease(s - 3);
   const over = 0;
   const out = leaving ? leave : 0;
   const outX = -out * (textWidth + 40);
@@ -161,8 +165,39 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
     for (let i = lo; i <= hi; i++) { const b = L1(i); if (onScreen(b)) cards.push({ i, b }); }
     for (let g = gLo; g <= gHi; g++) { const b = L1h(g); if (onScreen(b)) cardHeaders.push({ g, b }); }
   }
+  // ---- stage 4: the current book's rows stay; division tiles above/below ----
+  const bookGroups = []; for (let g = 0; g < groups.length; g++) if (groups[g].bookId === cur.bookId) bookGroups.push(g);
+  const gb0 = bookGroups[0];
+  const curRowY = gTop[gc] + bookHdr(gc) + (HDR - OUT_H) / 2;            // the current group's name, where it already is
+  const L6row = (g) => ({ x: textLeft, y: curRowY + (g - gc) * OUT_H, w: textWidth, h: OUT_H });
+  const L6book = { x: textLeft, y: curRowY - (gc - gb0) * OUT_H - OUT_BOOK_H, w: textWidth, h: OUT_BOOK_H };
+  const blockTop6 = L6book.y, blockBottom6 = curRowY + (bookGroups[bookGroups.length - 1] - gc + 1) * OUT_H;
+  // divisions in order, from the books list
+  const divisions = [];
+  for (const b of books) {
+    const name = b.division?.name ?? "Other";
+    const last = divisions[divisions.length - 1];
+    const entry = { id: b.id, name: b.name, g: groups.findIndex((gr) => gr.bookId === b.id) };
+    if (last && last.name === name) last.books.push(entry); else divisions.push({ name, icon: b.division?.icon, books: [entry] });
+  }
+  const chipW = (name) => Math.min(textWidth, 26 + name.length * 8.6);
+  const tileLayout = (d) => {              // chips wrapped into rows
+    const rows = []; let x = 0, row = [];
+    for (const bk of d.books) { const w = chipW(bk.name); if (x + w > textWidth && row.length) { rows.push(row); row = []; x = 0; } row.push({ ...bk, x, w }); x += w + CHIP_GAP; }
+    if (row.length) rows.push(row);
+    return { rows, h: OUT_DIV_H + rows.length * (CHIP_H + CHIP_GAP) + TILE_PAD };
+  };
+  const dCur = divisions.findIndex((d) => d.books.some((bk) => bk.id === cur.bookId));
+  const tiles = [];
+  {
+    let yy = blockTop6 - 12;
+    for (let d = dCur; d >= 0 && yy > -vh * 1.5; d--) { const t = tileLayout(divisions[d]); yy -= t.h; tiles.push({ d, ...t, b: { x: textLeft, y: yy, w: textWidth, h: t.h } }); }
+    yy = blockBottom6 + 12;
+    for (let d = dCur + 1; d < divisions.length && yy < vh * 2.5; d++) { const t = tileLayout(divisions[d]); tiles.push({ d, ...t, b: { x: textLeft, y: yy, w: textWidth, h: t.h } }); yy += t.h; }
+  }
+
   const lerpBox = (A, Bx, t) => ({ x: A.x + (Bx.x - A.x) * t, y: A.y + (Bx.y - A.y) * t, w: A.w + (Bx.w - A.w) * t, h: A.h + (Bx.h - A.h) * t });
-  if (s > 1) {
+  if (s > 1 && s < 4) {
     for (let i = lo; i <= hi; i++) {
       const inCur = sections[i].gidx === gc;
       if (s >= 3 && !inCur) continue;                       // other groups have left
@@ -176,13 +211,25 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
       const bb = L4b(g); if (onScreen(bb)) bookHeaders.push({ g, b: bb });
     }
   }
-  const outlineRows = s > 2 ? outline.filter(({ b }) => onScreen(b)) : [];
+  const isCurBookRow = (o) => (o.kind === "group" || o.kind === "book") && groups[o.g].bookId === cur.bookId;
+  const outlineRows = s > 2 && s < 4 ? outline.filter((o) => onScreen(o.b) && !(s > 3 && isCurBookRow(o))) : [];
+  // the current book's rows for stage 4 (morphing from their stage-3 places)
+  const bookRows = [];
+  if (s > 3) {
+    const from3 = new Map(outline.filter(isCurBookRow).map((o) => [`${o.kind}:${o.g}`, o.b]));
+    from3.set(`group:${gc}`, L4h(gc));
+    if (!from3.has(`book:${gb0}`)) from3.set(`book:${gb0}`, L4b(gb0));
+    const push = (kind, g, to) => { const a = from3.get(`${kind}:${g}`); const b = s >= 4 || !a ? to : lerpBox(a, to, t34); if (onScreen(b)) bookRows.push({ kind, g, b, fresh: !a }); };
+    push("book", gb0, L6book);
+    for (const g of bookGroups) push("group", g, L6row(g));
+  }
+  const tileRows = s > 3 ? tiles.filter(({ b }) => onScreen(b)) : [];
 
   // ---- highlight under the finger -----------------------------------------------
   useLayoutEffect(() => {
     if (released && !peek.dragging) return;
     const stage = stageRef.current; if (!stage) return;
-    const sel = s >= 2.5 ? ".peek-grid, .peek-outline" : s >= 1.5 ? ".peek-grid" : ".peek-card";
+    const sel = s >= 3.5 ? ".peek-outline, .peek-chip" : s >= 2.5 ? ".peek-grid, .peek-outline" : s >= 1.5 ? ".peek-grid" : ".peek-card";
     const el = [...stage.querySelectorAll(sel)].find((b) => { const r = b.getBoundingClientRect(); return y >= r.top - 4 && y <= r.bottom + 4 && (s < 1.5 || (fx >= r.left - 4 && fx <= r.right + 4)); });
     if (!el) return;
     setLit(el.dataset.outline ? { kind: "outline", id: el.dataset.outline } : { kind: "section", index: Number(el.dataset.index) });
@@ -232,6 +279,9 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   const cardOp = 1 - t12, gridOp = t12;
   const othersOutX = t23 * (vw + 40);                      // stage 2→3: other groups leave to the right
   const outlineInX = -(1 - t23) * (textWidth + 40);        // stage 2→3: outline arrives from the left
+  const booksOutX = t34 * (vw + 40);                       // stage 3→4: other books' rows leave to the right
+  const tilesInX = -(1 - t34) * (textWidth + 40);          // stage 3→4: division tiles arrive from the left
+  const iconsOp = 1 - t34;                                 // stage 3→4: the frozen icons dissolve
   const pickedIs = (i) => picked?.kind === "section" && picked.index === i;
   const curBlurb = (i) => i === index;
 
@@ -268,7 +318,7 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
 
       {/* stage 2: icon grid under group names; only the current section is named */}
       {bookHeaders.map(({ g, b }) => {
-        const away = g === gc ? 0 : othersOutX, op = g === gc ? gridOp : gridOp * (1 - t23);
+        const away = g === gc ? 0 : othersOutX, op = g === gc ? gridOp * iconsOp : gridOp * (1 - t23);
         return (
           <div key={`bh${g}`} className="peek-bookhdr" style={{ width: b.w, height: b.h, transform: `translate(${b.x + gridInX + away + outX}px, ${b.y + scroll}px)`, opacity: op * (1 - out) }}>
             {groups[g].bookName}
@@ -276,7 +326,7 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
         );
       })}
       {gridHeaders.map(({ g, b }) => {
-        const away = g === gc ? 0 : othersOutX, op = g === gc ? gridOp : gridOp * (1 - t23);
+        const away = g === gc ? 0 : othersOutX, op = g === gc ? gridOp * iconsOp : gridOp * (1 - t23);
         return (
           <div key={`gh${g}`} className="peek-group" style={{ width: b.w, height: b.h, transform: `translate(${b.x + gridInX + away + outX}px, ${b.y + scroll}px)`, opacity: op * (1 - out) }}>
             {groups[g].name}
@@ -285,7 +335,7 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
       })}
       {grid.map(({ i, b, inCur }) => {
         const sec = sections[i], isCur = i === index;
-        const away = inCur ? 0 : othersOutX, op = inCur ? gridOp : gridOp * (1 - t23);
+        const away = inCur ? 0 : othersOutX, op = inCur ? gridOp * iconsOp : gridOp * (1 - t23);
         return (
           <button type="button" key={`g${sec.key}`} data-index={i}
             className={`peek-item peek-grid ${isCur ? "current" : ""} ${isLit("section", i) ? "lit" : ""}`}
@@ -305,13 +355,36 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
         return (
           <button type="button" key={`o${id}`} data-outline={id}
             className={`peek-outline ${kind} ${isLit("outline", id) ? "lit" : ""}`}
-            style={{ width: b.w, height: b.h, transform: `translate(${b.x + outlineInX + outX}px, ${b.y + scroll}px)`, opacity: t23 * (1 - out) }}
+            style={{ width: b.w, height: b.h, transform: `translate(${b.x + outlineInX + booksOutX + outX}px, ${b.y + scroll}px)`, opacity: t23 * (1 - t34) * (1 - out) }}
             onClick={(e) => onPick(groups[g].start, e.currentTarget.getBoundingClientRect().top)}>
             {kind === "division" && groups[g].division?.icon && <Icon name={groups[g].division.icon} />}
             {kind === "division" ? groups[g].division?.name : kind === "book" ? groups[g].bookName : groups[g].name}
           </button>
         );
       })}
+
+      {/* stage 4: the current book's rows stay; division tiles above and below */}
+      {bookRows.map(({ kind, g, b, fresh }) => (
+        <button type="button" key={`r${kind}${g}`} data-outline={`${kind}:${g}`}
+          className={`peek-outline ${kind} ${g === gc && kind === "group" ? "current" : ""} ${isLit("outline", `${kind}:${g}`) ? "lit" : ""}`}
+          style={{ width: b.w, height: b.h, transform: `translate(${b.x + outX}px, ${b.y + scroll}px)`, opacity: (fresh ? t34 : 1) * (1 - out) }}
+          onClick={(e) => onPick(groups[g].start, e.currentTarget.getBoundingClientRect().top)}>
+          {kind === "book" ? groups[g].bookName : groups[g].name}
+        </button>
+      ))}
+      {tileRows.map(({ d, rows, b }) => (
+        <div key={`t${d}`} className="peek-tile" style={{ width: b.w, height: b.h, transform: `translate(${b.x + tilesInX + outX}px, ${b.y + scroll}px)`, opacity: t34 * (1 - out) }}>
+          <div className="peek-tile-head">{divisions[d].icon && <Icon name={divisions[d].icon} />}<span>{divisions[d].name}</span></div>
+          {rows.map((row, ri) => row.map((bk) => (
+            <button type="button" key={bk.id} data-outline={`chip:${bk.id}`}
+              className={`peek-chip ${bk.id === cur.bookId ? "current" : ""} ${isLit("outline", `chip:${bk.id}`) ? "lit" : ""}`}
+              style={{ left: bk.x, top: OUT_DIV_H + ri * (CHIP_H + CHIP_GAP), width: bk.w, height: CHIP_H }}
+              onClick={(e) => bk.g >= 0 && onPick(groups[bk.g].start, e.currentTarget.getBoundingClientRect().top)}>
+              {bk.name}
+            </button>
+          )))}
+        </div>
+      ))}
 
     </div>
   );
