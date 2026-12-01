@@ -43,6 +43,8 @@ const TRAIL = 0.14;
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const ease = (t) => { t = clamp01(t); return 1 - Math.pow(1 - t, 3); };
 const sectionTitle = (s) => s.heading ?? `${s.bookName} ${s.chapter}`;
+// In chapter mode the item's mark is its number instead of an icon.
+const Mark = ({ sec }) => (sec.num != null ? <span className="peek-num">{sec.num}</span> : <Icon name={iconFor(sectionTitle(sec))} />);
 const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 220);
 
 export default function Peek({ peek, sections, groups, books, onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
@@ -308,7 +310,7 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
             style={{ width: b.w, height: b.h, transform: `translate(${b.x + sx + (pickedIs(i) ? 0 : outX)}px, ${b.y + scroll}px)`, opacity: op * (1 - out) }}
             onClick={(e) => onPick(i, e.currentTarget.getBoundingClientRect().top)}>
             <span className="peek-item-head" style={{ height: Math.min(b.h, 40) }}>
-              <Icon name={iconFor(sectionTitle(sec))} />
+              <Mark sec={sec} />
               <b style={{ maxWidth: Math.max(0, b.w - 44) }}>{sectionTitle(sec)}</b>
             </span>
             {!curBlurb(i) && <i>{sectionBlurb(sec)}</i>}
@@ -342,7 +344,7 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
             style={{ width: b.w, height: b.h, transform: `translate(${b.x + (isCur ? 0 : gridInX) + away + (pickedIs(i) ? 0 : outX)}px, ${b.y + scroll}px)`, opacity: op * (1 - out) }}
             onClick={(e) => onPick(i, e.currentTarget.getBoundingClientRect().top)}>
             <span className="peek-item-head" style={{ height: b.h }}>
-              <Icon name={iconFor(sectionTitle(sec))} />
+              <Mark sec={sec} />
               {isCur && t23 < 1 && <b style={{ maxWidth: Math.max(0, b.w - 44), opacity: 1 - t23 }}>{sectionTitle(sec)}</b>}
             </span>
           </button>

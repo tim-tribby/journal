@@ -30,7 +30,9 @@ const dbg = (...a) => { const g = window.__gospels; g.log.push(a); if (g.log.len
 // Sections (headed passages) and the larger groups they belong to. A book's
 // groups come from server/data/groups.json; books without any fall back to
 // one group per chapter.
-function flatten(books) {
+// `byChapter` makes each chapter one section (no headings, numbered) instead
+// of each headed passage.
+function flatten(books, byChapter = false) {
   const out = [], groups = [];
   for (const b of books) {
     const defs = b.groups?.length ? b.groups : b.chapters.map((c) => ({ name: `${b.name} ${c.chapter}`, chapter: c.chapter, verse: 1 }));
@@ -44,12 +46,13 @@ function flatten(books) {
           groups.push({ key: `${b.id}:${gi}`, name: defs[gi].name, bookId: b.id, bookName: b.name, start: out.length, end: out.length - 1,
             division: b.division ?? null, startsDivision: !!(b.division?.first && gi === 0) });
         }
-        if (v.heading || !cur) {
+        if ((byChapter ? vi === 0 : v.heading) || !cur) {
           cur = {
             key: `${b.id}-${c.chapter}-${v.verse}`,
             bookId: b.id, bookName: b.name, chapter: c.chapter,
             firstOfBook: ci === 0 && vi === 0, firstOfChapter: vi === 0,
-            heading: v.heading ?? null, verses: [], refs: [], gidx: groups.length - 1,
+            heading: byChapter ? null : v.heading ?? null, num: byChapter ? c.chapter : null,
+            verses: [], refs: [], gidx: groups.length - 1,
             groupName: groups[groups.length - 1].name,
             firstOfGroup: groups[groups.length - 1].end < groups[groups.length - 1].start,
           };
@@ -97,7 +100,26 @@ function VerseBody({ text, parts, cut, holeNode }) {
 export default function App() {
   const [books, setBooks] = useState(null);
   const [error, setError] = useState("");
-  const { sections, groups } = useMemo(() => (books ? flatten(books) : { sections: [], groups: [] }), [books]);
+  const [settings, setSettingsRaw] = useState(loadSettings);
+  const keepRef = useRef(null); // verse to return to after a mode switch re-renders the page
+  const setSettings = (next) => {
+    const m = mainRef.current;
+    if (m && next.byChapter !== settings.byChapter) {
+      // look through the settings scrim/sheet for the verse near the top of the screen
+      const x = Math.min(window.innerWidth - 80, m.getBoundingClientRect().left + 100);
+      const el = document.elementsFromPoint(x, 120).map((e) => e.closest?.(".verse")).find(Boolean);
+      keepRef.current = el?.dataset.ref ?? null;
+      reset();
+    }
+    setSettingsRaw(next);
+  };
+  useLayoutEffect(() => {
+    const ref = keepRef.current; if (!ref) return;
+    keepRef.current = null;
+    const el = document.getElementById(`v-${ref}`);
+    if (el && mainRef.current) scrollToEl(el, 96);
+  }, [settings.byChapter]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { sections, groups } = useMemo(() => (books ? flatten(books, settings.byChapter) : { sections: [], groups: [] }), [books, settings.byChapter]);
   const mainRef = useRef(null);
   const overlayRef = useRef(null);
   const scrollRef = useRef({ y: 0, scrollTo: null });
@@ -106,7 +128,6 @@ export default function App() {
   const [hole, setHole] = useState(null);     // { ref, offset, panel }
   const [nav, setNav] = useState(null);       // { bookId, chapter }
   const [peek, setPeek] = useState(null);     // left-edge drag stage (see Peek.jsx)
-  const [settings, setSettings] = useState(loadSettings);
   const peekAnim = useRef(0);
   const pendingPeek = useRef(null);           // measured at touch-down, shown on first move
   const [marks, setMarks] = useState(loadMarks);

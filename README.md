@@ -63,6 +63,14 @@ gestures (`window.__gospels.verbose = true` to echo to the console).
 
 Marks persist in `localStorage` under `gospels.marks`.
 
+### Settings: by section or by chapter
+
+The gear in the bottom-right opens a sheet with one switch, **By chapter**.
+Off (default): the unit of navigation is the headed section, with icons. On:
+each chapter is one unit; the page drops section headings, and the peek shows
+chapter numbers in place of icons and names. The switch persists in
+`localStorage` (`gospels.settings`) and keeps your place when toggled.
+
 ### Left-edge drag: peek
 
 Drag in from the left edge. The few lines around your finger stay frozen while

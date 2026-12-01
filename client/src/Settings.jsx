@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 // sheet of toggles. Settings persist in localStorage under "gospels.settings".
 
 const KEY = "gospels.settings";
-const DEFAULTS = { placeholder: false };
+const DEFAULTS = { byChapter: false };
 
 export function loadSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { return { ...DEFAULTS }; }
@@ -31,11 +31,11 @@ export default function Settings({ settings, onChange }) {
           <div className="settings-title">Settings</div>
           <label className="settings-row">
             <span>
-              <b>Placeholder</b>
-              <small>Nothing yet. A toggle to be named later.</small>
+              <b>By chapter</b>
+              <small>{settings.byChapter ? "Chapters are the unit: numbers replace section names." : "Sections are the unit: headed passages with icons."}</small>
             </span>
-            <button type="button" role="switch" aria-checked={settings.placeholder} className={`switch ${settings.placeholder ? "on" : ""}`}
-              onClick={() => toggle("placeholder")}>
+            <button type="button" role="switch" aria-checked={settings.byChapter} className={`switch ${settings.byChapter ? "on" : ""}`}
+              onClick={() => toggle("byChapter")}>
               <i />
             </button>
           </label>
