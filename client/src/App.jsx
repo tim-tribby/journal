@@ -48,6 +48,8 @@ function flatten(books) {
             bookId: b.id, bookName: b.name, chapter: c.chapter,
             firstOfBook: ci === 0 && vi === 0, firstOfChapter: vi === 0,
             heading: v.heading ?? null, verses: [], refs: [], gidx: groups.length - 1,
+            groupName: groups[groups.length - 1].name,
+            firstOfGroup: groups[groups.length - 1].end < groups[groups.length - 1].start,
           };
           out.push(cur);
           groups[groups.length - 1].end = out.length - 1;
@@ -553,6 +555,7 @@ export default function App() {
             id={s.firstOfChapter ? `${s.bookId}-${s.chapter}` : undefined}
           >
             {s.firstOfBook && <h1 id={s.bookId}>{s.bookName}</h1>}
+            {s.firstOfGroup && <div className="group-label">{s.groupName}</div>}
             {s.firstOfChapter && <h2>{s.chapter}</h2>}
             {s.heading && <h3><Icon name={iconFor(s.heading)} />{s.heading}</h3>}
             <p>

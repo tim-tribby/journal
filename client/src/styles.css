@@ -26,6 +26,11 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
 }
 .section { margin-bottom: 22px; scroll-margin-top: 24px; }
 .section h1 { margin-top: 72px; }
+.group-label {
+  font: 600 12px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase;
+  color: #c9ccc8; margin: 44px 0 14px;
+}
+.section h1 + .group-label { margin-top: 0; }
 .section:first-child h1 { margin-top: 0; }
 .section p { margin: 0 0 0.6em; }
 .verse { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

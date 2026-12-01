@@ -29,7 +29,7 @@ export function nearestStage(dx, vw) {
   return best;
 }
 
-const CARD_GAP = 52, H1 = 94, G1 = 8;        // stage 1: cards with two lines
+const CARD_GAP = 52, H1 = 94, G1 = 8, HH1 = 30; // stage 1: cards with two lines (+ group heading slots)
 const H2 = 32, G2 = 0;                        // stage 2: rows (tight)
 const CELL = 40, G4 = 4, HDR = 30, GRP = 14;  // stage 3: icon grid under group headers
 const TRAIL = 0.14;
@@ -86,17 +86,33 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- layouts ---------------------------------------------------------------
-  const L1 = (i) => {
-    const k = i - index;
-    if (k === 0) return { x: textLeft, y: anchorY, w: textWidth, h: 34 };
-    if (k < 0) return { x: textLeft, y: winTop - CARD_GAP - H1 - (-k - 1) * (H1 + G1), w: textWidth, h: H1 };
-    return { x: textLeft, y: winBottom + 18 + (k - 1) * (H1 + G1), w: textWidth, h: H1 };
-  };
-  // Stage 2 is one column of rows; each group contributes a heading row
-  // before its first section (a "slot" per item and per heading).
+  // Items and group headings share one sequence of "slots": each group
+  // contributes a heading slot before its first section.
   const slotOfItem = (i) => i + sections[i].gidx + 1;
   const slotOfGroup = (g) => groups[g].start + g;
   const slotCur = slotOfItem(index);
+  // Stage 1: cards stack outward from the band; headings are shorter slots.
+  // Build positions by walking slots away from the current one.
+  const slotKind = new Map(); // slot -> {header:g} | {item:i}
+  for (let g = Math.max(0, cur.gidx - 40); g < Math.min(groups.length, cur.gidx + 40); g++) slotKind.set(slotOfGroup(g), { header: g });
+  const L1box = new Map();
+  {
+    let bottom = winTop - CARD_GAP;
+    for (let slot = slotCur - 1, n = 0; slot >= 0 && n < 40; slot--, n++) {
+      const h = slotKind.has(slot) ? HH1 : H1;
+      L1box.set(slot, { x: textLeft, y: bottom - h, w: textWidth, h });
+      bottom -= h + G1;
+    }
+    let top = winBottom + 18;
+    for (let slot = slotCur + 1, n = 0; n < 40; slot++, n++) {
+      const h = slotKind.has(slot) ? HH1 : H1;
+      L1box.set(slot, { x: textLeft, y: top, w: textWidth, h });
+      top += h + G1;
+    }
+  }
+  const L1 = (i) => (i === index ? { x: textLeft, y: anchorY, w: textWidth, h: 34 } : L1box.get(slotOfItem(i)) ?? null);
+  const L1h = (g) => L1box.get(slotOfGroup(g)) ?? null;
+  // Stage 2 is one column of rows.
   const rowAt = (slot) => ({ x: textLeft, y: anchorY + (slot - slotCur) * (H2 + G2), w: textWidth, h: H2 });
   const L2 = (i) => rowAt(slotOfItem(i));
   const L2h = (g) => rowAt(slotOfGroup(g));
@@ -119,7 +135,7 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   };
   const place = (i) => {
     if (s <= 1) return L1(i);
-    if (s <= 2) return lerpBox(L1(i), L2(i), t12);
+    if (s <= 2) { const a = L1(i); return a ? lerpBox(a, L2(i), t12) : L2(i); }
     const b4 = L4(i);
     if (!b4) return null;
     return s >= 3 ? b4 : lerpBox(L2(i), b4, t23);
@@ -136,18 +152,20 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   }
   const L4h = (g) => (gTop[g] == null ? null : { x: textLeft, y: gTop[g], w: textWidth, h: HDR });
   const headers = [];
-  if (s > 1) {
+  {
     const gLo = sections[lo].gidx, gHi = sections[hi].gidx;
     for (let g = gLo; g <= gHi; g++) {
       let b;
-      if (s <= 2) b = L2h(g);
+      if (s <= 1) b = L1h(g);
+      else if (s <= 2) { const a = L1h(g); b = a ? lerpBox(a, L2h(g), t12) : L2h(g); }
       else { const b4 = L4h(g); if (!b4) continue; b = s >= 3 ? b4 : lerpBox(L2h(g), b4, t23); }
+      if (!b) continue;
       const yy = b.y + scroll;
       if (yy + b.h < -60 || yy > vh + 60) continue;
       headers.push({ g, b });
     }
   }
-  const headerOp = s <= 2 ? t12 : 1;
+  const headerOp = s < 1 ? reveal : 1;
 
   // ---- highlight under the finger -----------------------------------------------
   useLayoutEffect(() => {
@@ -209,7 +227,7 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
       {s < 2 && <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: `inset(${winTop}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />}
 
       {headers.map(({ g, b }) => (
-        <div key={`g${g}`} className="peek-group" style={{ width: b.w, height: b.h, transform: `translate(${b.x + over + outX}px, ${b.y + scroll}px)`, opacity: headerOp * (1 - out) }}>
+        <div key={`g${g}`} className="peek-group" style={{ width: b.w, height: b.h, transform: `translate(${b.x + (s < 1 ? slideX(2) : 0) + over + outX}px, ${b.y + scroll}px)`, opacity: headerOp * (1 - out) }}>
           {groups[g].name}
         </div>
       ))}
