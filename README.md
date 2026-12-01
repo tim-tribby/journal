@@ -71,11 +71,10 @@ again on the view) to move through the stages; drag left to go back:
 
 1. neighbouring sections slide in as cards: name plus two lines of text
 2. the two lines collapse; the band collapses; everything becomes single rows
-3. rows reflow into two or three columns of icon + name
-4. names fade; icons pack into a dense grid under **group** headings
+3. names fade; icons pack into a dense grid under **group** headings
    (`server/data/groups.json`, e.g. "Creation", "Abraham"; books without
    entries group by chapter)
-5. the whole thing moves right while the 66-book list slides in
+4. the whole thing moves right while the 66-book list slides in
 
 Moving the finger vertically while dragging highlights the item under it.
 After release, drag up/down to scroll the list, and tap a name, icon or book

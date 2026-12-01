@@ -6,21 +6,21 @@ import { Icon, iconFor } from "./icons.jsx";
 //   0→1  the band of lines around the finger freezes, the rest of the page
 //        slides away, neighbouring sections slide in as cards (name + 2 lines)
 //   1→2  the two lines collapse; cards become single rows; the band collapses
-//   2→3  rows reflow into 2–3 columns of icon + name
-//   3→4  names fade; icons pack into a dense grid under group headings
-//   4→5  everything moves right while the book list slides in
+//   2→3  names fade; icons pack into a dense grid under group headings
+//   3→4  everything moves right while the book list slides in
 // After release, dragging right/left on the stage moves between stages, and
 // dragging up/down scrolls the list.
 
 export function breakpoints(vw) {
   const p1 = Math.round(vw * 0.4), st = Math.round(vw * 0.28);
-  return [0, p1, p1 + st, p1 + 2 * st, p1 + 3 * st, p1 + 3 * st + 150];
+  return [0, p1, p1 + st, p1 + 2 * st, p1 + 2 * st + 150];
 }
-// continuous stage value for a finger travel dx (0..5, a little past 5 when overshooting)
+// continuous stage value for a finger travel dx (0..4, a little past 4 when overshooting)
 export function stageOf(dx, vw) {
   const B = breakpoints(vw);
-  for (let k = 0; k < 5; k++) if (dx < B[k + 1]) return k + Math.max(0, dx - B[k]) / (B[k + 1] - B[k]);
-  return 5 + Math.min(0.5, (dx - B[5]) / 300);
+  const last = B.length - 1;
+  for (let k = 0; k < last; k++) if (dx < B[k + 1]) return k + Math.max(0, dx - B[k]) / (B[k + 1] - B[k]);
+  return last + Math.min(0.5, (dx - B[last]) / 300);
 }
 export function nearestStage(dx, vw) {
   const B = breakpoints(vw);
@@ -31,8 +31,7 @@ export function nearestStage(dx, vw) {
 
 const CARD_GAP = 52, H1 = 94, G1 = 8;        // stage 1: cards with two lines
 const H2 = 40, G2 = 4;                        // stage 2: rows
-const H3 = 40, G3 = 4, GX3 = 8;               // stage 3: grid of icon + name
-const CELL = 40, G4 = 4, HDR = 30, GRP = 14;  // stage 4: icon grid under group headers
+const CELL = 40, G4 = 4, HDR = 30, GRP = 14;  // stage 3: icon grid under group headers
 const TRAIL = 0.14;
 const BOOK_H = 38, BOOK_PAD = 18;
 
@@ -49,8 +48,8 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   const B = breakpoints(vw);
   const s = stageOf(dx, vw);
   const reveal = clamp01(s);
-  const t12 = ease(s - 1), t23 = ease(s - 2), t34 = ease(s - 3);
-  const over = Math.max(0, dx - B[4]);
+  const t12 = ease(s - 1), t23 = ease(s - 2);
+  const over = Math.max(0, dx - B[3]);
   const booksIn = Math.min(1, over / 150);
   const out = leaving ? leave : 0;
   const outX = -out * (textWidth + 40);
@@ -94,28 +93,7 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
     return { x: textLeft, y: winBottom + 18 + (k - 1) * (H1 + G1), w: textWidth, h: H1 };
   };
   const L2 = (i) => ({ x: textLeft, y: anchorY + (i - index) * (H2 + G2), w: textWidth, h: H2 });
-  // Stage 3 reads down the first column, then continues in the next
-  // (newspaper order). Each group contributes a heading slot before its
-  // items. A "page" is one screenful of columns; pages stack.
-  const C3 = vw < 480 ? 2 : 3;
-  const cellW3 = (textWidth - GX3 * (C3 - 1)) / C3;
-  const R3 = Math.max(4, Math.floor((vh - 40) / (H3 + G3)));
-  const PAGE_GAP = 24, perPage = C3 * R3, pageH = R3 * (H3 + G3) + PAGE_GAP;
-  const slotOfItem = (i) => i + sections[i].gidx + 1;      // one heading slot per preceding group
-  const slotOfGroup = (g) => groups[g].start + g;
-  const cell3 = (slot) => { const page = Math.floor(slot / perPage), local = slot - page * perPage; return { page, col: Math.floor(local / R3), row: local % R3 }; };
-  const cur3 = cell3(slotOfItem(index));
-  const boxForSlot = (slot) => {
-    const c = cell3(slot);
-    return {
-      x: textLeft + c.col * (cellW3 + GX3),
-      y: anchorY + (c.page - cur3.page) * pageH + (c.row - cur3.row) * (H3 + G3),
-      w: cellW3, h: H3,
-    };
-  };
-  const L3 = (i) => boxForSlot(slotOfItem(i));
-  const L3h = (g) => boxForSlot(slotOfGroup(g));
-  // stage 4: groups stacked, each a header plus rows of icons
+  // stage 3: groups stacked, each a header plus rows of icons
   const C4 = Math.max(4, Math.floor((textWidth + G4) / (CELL + G4)));
   const gBlockH = (g) => HDR + Math.ceil((g.end - g.start + 1) / C4) * (CELL + G4) + GRP;
   const gc = cur.gidx;
@@ -135,10 +113,9 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   const place = (i) => {
     if (s <= 1) return L1(i);
     if (s <= 2) return lerpBox(L1(i), L2(i), t12);
-    if (s <= 3) return lerpBox(L2(i), L3(i), t23);
     const b4 = L4(i);
     if (!b4) return null;
-    return lerpBox(L3(i), b4, t34);
+    return s >= 3 ? b4 : lerpBox(L2(i), b4, t23);
   };
 
   // ---- which items are on screen ---------------------------------------------
@@ -155,21 +132,19 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   if (s > 1.5) {
     const gLo = sections[lo].gidx, gHi = sections[hi].gidx;
     for (let g = gLo; g <= gHi; g++) {
-      let b;
-      if (s <= 3) b = L3h(g);
-      else { const b4 = L4h(g); if (!b4) continue; b = s >= 4 ? b4 : lerpBox(L3h(g), b4, t34); }
+      const b = L4h(g); if (!b) continue;
       const yy = b.y + scroll;
       if (yy + b.h < -60 || yy > vh + 60) continue;
       headers.push({ g, b });
     }
   }
-  const headerOp = s <= 3 ? t23 : 1;
+  const headerOp = t23;
 
   // ---- highlight under the finger -----------------------------------------------
   useLayoutEffect(() => {
     if (released && !peek.dragging) return;
     const stage = stageRef.current; if (!stage) return;
-    const hitList = s >= 4.5 ? ".peek-book" : ".peek-item";
+    const hitList = s >= 3.5 ? ".peek-book" : ".peek-item";
     const el = [...stage.querySelectorAll(hitList)].find((b) => { const r = b.getBoundingClientRect(); return y >= r.top - 4 && y <= r.bottom + 4 && (s < 2.5 || (fx >= r.left - 4 && fx <= r.right + 4)); });
     if (!el) return;
     setLit(el.dataset.book ? { kind: "book", id: el.dataset.book } : { kind: "section", index: Number(el.dataset.index) });
@@ -178,7 +153,7 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
 
   // ---- pointer handling on the released stage ----------------------------------
   const drag = useRef(null);
-  const inBooks = s >= 4.5;
+  const inBooks = s >= 3.5;
   const scrollBy = (dy) => { if (inBooks) setBooksScroll((v) => clampBooks(v + dy)); else onScrollBy(dy); };
   const onPointerDown = (e) => {
     if (!released || leaving) return;
@@ -215,8 +190,7 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   const bandCollapse = 1 - t12;
   const bandStyle = { transform: `translate(${over + outX}px, ${scroll}px) scaleY(${bandCollapse})`, transformOrigin: `0 ${winTop}px`, opacity: bandCollapse * (1 - out) };
   const slideX = (k) => { const lag = TRAIL * Math.max(0, Math.abs(k) - 1); const r = clamp01((reveal - lag) / (1 - lag)); return (-1 + r) * (textWidth + 40); };
-  const nameOp = 1 - t34, blurbOp = s < 1 ? 1 : 1 - t12;
-  const dense = t34; // 0 rows … 1 icon cells
+  const nameOp = 1 - t23, blurbOp = s < 1 ? 1 : 1 - t12;
 
   return (
     <div className={`peek ${released ? "scrollable" : ""} ${leaving ? "leaving" : ""}`} ref={stageRef}
