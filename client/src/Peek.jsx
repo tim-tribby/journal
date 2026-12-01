@@ -8,13 +8,15 @@ import { Icon, iconFor } from "./icons.jsx";
 //        icons arrives from the left: the current section stays as the only
 //        named row, its group's icons above and below it under the group
 //        name, and the other groups stacked beyond
-//   2→3  everything moves right while the book list slides in
+//   2→3  the current group's icons stay (its named row becomes a plain icon),
+//        the other groups leave to the right, and an outline of book names
+//        and group names slides in from the left around the frozen grid
 // After release, dragging right/left on the stage moves between stages, and
 // dragging up/down scrolls.
 
 export function breakpoints(vw) {
   const p1 = Math.round(vw * 0.4), st = Math.round(vw * 0.3);
-  return [0, p1, p1 + st, p1 + st + 150];
+  return [0, p1, p1 + st, p1 + 2 * st];
 }
 export function stageOf(dx, vw) {
   const B = breakpoints(vw), last = B.length - 1;
@@ -31,8 +33,8 @@ export function nearestStage(dx, vw) {
 const CARD_GAP = 52, H1 = 94, G1 = 8, HH1 = 30;   // stage 1: cards (+ group heading slots)
 const CELL = 40, G4 = 4, HDR = 30, GRP = 14, ROW = 34; // stage 2: icon grid, named current row
 const BOOK_HDR = 64;                                     // book name above a book's first group
+const OUT_H = 34, OUT_BOOK_H = 52;                       // stage 3 outline rows: group name / book name
 const TRAIL = 0.14;
-const BOOK_H = 38, BOOK_PAD = 18;
 
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const ease = (t) => { t = clamp01(t); return 1 - Math.pow(1 - t, 3); };
@@ -45,9 +47,8 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   const B = breakpoints(vw);
   const s = stageOf(dx, vw);
   const reveal = clamp01(s);
-  const t12 = ease(s - 1);
-  const over = Math.max(0, dx - B[2]);
-  const booksIn = Math.min(1, over / 150);
+  const t12 = ease(s - 1), t23 = ease(s - 2);
+  const over = 0;
   const out = leaving ? leave : 0;
   const outX = -out * (textWidth + 40);
 
@@ -56,12 +57,6 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   const stageRef = useRef(null);
   const aboveRef = useRef(null), bandRef = useRef(null), belowRef = useRef(null);
   const [lit, setLit] = useState({ kind: "section", index });
-
-  // ---- book list (stage 3) ----
-  const bookIdx = Math.max(0, books.findIndex((b) => b.id === cur.bookId));
-  const listH = books.length * BOOK_H + BOOK_PAD * 2;
-  const clampBooks = (v) => Math.min(0, Math.max(vh - listH, v));
-  const [booksScroll, setBooksScroll] = useState(() => clampBooks(vh / 2 - (BOOK_PAD + bookIdx * BOOK_H + BOOK_H / 2)));
 
   // ---- clone the on-screen text into three clipped layers (stage 0→1) ----
   useLayoutEffect(() => {
@@ -132,6 +127,27 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   const L4h = (g) => (gTop[g] == null ? null : { x: textLeft, y: gTop[g] + bookHdr(g), w: textWidth, h: HDR });
   const L4b = (g) => (gTop[g] == null || !startsBook(g) ? null : { x: textLeft, y: gTop[g], w: textWidth, h: BOOK_HDR });
 
+  // ---- stage 3: the current group's icons as a plain grid (no named row),
+  // with an outline of group names / book names stacked above and below ----
+  const L5 = (i) => {
+    const local = i - groups[gc].start, top = gTop[gc] + bookHdr(gc);
+    return { x: textLeft + (local % C4) * (CELL + G4), y: top + HDR + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL };
+  };
+  const block5H = bookHdr(gc) + HDR + rowsOf(groups[gc].end - groups[gc].start + 1) * (CELL + G4) + GRP;
+  const outline = []; // { g, kind: "group" | "book", b }
+  {
+    let yy = gTop[gc];
+    for (let g = gc - 1; g >= 0 && yy > -vh * 1.5; g--) {
+      yy -= OUT_H; outline.push({ g, kind: "group", b: { x: textLeft, y: yy, w: textWidth, h: OUT_H } });
+      if (startsBook(g)) { yy -= OUT_BOOK_H; outline.push({ g, kind: "book", b: { x: textLeft, y: yy, w: textWidth, h: OUT_BOOK_H } }); }
+    }
+    yy = gTop[gc] + block5H;
+    for (let g = gc + 1; g < groups.length && yy < vh * 2.5; g++) {
+      if (startsBook(g)) { outline.push({ g, kind: "book", b: { x: textLeft, y: yy, w: textWidth, h: OUT_BOOK_H } }); yy += OUT_BOOK_H; }
+      outline.push({ g, kind: "group", b: { x: textLeft, y: yy, w: textWidth, h: OUT_H } }); yy += OUT_H;
+    }
+  }
+
   // ---- what to draw ------------------------------------------------------------
   const lo = Math.max(0, index - 600), hi = Math.min(sections.length - 1, index + 600);
   const gLo = sections[lo].gidx, gHi = sections[hi].gidx;
@@ -141,26 +157,37 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
     for (let i = lo; i <= hi; i++) { const b = L1(i); if (onScreen(b)) cards.push({ i, b }); }
     for (let g = gLo; g <= gHi; g++) { const b = L1h(g); if (onScreen(b)) cardHeaders.push({ g, b }); }
   }
+  const lerpBox = (A, Bx, t) => ({ x: A.x + (Bx.x - A.x) * t, y: A.y + (Bx.y - A.y) * t, w: A.w + (Bx.w - A.w) * t, h: A.h + (Bx.h - A.h) * t });
   if (s > 1) {
-    for (let i = lo; i <= hi; i++) { const b = L4(i); if (onScreen(b)) grid.push({ i, b }); }
-    for (let g = gLo; g <= gHi; g++) { const b = L4h(g); if (onScreen(b)) gridHeaders.push({ g, b }); const bb = L4b(g); if (onScreen(bb)) bookHeaders.push({ g, b: bb }); }
+    for (let i = lo; i <= hi; i++) {
+      const inCur = sections[i].gidx === gc;
+      if (s >= 3 && !inCur) continue;                       // other groups have left
+      let b = L4(i);
+      if (inCur && s > 2 && b) b = s >= 3 ? L5(i) : lerpBox(b, L5(i), t23);
+      if (onScreen(b)) grid.push({ i, b, inCur });
+    }
+    for (let g = gLo; g <= gHi; g++) {
+      if (s >= 3 && g !== gc) continue;
+      const b = L4h(g); if (onScreen(b)) gridHeaders.push({ g, b });
+      const bb = L4b(g); if (onScreen(bb)) bookHeaders.push({ g, b: bb });
+    }
   }
+  const outlineRows = s > 2 ? outline.filter(({ b }) => onScreen(b)) : [];
 
   // ---- highlight under the finger -----------------------------------------------
   useLayoutEffect(() => {
     if (released && !peek.dragging) return;
     const stage = stageRef.current; if (!stage) return;
-    const sel = s >= 2.5 ? ".peek-book" : s >= 1.5 ? ".peek-grid" : ".peek-card";
+    const sel = s >= 2.5 ? ".peek-grid, .peek-outline" : s >= 1.5 ? ".peek-grid" : ".peek-card";
     const el = [...stage.querySelectorAll(sel)].find((b) => { const r = b.getBoundingClientRect(); return y >= r.top - 4 && y <= r.bottom + 4 && (s < 1.5 || (fx >= r.left - 4 && fx <= r.right + 4)); });
     if (!el) return;
-    setLit(el.dataset.book ? { kind: "book", id: el.dataset.book } : { kind: "section", index: Number(el.dataset.index) });
+    setLit(el.dataset.outline ? { kind: "outline", id: el.dataset.outline } : { kind: "section", index: Number(el.dataset.index) });
   }, [y, fx, s, released, peek.dragging]); // eslint-disable-line react-hooks/exhaustive-deps
-  const isLit = (kind, v) => lit.kind === kind && (kind === "book" ? lit.id === v : lit.index === v);
+  const isLit = (kind, v) => lit.kind === kind && (kind === "outline" ? lit.id === v : lit.index === v);
 
   // ---- pointer handling on the released stage ----------------------------------
   const drag = useRef(null);
-  const inBooks = s >= 2.5;
-  const scrollBy = (dy) => { if (inBooks) setBooksScroll((v) => clampBooks(v + dy)); else onScrollBy(dy); };
+  const scrollBy = (dy) => onScrollBy(dy);
   const onPointerDown = (e) => {
     if (!released || leaving) return;
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, axis: null, v: 0, t: e.timeStamp };
@@ -199,6 +226,8 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   const cardsOutX = t12 * (vw + 40);                      // stage 1→2: cards leave to the right
   const gridInX = -(1 - t12) * (textWidth + 40);          // stage 1→2: grid arrives from the left
   const cardOp = 1 - t12, gridOp = t12;
+  const othersOutX = t23 * (vw + 40);                      // stage 2→3: other groups leave to the right
+  const outlineInX = -(1 - t23) * (textWidth + 40);        // stage 2→3: outline arrives from the left
   const pickedIs = (i) => picked?.kind === "section" && picked.index === i;
   const curBlurb = (i) => i === index;
 
@@ -234,42 +263,51 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
       })}
 
       {/* stage 2: icon grid under group names; only the current section is named */}
-      {bookHeaders.map(({ g, b }) => (
-        <div key={`bh${g}`} className="peek-bookhdr" style={{ width: b.w, height: b.h, transform: `translate(${b.x + gridInX + over + outX}px, ${b.y + scroll}px)`, opacity: gridOp * (1 - out) }}>
-          {groups[g].bookName}
-        </div>
-      ))}
-      {gridHeaders.map(({ g, b }) => (
-        <div key={`gh${g}`} className="peek-group" style={{ width: b.w, height: b.h, transform: `translate(${b.x + gridInX + over + outX}px, ${b.y + scroll}px)`, opacity: gridOp * (1 - out) }}>
-          {groups[g].name}
-        </div>
-      ))}
-      {grid.map(({ i, b }) => {
+      {bookHeaders.map(({ g, b }) => {
+        const away = g === gc ? 0 : othersOutX, op = g === gc ? gridOp : gridOp * (1 - t23);
+        return (
+          <div key={`bh${g}`} className="peek-bookhdr" style={{ width: b.w, height: b.h, transform: `translate(${b.x + gridInX + away + outX}px, ${b.y + scroll}px)`, opacity: op * (1 - out) }}>
+            {groups[g].bookName}
+          </div>
+        );
+      })}
+      {gridHeaders.map(({ g, b }) => {
+        const away = g === gc ? 0 : othersOutX, op = g === gc ? gridOp : gridOp * (1 - t23);
+        return (
+          <div key={`gh${g}`} className="peek-group" style={{ width: b.w, height: b.h, transform: `translate(${b.x + gridInX + away + outX}px, ${b.y + scroll}px)`, opacity: op * (1 - out) }}>
+            {groups[g].name}
+          </div>
+        );
+      })}
+      {grid.map(({ i, b, inCur }) => {
         const sec = sections[i], isCur = i === index;
+        const away = inCur ? 0 : othersOutX, op = inCur ? gridOp : gridOp * (1 - t23);
         return (
           <button type="button" key={`g${sec.key}`} data-index={i}
             className={`peek-item peek-grid ${isCur ? "current" : ""} ${isLit("section", i) ? "lit" : ""}`}
-            style={{ width: b.w, height: b.h, transform: `translate(${b.x + (isCur ? 0 : gridInX) + over + (pickedIs(i) ? 0 : outX)}px, ${b.y + scroll}px)`, opacity: gridOp * (1 - out) }}
+            style={{ width: b.w, height: b.h, transform: `translate(${b.x + (isCur ? 0 : gridInX) + away + (pickedIs(i) ? 0 : outX)}px, ${b.y + scroll}px)`, opacity: op * (1 - out) }}
             onClick={(e) => onPick(i, e.currentTarget.getBoundingClientRect().top)}>
             <span className="peek-item-head" style={{ height: b.h }}>
               <Icon name={iconFor(sectionTitle(sec))} />
-              {isCur && <b style={{ maxWidth: Math.max(0, b.w - 44) }}>{sectionTitle(sec)}</b>}
+              {isCur && t23 < 1 && <b style={{ maxWidth: Math.max(0, b.w - 44), opacity: 1 - t23 }}>{sectionTitle(sec)}</b>}
             </span>
           </button>
         );
       })}
 
-      <div className="peek-books" style={{ transform: `translateX(${(-1 + booksIn - out) * 100}%)`, opacity: booksIn * (1 - out) }}>
-        <div className="peek-books-list" style={{ transform: `translateY(${booksScroll}px)`, padding: `${BOOK_PAD}px 0` }}>
-          {books.map((b) => (
-            <button type="button" key={b.id} data-book={b.id} style={{ height: BOOK_H }}
-              className={`peek-book ${isLit("book", b.id) ? "lit" : ""} ${b.id === cur.bookId ? "current" : ""}`}
-              onClick={() => onPickBook(b.id)}>
-              {b.name}
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* stage 3: outline of book names and group names around the frozen grid */}
+      {outlineRows.map(({ g, kind, b }) => {
+        const id = `${kind}:${g}`;
+        return (
+          <button type="button" key={`o${id}`} data-outline={id}
+            className={`peek-outline ${kind} ${isLit("outline", id) ? "lit" : ""}`}
+            style={{ width: b.w, height: b.h, transform: `translate(${b.x + outlineInX + outX}px, ${b.y + scroll}px)`, opacity: t23 * (1 - out) }}
+            onClick={(e) => onPick(groups[g].start, e.currentTarget.getBoundingClientRect().top)}>
+            {kind === "book" ? groups[g].bookName : groups[g].name}
+          </button>
+        );
+      })}
+
     </div>
   );
 }

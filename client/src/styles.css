@@ -239,6 +239,14 @@ main.peeking { opacity: 0; }
   font: 600 32px/1 "Fraunces", Georgia, serif; color: #e2e2e2; letter-spacing: -0.01em;
   pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+.peek-outline {
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; box-sizing: border-box; padding: 0 0 0 2px;
+  background: none; border: 0; text-align: left; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; will-change: transform; transition: color 0.2s;
+}
+.peek-outline.group { font: 600 12px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa0a1; }
+.peek-outline.book { align-items: flex-end; padding-bottom: 8px; font: 600 28px/1 "Fraunces", Georgia, serif; color: #e2e2e2; letter-spacing: -0.01em; }
+.peek-outline.lit { color: #ffe9b8; }
 .peek-group {
   position: absolute; left: 0; top: 0; display: flex; align-items: center; box-sizing: border-box; padding: 6px 0 0 2px;
   font: 600 12px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #9aa0a1;

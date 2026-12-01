@@ -75,7 +75,9 @@ again on the view) to move through the stages; drag left to go back:
    its group's icons above and below it under the **group** name, and the
    other groups stacked beyond (`server/data/groups.json`, e.g. "Creation",
    "Abraham"; books without entries group by chapter)
-3. the whole thing moves right while the 66-book list slides in
+3. the current group's icons stay (the named row becomes a plain icon), the
+   other groups leave to the right, and an outline of book names and group
+   names slides in from the left above and below the frozen grid
 
 Moving the finger vertically while dragging highlights the item under it.
 After release, drag up/down to scroll the list, and tap a name, icon or book
