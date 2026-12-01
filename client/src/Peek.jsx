@@ -30,7 +30,7 @@ export function nearestStage(dx, vw) {
 }
 
 const CARD_GAP = 52, H1 = 94, G1 = 8;        // stage 1: cards with two lines
-const H2 = 40, G2 = 4;                        // stage 2: rows
+const H2 = 32, G2 = 0;                        // stage 2: rows (tight)
 const CELL = 40, G4 = 4, HDR = 30, GRP = 14;  // stage 3: icon grid under group headers
 const TRAIL = 0.14;
 const BOOK_H = 38, BOOK_PAD = 18;
