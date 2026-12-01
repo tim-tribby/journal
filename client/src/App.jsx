@@ -105,10 +105,16 @@ export default function App() {
   const setSettings = (next) => {
     const m = mainRef.current;
     if (m && next.byChapter !== settings.byChapter) {
-      // look through the settings scrim/sheet for the verse near the top of the screen
-      const x = Math.min(window.innerWidth - 80, m.getBoundingClientRect().left + 100);
-      const el = document.elementsFromPoint(x, 120).map((e) => e.closest?.(".verse")).find(Boolean);
-      keepRef.current = el?.dataset.ref ?? null;
+      // remember the first verse visible near the top of the screen (scan the
+      // DOM rather than hit-testing, since the settings scrim is in the way)
+      let found = null;
+      for (const sec of m.querySelectorAll(".section")) {
+        const r = sec.getBoundingClientRect();
+        if (r.bottom < 90 || r.top > window.innerHeight) continue;
+        for (const v of sec.querySelectorAll(".verse")) { const vr = v.getBoundingClientRect(); if (vr.bottom > 90) { found = v; break; } }
+        if (found) break;
+      }
+      keepRef.current = found?.dataset.ref ?? null;
       reset();
     }
     setSettingsRaw(next);
@@ -118,6 +124,7 @@ export default function App() {
     keepRef.current = null;
     const el = document.getElementById(`v-${ref}`);
     if (el && mainRef.current) scrollToEl(el, 96);
+    dbg("keep", ref, !!el, scrollRef.current.y);
   }, [settings.byChapter]); // eslint-disable-line react-hooks/exhaustive-deps
   const { sections, groups } = useMemo(() => (books ? flatten(books, settings.byChapter) : { sections: [], groups: [] }), [books, settings.byChapter]);
   const mainRef = useRef(null);
