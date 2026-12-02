@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 // sheet of toggles. Settings persist in localStorage under "gospels.settings".
 
 const KEY = "gospels.settings";
-const DEFAULTS = { byChapter: false };
+const DEFAULTS = { byChapter: false, bodyScroll: false };
 
 export function loadSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { return { ...DEFAULTS }; }
@@ -36,6 +36,16 @@ export default function Settings({ settings, onChange }) {
             </span>
             <button type="button" role="switch" aria-checked={settings.byChapter} className={`switch ${settings.byChapter ? "on" : ""}`}
               onClick={() => toggle("byChapter")}>
+              <i />
+            </button>
+          </label>
+          <label className="settings-row">
+            <span>
+              <b>Scroll on body</b>
+              <small>{settings.bodyScroll ? "Drag the text to scroll; drag right anywhere to peek. Taps and ink are off." : "The trackpad scrolls; the text is for tapping and drawing."}</small>
+            </span>
+            <button type="button" role="switch" aria-checked={settings.bodyScroll} className={`switch ${settings.bodyScroll ? "on" : ""}`}
+              onClick={() => toggle("bodyScroll")}>
               <i />
             </button>
           </label>

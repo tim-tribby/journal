@@ -52,7 +52,11 @@ export function classify(pts) {
 
 // `edgeStart(pt)` may claim a pointer that goes down near an edge; it then
 // receives continuous onEdgeMove / onEdgeEnd instead of being classified.
-export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, onStrike, onLasso, onScribble, onInk, onInkEnd }) {
+// `freeMode()` true switches to plain dragging: vertical drags scroll the page
+// (onFreeScroll / onFreeScrollEnd), rightward drags start the peek from
+// anywhere (freePeekStart), and taps, ink and classification are off.
+export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, onStrike, onLasso, onScribble, onInk, onInkEnd,
+  freeMode, freePeekStart, onFreeScroll, onFreeScrollEnd }) {
   const g = useRef(null);
 
   const onPointerDown = (e) => {
@@ -60,6 +64,11 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
     if (e.pointerType === "mouse" && e.button !== 0) return;
     if (ignore?.(e.target)) return;
     const pt = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+    if (freeMode?.()) {
+      g.current = { id: e.pointerId, pts: [pt], target: e.target, free: true, axis: null, edge: false, dead: false, moved: 0, lastY: pt.y, lastT: pt.t, v: 0 };
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      return;
+    }
     const edge = edgeStart?.(pt);
     g.current = { id: e.pointerId, pts: [pt], target: e.target, edge: !!edge, moved: 0 };
     if (edge) e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -72,6 +81,21 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
     const pt = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     s.pts.push(pt);
     s.moved = Math.max(s.moved, Math.hypot(pt.x - s.pts[0].x, pt.y - s.pts[0].y));
+    if (s.free) {
+      if (s.dead) return;
+      const dx0 = pt.x - s.pts[0].x, dy0 = pt.y - s.pts[0].y;
+      if (!s.axis) {
+        if (Math.hypot(dx0, dy0) < 8) return;
+        s.axis = Math.abs(dx0) >= Math.abs(dy0) ? "x" : "y";
+        if (s.axis === "x") { if (dx0 > 0 && freePeekStart?.(s.pts[0])) s.edge = true; else { s.dead = true; return; } }
+      }
+      if (s.axis === "y") {
+        const dy = pt.y - s.lastY, dt = Math.max(1, pt.t - s.lastT);
+        s.v = 0.6 * s.v + 0.4 * (-dy / dt); s.lastY = pt.y; s.lastT = pt.t;
+        onFreeScroll?.(-dy);
+      } else if (s.edge) onEdgeMove?.(pt, dx0, dy0);
+      return;
+    }
     if (s.edge) { onEdgeMove?.(pt, pt.x - s.pts[0].x, pt.y - s.pts[0].y); return; }
     if (s.pts.length === 4) e.currentTarget.setPointerCapture?.(e.pointerId);
     if (s.pts.length >= 3) onInk?.(s.pts);
@@ -81,6 +105,12 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
     dbg("finish", e.type, e.pointerId, s?.id, s?.pts.length);
     if (!s || s.id !== e.pointerId) return;
     g.current = null;
+    if (s.free) {
+      suppressClicksUntil = performance.now() + 400;
+      if (s.axis === "y") { const paused = e.timeStamp - s.lastT > 80; onFreeScrollEnd?.(paused ? 0 : s.v); }
+      else if (s.edge) { const pt = s.pts.at(-1); onEdgeEnd?.(pt, pt.x - s.pts[0].x); }
+      return;
+    }
     if (s.edge) {
       const pt = s.pts.at(-1);
       if (s.moved < TAP_MOVE) { suppressClicksUntil = performance.now() + 400; onTap?.(s.pts[0], s.target); }

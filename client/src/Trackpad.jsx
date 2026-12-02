@@ -45,6 +45,10 @@ export default function Trackpad({ mainRef, scrollRef, onTap }) {
   useEffect(() => {
     scrollRef.current.scrollTo = (y) => { scrollRef.current.y = Math.min(maxY(), Math.max(0, Math.round(y))); apply(); };
     scrollRef.current.apply = apply;
+    // shared with body-scroll mode (see App): same per-frame batching and coast
+    scrollRef.current.scrollBy = (dy) => queueScroll(dy);
+    scrollRef.current.stop = () => stopMomentum();
+    scrollRef.current.fling = (v) => { state.current.v = Math.max(-MAX_V, Math.min(MAX_V, v)); if (Math.abs(v) > MIN_V) momentum(); };
     const onResize = () => { scrollRef.current.y = Math.min(maxY(), scrollRef.current.y); apply(); };
     window.addEventListener("resize", onResize);
     const ro = new ResizeObserver(onResize);

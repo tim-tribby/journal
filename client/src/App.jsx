@@ -395,8 +395,8 @@ export default function App() {
 
   // ---- peek (left-edge drag) ---------------------------------------------------
 
-  const startPeek = (pt) => {
-    if (pt.x >= EDGE || nav) return false;
+  const startPeek = (pt, anywhere = false) => {
+    if ((!anywhere && pt.x >= EDGE) || nav) return false;
     const m = main().getBoundingClientRect();
     const v = verseAtY(main(), pt.y);
     const meta = sectionMeta(v);
@@ -501,6 +501,11 @@ export default function App() {
     edgeStart: startPeek,
     onEdgeMove: movePeek,
     onEdgeEnd: endPeek,
+    // "Scroll on body" setting: plain drags only
+    freeMode: () => settings.bodyScroll,
+    freePeekStart: (pt) => startPeek(pt, true),
+    onFreeScroll: (dy) => { scrollRef.current.stop?.(); scrollRef.current.scrollBy?.(dy); },
+    onFreeScrollEnd: (v) => scrollRef.current.fling?.(v),
     onInk: (pts) => overlayRef.current?.ink(pts, main().getBoundingClientRect()),
     onInkEnd: (kind) => overlayRef.current?.endInk(kind),
     onTap: (pt, target) => {
@@ -574,7 +579,7 @@ export default function App() {
   return (
     <>
       <div className="statusbar-shield" aria-hidden="true" />
-      <main ref={mainRef} {...gestures} className={`${focus || hole ? "has-focus" : ""} ${peek && !peek.leaving ? "peeking" : ""}`}>
+      <main ref={mainRef} {...gestures} className={`${focus || hole ? "has-focus" : ""} ${peek && !peek.leaving ? "peeking" : ""} ${settings.bodyScroll ? "body-scroll" : ""}`}>
         {sections.map((s, i) => (
           <section
             key={s.key}
