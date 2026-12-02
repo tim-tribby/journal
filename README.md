@@ -84,7 +84,10 @@ parent headings, and a panel beneath it shows the word, its reference, how
 many verses use it (by book), a few other places it appears, parallels to the
 verse, and any notes. Drag within half a second and the press cancels and the
 stroke becomes an ordinary ink gesture. Release keeps the panel; tap the
-trackpad to return.
+trackpad to return. A few neighbouring words stay visible above the panel,
+colour-coded: the same word family (gold), theological terms (violet), names
+(blue), action words (green) and the phrase around the pressed word (grey);
+see `interaction/context.js`.
 
 ### Settings: by section or by chapter
 

@@ -10,6 +10,8 @@ import Peek, { breakpoints, nearestStage } from "./Peek.jsx";
 import Settings, { loadSettings } from "./Settings.jsx";
 import Sticky from "./Sticky.jsx";
 import SpotInfo from "./SpotInfo.jsx";
+import { categorise, CATEGORIES } from "./interaction/context.js";
+import { wordsOf } from "./interaction/dom.js";
 import { useGestures } from "./interaction/useGestures.js";
 import { actionsFor } from "./interaction/actions.js";
 import {
@@ -631,6 +633,7 @@ export default function App() {
   // clones of the section's headings and of the pressed word, positioned
   // exactly where the originals are. The fact panel renders inside the cover.
   const coverRef = useRef(null);
+  const coverCats = useRef([]);
   const coverScroll = useRef({ y: 0, el: null, drag: null, raf: 0 });
   const applyCoverScroll = () => { const c = coverScroll.current; if (c.el) c.el.style.transform = `translate3d(0, ${-c.y}px, 0)`; };
   const coverScrollBy = (dy) => {
@@ -669,6 +672,30 @@ export default function App() {
       w.style.cssText = `left:${r.left}px;top:${r.top}px;height:${r.height}px`;
       frag.appendChild(w);
     }
+    // context words: a few neighbours stay visible, colour-coded by category
+    // only the text above the panel (which opens under the pressed line)
+    const present = new Set();
+    const limitY = rangeFromOffsets(hit.verseEl, hit.start, hit.end).getBoundingClientRect().bottom + 2;
+    let budget = 90;
+    for (const v of sec.querySelectorAll(".verse")) {
+      const vr = v.getBoundingClientRect();
+      if (vr.bottom < -20 || vr.top > limitY) continue;
+      const text = verseText(v);
+      const words = wordsOf(text);
+      const cats = categorise(text, words, { start: hit.start, end: hit.end, word: hit.word }, v === hit.verseEl);
+      for (let k = 0; k < words.length && budget > 0; k++) {
+        const cat = cats[k]; if (!cat) continue;
+        for (const r of rangeFromOffsets(v, words[k].start, words[k].end).getClientRects()) {
+          if (r.bottom < 0 || r.bottom > limitY) continue;
+          const e = document.createElement("span");
+          e.className = `cover-ctx cat-${cat}`;
+          e.textContent = words[k].word;
+          e.style.cssText = `left:${r.left}px;top:${r.top}px;height:${r.height}px`;
+          frag.appendChild(e); present.add(cat); budget--;
+        }
+      }
+    }
+    coverCats.current = CATEGORIES.filter((c) => present.has(c.id));
     const inner = cover.querySelector(".cover-scroll");
     inner.querySelectorAll(".cover-clone, .cover-word").forEach((n) => n.remove());
     inner.prepend(frag);
@@ -826,7 +853,7 @@ export default function App() {
         onClickCapture={(e) => { if (performance.now() < Number(coverRef.current?.dataset.dragged || 0)) { e.stopPropagation(); e.preventDefault(); } }}>
         <div className="cover-scroll">
           {spot && <SpotInfo spot={spot} sectionsByRef={(ref) => sections.find((x) => x.refs.includes(ref))} onJump={jump}
-            anchorLeft={(mainRef.current?.getBoundingClientRect().left ?? 0)} />}
+            anchorLeft={(mainRef.current?.getBoundingClientRect().left ?? 0)} legend={coverCats.current} />}
         </div>
       </div>
       <Sticky mainRef={mainRef} scrollRef={scrollRef} measureKey={`${sections.length}:${hole ? hole.ref + hole.offset : ""}`} hidden={!!peek && !peek.leaving} />

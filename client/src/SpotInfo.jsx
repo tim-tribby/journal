@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 // Facts about a pressed word, shown beneath it while the page is dimmed.
 const refLabel = (r) => `${r.book} ${r.chapter}:${r.verse}`;
 
-export default function SpotInfo({ spot, sectionsByRef, onJump, anchorLeft = 0 }) {
+export default function SpotInfo({ spot, sectionsByRef, onJump, anchorLeft = 0, legend = [] }) {
   const [find, setFind] = useState(null);
   const [notes, setNotes] = useState(null);
   const [parallels, setParallels] = useState(null);
@@ -24,6 +24,11 @@ export default function SpotInfo({ spot, sectionsByRef, onJump, anchorLeft = 0 }
     <div className="spot" style={{ left: anchorLeft + spot.anchor.left, top: spot.anchor.top, width: spot.anchor.width }}>
       <div className="spot-word">{spot.word}</div>
       {meta && <div className="spot-ref">{meta.bookName} {meta.chapter}:{spot.verse}{meta.heading ? ` · ${meta.heading}` : ""}</div>}
+      {legend.length > 0 && (
+        <div className="spot-legend">
+          {legend.map((c) => <span key={c.id} style={{ "--c": c.color }}><i />{c.label}</span>)}
+        </div>
+      )}
       {find && (
         <div className="spot-block">
           <div className="spot-label">{find.total} {find.total === 1 ? "verse" : "verses"} in the Bible</div>
