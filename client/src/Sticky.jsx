@@ -1,0 +1,120 @@
+import { useEffect, useLayoutEffect, useRef } from "react";
+
+// Sticky headings for a transform-scrolled page. Four levels stack under the
+// status bar: book (h1), group label, chapter (h2), section (h3). For each
+// level, the last heading that has scrolled up to its slot is pinned there
+// (a clone at the same size and x), and the next heading of the same or a
+// higher level pushes it up and out. Nothing is duplicated: the pinned
+// backdrop covers the originals beneath it.
+
+const LEVELS = [
+  { sel: "h1", cls: "sticky-h1" },
+  { sel: ".group-label", cls: "sticky-group" },
+  { sel: "h2", cls: "sticky-h2" },
+  { sel: "h3", cls: "sticky-h3" },
+];
+const GAP = 6, PAD_TOP = 8, PAD_BOTTOM = 8;
+
+export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
+  const rootRef = useRef(null);
+  const slotRefs = useRef([]);
+  const model = useRef({ levels: [], current: [null, null, null, null], mainLeft: 0 });
+
+  // Measure every heading's document position once per layout.
+  const measure = () => {
+    const main = mainRef.current; if (!main) return;
+    const mr = main.getBoundingClientRect();
+    const y0 = scrollRef.current.y || 0;
+    model.current.mainLeft = mr.left;
+    model.current.levels = LEVELS.map(({ sel }) => {
+      const items = [];
+      for (const el of main.querySelectorAll(`.section > ${sel}`)) {
+        const r = el.getBoundingClientRect();
+        items.push({ el, top: r.top - mr.top, height: r.height, left: r.left - mr.left });
+      }
+      return items;
+    });
+    void y0;
+    update();
+  };
+
+  // Index of the last item whose top <= y (binary search).
+  const lastAtOrAbove = (items, y) => {
+    let lo = 0, hi = items.length - 1, ans = -1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (items[mid].top <= y + 0.5) { ans = mid; lo = mid + 1; } else hi = mid - 1; }
+    return ans;
+  };
+  // Document top of the next heading (same or higher level) after `top`.
+  const nextPushTop = (level, top) => {
+    let best = Infinity;
+    for (let L = 0; L <= level; L++) {
+      const items = model.current.levels[L];
+      let lo = 0, hi = items.length - 1, ans = -1;
+      while (lo <= hi) { const mid = (lo + hi) >> 1; if (items[mid].top > top) { ans = mid; hi = mid - 1; } else lo = mid + 1; }
+      if (ans >= 0) best = Math.min(best, items[ans].top);
+    }
+    return best;
+  };
+
+  const update = () => {
+    const root = rootRef.current; if (!root || !model.current.levels.length) return;
+    const y = scrollRef.current.y || 0;
+    const safeTop = parseFloat(getComputedStyle(root).getPropertyValue("--sat")) || 0;
+    let slotTop = safeTop + PAD_TOP;
+    let anyStuck = false, bottom = 0;
+    for (let L = 0; L < LEVELS.length; L++) {
+      const items = model.current.levels[L];
+      const slot = slotRefs.current[L];
+      const idx = lastAtOrAbove(items, y + slotTop);
+      const cur = idx >= 0 ? items[idx] : null;
+      const natural = cur ? cur.top - y : Infinity;      // viewport top if left in flow
+      const stuck = !!cur && natural < slotTop;
+      const h = cur ? cur.height : 0;
+      if (stuck) {
+        if (model.current.current[L] !== cur.el) {
+          model.current.current[L] = cur.el;
+          const clone = cur.el.cloneNode(true);
+          clone.removeAttribute("id");
+          const wrap = document.createElement("div");
+          wrap.className = "section sticky-clone";
+          wrap.style.left = `${model.current.mainLeft + cur.left}px`;
+          wrap.appendChild(clone);
+          slot.replaceChildren(wrap);
+        }
+        const push = nextPushTop(L, cur.top) - y;          // viewport top of the pusher
+        const yClone = Math.min(slotTop, push - h);
+        slot.style.top = `${slotTop}px`;
+        slot.style.height = `${h}px`;
+        slot.style.visibility = "visible";
+        slot.firstChild.style.transform = `translateY(${yClone - slotTop}px)`;
+        anyStuck = true; bottom = Math.max(bottom, slotTop + h);
+        slotTop += h + GAP;
+      } else {
+        model.current.current[L] = null;
+        slot.style.visibility = "hidden";
+        slot.style.height = "0px";
+        if (slot.firstChild) slot.replaceChildren();
+      }
+    }
+    root.style.setProperty("--stack-bottom", `${anyStuck ? bottom + PAD_BOTTOM : 0}px`);
+    root.classList.toggle("empty", !anyStuck);
+  };
+
+  useLayoutEffect(() => { measure(); }, [measureKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    let raf = 0;
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update(); }); };
+    scrollRef.current.onScroll = schedule;
+    const onResize = () => measure();
+    window.addEventListener("resize", onResize);
+    document.fonts?.ready.then(() => measure());
+    return () => { scrollRef.current.onScroll = null; window.removeEventListener("resize", onResize); cancelAnimationFrame(raf); };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <div ref={rootRef} className={`sticky ${hidden ? "hidden" : ""} empty`} aria-hidden="true">
+      <div className="sticky-backdrop" />
+      {LEVELS.map((l, i) => <div key={l.sel} ref={(el) => (slotRefs.current[i] = el)} className={`sticky-slot ${l.cls}`} />)}
+    </div>
+  );
+}

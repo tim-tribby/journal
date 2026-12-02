@@ -38,7 +38,8 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
   font-family: "Inter", system-ui, sans-serif; font-size: 14px; font-weight: 600;
   color: #d6d8d8; margin: 0 0 6px; letter-spacing: 0.01em;
 }
-main { padding-top: calc(env(safe-area-inset-top, 0px) + 84px); padding-bottom: 60vh; }
+:root { --sat: env(safe-area-inset-top, 0px); }
+main { padding-top: calc(env(safe-area-inset-top, 0px) + 28px); padding-bottom: 60vh; }
 .section h3 { display: flex; align-items: center; gap: 8px; }
 .section h3 .icon { flex: none; color: #9aa0a1; }
 .statusbar-shield {
@@ -347,20 +348,12 @@ main.body-scroll { cursor: grab; }
 .switch.on { background: #ffe9b8; }
 .switch.on i { transform: translateX(16px); background: #2b3031; }
 
-/* ---- sticky header: book · group / chapter · section, under the status bar ---- */
-.topbar {
-  position: absolute; top: 0; left: 0; right: 0; z-index: 12; box-sizing: border-box;
-  padding: calc(env(safe-area-inset-top, 0px) + 10px) 20px 9px;
-  background: rgba(43, 48, 49, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  font-family: "Inter", system-ui, sans-serif; color: #e2e2e2; pointer-events: none;
-  transition: opacity 0.25s ease;
-}
-.topbar.hidden { opacity: 0; }
-.topbar-row1 { display: flex; align-items: baseline; gap: 12px; height: 18px; overflow: hidden; }
-.topbar-book { font: 600 16px/1 "Fraunces", Georgia, serif; color: #e2e2e2; white-space: nowrap; }
-.topbar-group { font: 600 11px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #9aa0a1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.topbar-row2 { display: flex; align-items: center; gap: 10px; height: 20px; margin-top: 4px; overflow: hidden; }
-.topbar-chapter { font: 600 11px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: #9aa0a1; white-space: nowrap; }
-.topbar-section { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font: 600 13px/1.2 "Inter", system-ui, sans-serif; color: #d6d8d8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.topbar-section .icon { flex: none; color: #9aa0a1; width: 14px; height: 14px; }
+
+/* ---- pinned headings (see Sticky.jsx) ---- */
+.sticky { position: absolute; top: 0; left: 0; right: 0; z-index: 12; pointer-events: none; --sat: env(safe-area-inset-top, 0px); transition: opacity 0.25s ease; }
+.sticky.hidden { opacity: 0; }
+.sticky-backdrop { position: absolute; top: 0; left: 0; right: 0; height: var(--stack-bottom, 0px); background: #2b3031; }
+.sticky.empty .sticky-backdrop { height: var(--sat); }
+.sticky-slot { position: absolute; left: 0; right: 0; overflow: hidden; visibility: hidden; }
+.sticky-clone { position: absolute; top: 0; margin: 0; }
+.sticky-clone > * { margin: 0 !important; }
