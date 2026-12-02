@@ -460,7 +460,8 @@ export default function App() {
     const lines = Math.max(1, Math.round(pR.height / lh));
     let winTop, winBottom;
     if (topMode) {
-      const k0 = Math.max(0, Math.ceil((topMode.stackBottom - pR.top) / lh));
+      // include the line that is partly under the stack; the band is clipped at the stack's edge
+      const k0 = Math.max(0, Math.floor((topMode.stackBottom - pR.top) / lh));
       const k1 = Math.min(lines, k0 + 7);
       winTop = pR.top + k0 * lh; winBottom = Math.max(winTop, pR.top + k1 * lh);
     } else {

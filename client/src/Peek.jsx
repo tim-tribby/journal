@@ -283,9 +283,9 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}>
       {/* the stage goes black as the page slides away; the document itself stays charcoal */}
       <div className="peek-bg" style={{ opacity: reveal * (1 - out) }} />
-      <div className="peek-layer" ref={aboveRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, stackBottom)}px 0 ${Math.max(0, vh - winTop)}px 0)` }} />
+      <div className="peek-layer" ref={aboveRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, stackBottom)}px 0 ${Math.max(0, vh - Math.max(winTop, stackBottom))}px 0)` }} />
       <div className="peek-layer" ref={belowRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, winBottom)}px 0 0 0)` }} />
-      {s < 2 && <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: `inset(${winTop}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />}
+      {s < 2 && <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: `inset(${Math.max(winTop, stackBottom)}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />}
 
       {/* stage 1: cards */}
       {cardHeaders.map(({ g, b }) => (
