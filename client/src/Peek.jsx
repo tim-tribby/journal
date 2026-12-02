@@ -344,6 +344,8 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
         );
       })}
 
+      {/* swipe-from-the-top: an opaque backing for the pinned region so nothing scrolls under the labels */}
+      {topMode && <div className="peek-topback" style={{ height: stackBottom, opacity: reveal * (1 - out) }} />}
       {/* swipe-from-the-top: the pinned book and group labels, in page styles */}
       {topVals.map((t) => (
         <button type="button" key={`tv${t.kind}`} className={`section peek-topval ${t.kind} ${t.kind === "group" && isLit("outline", `group:${t.g}`) ? "lit" : ""}`}

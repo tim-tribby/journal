@@ -363,6 +363,7 @@ main.body-scroll { cursor: grab; }
 .sticky-clone { position: absolute; top: 0; margin: 0; }
 .sticky-clone > * { margin: 0 !important; }
 
+.peek-topback { position: absolute; top: 0; left: 0; right: 0; background: #000; pointer-events: none; }
 /* swipe-from-the-top: pinned labels drawn by the peek in page styles */
 .peek-topval { position: absolute; left: 0; top: 0; margin: 0; padding: 0; background: none; border: 0; text-align: left; color: #e2e2e2; pointer-events: auto; cursor: pointer; will-change: transform; -webkit-tap-highlight-color: transparent; }
 .peek-topval h1 { color: #e2e2e2; white-space: nowrap; font-family: "Fraunces", Georgia, serif; }
