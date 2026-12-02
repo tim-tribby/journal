@@ -63,6 +63,10 @@ gestures (`window.__gospels.verbose = true` to echo to the console).
 
 Marks persist in `localStorage` under `gospels.marks`.
 
+Home Screen note: the status bar is solid (`apple-mobile-web-app-status-bar-style`
+= default, coloured by `theme-color`) so the web view fills to the bottom edge.
+iOS reads these tags when the icon is added, so re-add after changing them.
+
 ### Settings: by section or by chapter
 
 The gear in the bottom-right opens a sheet with one switch, **By chapter**.
