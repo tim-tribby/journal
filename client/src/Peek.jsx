@@ -155,7 +155,7 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
   const L6book = topMode && topMode.h1
     ? { x: textLeft, y: topMode.h1.top, w: textWidth, h: topMode.h1.height }
     : { x: textLeft, y: curRowY - (gc - gb0) * OUT_H - OUT_BOOK_H, w: textWidth, h: OUT_BOOK_H };
-  const blockTop6 = L6book.y, blockBottom6 = curRowY + (bookGroups[bookGroups.length - 1] - gc + 1) * OUT_H;
+  const blockTop6 = L6book.y, blockBottom6 = skipAll ? L6book.y + L6book.h : curRowY + (bookGroups[bookGroups.length - 1] - gc + 1) * OUT_H;
   // divisions in order, from the books list
   const divisions = [];
   for (const b of books) {
@@ -206,14 +206,14 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
   if (s > 2) {
     const push = (kind, g, from, to) => { const b = s >= 3 || !from ? to : lerpBox(from, to, t23); if (onScreen(b)) bookRows.push({ kind, g, b, fresh: !from }); };
     if (!(topMode && topMode.h1)) push("book", gb0, L4b(gb0), L6book);     // in top mode the pinned book name is the row
-    for (const g of bookGroups) { if (topMode && g === gc) continue; push("group", g, L4h(g), L6row(g)); }
+    if (!skipAll) for (const g of bookGroups) { if (topMode && g === gc) continue; push("group", g, L4h(g), L6row(g)); }
   }
   // Top mode: the pinned book and group labels, carried through the stages.
   // Book stays put; the group label travels to its row in stage 3.
   const topVals = [];
   if (topMode) {
     if (topMode.h1) topVals.push({ kind: "book", b: { x: textLeft, y: topMode.h1.top, w: textWidth, h: topMode.h1.height }, text: cur.bookName });
-    if (topMode.group) {
+    if (topMode.group && !skipAll) {
       const from = { x: textLeft, y: topMode.group.top, w: textWidth, h: topMode.group.height };
       const to = L6row(gc);
       const b = s <= 2 ? from : s >= 3 ? to : lerpBox(from, to, t23);
