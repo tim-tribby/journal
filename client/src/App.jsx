@@ -601,7 +601,7 @@ export default function App() {
     const verse = Number(hit.ref.split("-").pop());
     setFocus(null); setHole(null);
     setSpot({ ref: hit.ref, verse, start: hit.start, end: hit.end, word: hit.word, committed: false,
-      anchor: { left: 0, top: last.top + last.height + 14, width: main().clientWidth - 40 } });
+      anchor: { left: rects[0].left - (rects[0].left - 0) + (hit.verseEl.closest("p").getBoundingClientRect().left - main().getBoundingClientRect().left), top: last.top + last.height + 14, width: hit.verseEl.closest("p").getBoundingClientRect().width } });
     dbg("press", hit.word);
     return true;
   };
