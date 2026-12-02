@@ -67,6 +67,12 @@ Home Screen note: the status bar is solid (`apple-mobile-web-app-status-bar-styl
 = default, coloured by `theme-color`) so the web view fills to the bottom edge.
 iOS reads these tags when the icon is added, so re-add after changing them.
 
+### Sticky header
+
+A slim bar under the status bar always shows where you are: book and group
+on the first line, chapter and section name (with its icon) on the second. It
+follows the section beneath it as you scroll and hides while the peek is open.
+
 ### Settings: by section or by chapter
 
 The gear in the bottom-right opens a sheet with one switch, **By chapter**.

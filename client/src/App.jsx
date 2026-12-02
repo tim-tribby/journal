@@ -135,7 +135,7 @@ export default function App() {
     const ref = keepRef.current; if (!ref) return;
     keepRef.current = null;
     const el = document.getElementById(`v-${ref}`);
-    if (el && mainRef.current) scrollToEl(el, 96);
+    if (el && mainRef.current) scrollToEl(el, topPad() + 40);
     dbg("keep", ref, !!el, scrollRef.current.y);
   }, [settings.byChapter]); // eslint-disable-line react-hooks/exhaustive-deps
   const { sections, groups } = useMemo(() => (books ? flatten(books, settings.byChapter) : { sections: [], groups: [] }), [books, settings.byChapter]);
@@ -147,6 +147,9 @@ export default function App() {
   const [hole, setHole] = useState(null);     // { ref, offset, panel }
   const [nav, setNav] = useState(null);       // { bookId, chapter }
   const [peek, setPeek] = useState(null);     // left-edge drag stage (see Peek.jsx)
+  const [here, setHere] = useState(null);     // index of the section under the sticky header
+  const topbarRef = useRef(null);
+  const topPad = () => (topbarRef.current?.offsetHeight ?? 60) + 14;
   const peekAnim = useRef(0);
   const pendingPeek = useRef(null);           // measured at touch-down, shown on first move
   const [marks, setMarks] = useState(loadMarks);
@@ -171,13 +174,31 @@ export default function App() {
       const el = document.getElementById(window.location.hash.slice(1));
       const m = mainRef.current;
       if (el && m && scrollRef.current.scrollTo) {
-        scrollRef.current.scrollTo(el.getBoundingClientRect().top - m.getBoundingClientRect().top - 24);
+        scrollRef.current.scrollTo(el.getBoundingClientRect().top - m.getBoundingClientRect().top - topPad());
       }
     };
     go();
     document.fonts?.ready.then(() => requestAnimationFrame(go));
   }, [books]);
   useEffect(() => { saveMarks(marks); }, [marks]);
+
+  // Keep the sticky header in step with the section beneath it.
+  useEffect(() => {
+    if (!books) return;
+    let raf = 0, last = -1;
+    const update = () => {
+      raf = 0;
+      const m = mainRef.current; if (!m) return;
+      const y = (topbarRef.current?.offsetHeight ?? 60) + 6;
+      const v = verseAtY(m, y);
+      const idx = v ? Number(v.closest(".section")?.dataset.index) : -1;
+      if (idx >= 0 && idx !== last) { last = idx; setHere(idx); }
+    };
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(update); };
+    scrollRef.current.onScroll = schedule;
+    schedule();
+    return () => { scrollRef.current.onScroll = null; cancelAnimationFrame(raf); };
+  }, [books, sections]);
 
   // Reload when a new build is deployed and the app returns to the foreground.
   useEffect(() => {
@@ -225,7 +246,7 @@ export default function App() {
     setFlashes((f) => [...f, { id, rects }]);
     setTimeout(() => setFlashes((f) => f.filter((x) => x.id !== id)), 1000);
   };
-  const scrollToEl = (el, pad = 24) => {
+  const scrollToEl = (el, pad = topPad()) => {
     const y = el.getBoundingClientRect().top - main().getBoundingClientRect().top - pad;
     scrollRef.current.scrollTo?.(y);
   };
@@ -399,7 +420,7 @@ export default function App() {
     requestAnimationFrame(() => {
       const el = verseEl(ref);
       if (!el) return;
-      scrollToEl(el, 96);
+      scrollToEl(el, topPad() + 40);
       requestAnimationFrame(() => focusVerse(el));
     });
   };
@@ -601,6 +622,23 @@ export default function App() {
   return (
     <>
       <div className="statusbar-shield" aria-hidden="true" />
+      <header ref={topbarRef} className={`topbar ${peek && !peek.leaving ? "hidden" : ""}`} aria-live="polite">
+        {here != null && sections[here] && (() => {
+          const s = sections[here];
+          return (
+            <>
+              <div className="topbar-row1">
+                <span className="topbar-book">{s.bookName}</span>
+                <span className="topbar-group">{s.groupName}</span>
+              </div>
+              <div className="topbar-row2">
+                <span className="topbar-chapter">Chapter {s.chapter}</span>
+                {s.heading && <span className="topbar-section"><Icon name={iconFor(s.heading)} />{s.heading}</span>}
+              </div>
+            </>
+          );
+        })()}
+      </header>
       <main ref={mainRef} {...gestures} className={`${focus || hole ? "has-focus" : ""} ${peek && !peek.leaving ? "peeking" : ""} ${settings.bodyScroll ? "body-scroll" : ""}`}>
         {sections.map((s, i) => (
           <section

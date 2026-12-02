@@ -26,6 +26,7 @@ export default function Trackpad({ mainRef, scrollRef, onTap, hidden = false }) 
   const apply = () => {
     const el = mainRef.current;
     if (el) el.style.transform = `translate3d(${scrollRef.current.x || 0}px, ${-scrollRef.current.y}px, 0)`;
+    scrollRef.current.onScroll?.(scrollRef.current.y);
   };
 
   // Move by whole pixels only; keep the fractional remainder for the next frame.
