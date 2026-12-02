@@ -631,6 +631,23 @@ export default function App() {
   // clones of the section's headings and of the pressed word, positioned
   // exactly where the originals are. The fact panel renders inside the cover.
   const coverRef = useRef(null);
+  const coverScroll = useRef({ y: 0, el: null, drag: null, raf: 0 });
+  const applyCoverScroll = () => { const c = coverScroll.current; if (c.el) c.el.style.transform = `translate3d(0, ${-c.y}px, 0)`; };
+  const coverScrollBy = (dy) => {
+    const c = coverScroll.current, el = c.el; if (!el) return;
+    const panel = el.querySelector(".spot");
+    const maxY = panel ? Math.max(0, panel.offsetTop + panel.offsetHeight + 40 - viewH()) : 0;
+    c.y = Math.min(maxY, Math.max(0, c.y + dy)); applyCoverScroll();
+  };
+  const coverDown = (e) => { if (e.target.closest("button")) return; const c = coverScroll.current; cancelAnimationFrame(c.raf); c.drag = { id: e.pointerId, y: e.clientY, t: e.timeStamp, v: 0, moved: 0 }; e.currentTarget.setPointerCapture?.(e.pointerId); };
+  const coverMove = (e) => { const d = coverScroll.current.drag; if (!d || d.id !== e.pointerId) return; const dy = d.y - e.clientY, dt = Math.max(1, e.timeStamp - d.t); d.moved += Math.abs(dy); d.v = 0.6 * d.v + 0.4 * (dy / dt); d.y = e.clientY; d.t = e.timeStamp; coverScrollBy(dy); };
+  const coverUp = (e) => {
+    const c = coverScroll.current, d = c.drag; if (!d || d.id !== e.pointerId) return; c.drag = null;
+    if (d.moved < 6) { setSpot(null); return; }                                  // a tap on the cover dismisses
+    let v = e.timeStamp - d.t > 80 ? 0 : Math.max(-2, Math.min(2, d.v)), last = performance.now();
+    const step = (t) => { const dt = t - last; last = t; coverScrollBy(v * dt); v *= Math.pow(0.94, dt / 16.7); if (Math.abs(v) > 0.03) c.raf = requestAnimationFrame(step); };
+    if (Math.abs(v) > 0.1) c.raf = requestAnimationFrame(step);
+  };
   const showCover = (hit) => {
     const cover = coverRef.current; if (!cover) return;
     const m = main().getBoundingClientRect();
@@ -651,8 +668,10 @@ export default function App() {
       w.style.cssText = `left:${r.left}px;top:${r.top}px;height:${r.height}px`;
       frag.appendChild(w);
     }
-    cover.querySelectorAll(".cover-clone, .cover-word").forEach((n) => n.remove());
-    cover.prepend(frag);
+    const inner = cover.querySelector(".cover-scroll");
+    inner.querySelectorAll(".cover-clone, .cover-word").forEach((n) => n.remove());
+    inner.prepend(frag);
+    coverScroll.current.el = inner; coverScroll.current.y = 0; applyCoverScroll();
     cover.classList.add("on");
     void m;
   };
@@ -801,12 +820,16 @@ export default function App() {
         <NavRail books={books} currentBook={nav.bookId} currentChapter={nav.chapter}
           onPick={jumpChapter} onPickBook={(b) => setNav({ bookId: b, chapter: nav.bookId === b ? nav.chapter : 0 })} onClose={() => setNav(null)} />
       )}
-      <div ref={coverRef} className="spotcover" aria-hidden={!spot}>
-        {spot && <SpotInfo spot={spot} sectionsByRef={(ref) => sections.find((x) => x.refs.includes(ref))} onJump={jump}
-          anchorLeft={(mainRef.current?.getBoundingClientRect().left ?? 0)} />}
+      <div ref={coverRef} className="spotcover" aria-hidden={!spot}
+        onPointerDown={coverDown} onPointerMove={coverMove} onPointerUp={coverUp} onPointerCancel={coverUp}>
+        <div className="cover-scroll">
+          {spot && <SpotInfo spot={spot} sectionsByRef={(ref) => sections.find((x) => x.refs.includes(ref))} onJump={jump}
+            anchorLeft={(mainRef.current?.getBoundingClientRect().left ?? 0)} />}
+        </div>
       </div>
       <Sticky mainRef={mainRef} scrollRef={scrollRef} measureKey={`${sections.length}:${hole ? hole.ref + hole.offset : ""}`} hidden={!!peek && !peek.leaving} />
-      <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} hidden={settings.bodyScroll} />
+      <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} hidden={settings.bodyScroll}
+        redirect={(dy) => { if (!coverRef.current?.classList.contains("on")) return false; coverScrollBy(dy); return true; }} />
       <Settings settings={settings} onChange={setSettings} />
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
     </>

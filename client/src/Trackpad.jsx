@@ -12,7 +12,7 @@ const MAX_V = 2.5;      // px/ms cap on fling velocity
 
 // `hidden` keeps the scroll engine alive but removes the pad from view (used
 // when the "Scroll on body" setting makes it redundant).
-export default function Trackpad({ mainRef, scrollRef, onTap, hidden = false }) {
+export default function Trackpad({ mainRef, scrollRef, onTap, hidden = false, redirect }) {
   const ref = useRef(null);
   const state = useRef({ pointerId: null, lastY: 0, lastT: 0, v: 0, raf: 0, pending: 0, flush: 0 });
 
@@ -31,6 +31,7 @@ export default function Trackpad({ mainRef, scrollRef, onTap, hidden = false }) 
 
   // Move by whole pixels only; keep the fractional remainder for the next frame.
   const queueScroll = (dy) => {
+    if (redirect?.(dy)) return;          // e.g. the press spotlight's info panel scrolls instead
     const s = state.current;
     s.pending += dy;
     if (!s.flush) {

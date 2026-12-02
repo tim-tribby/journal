@@ -21,7 +21,7 @@ export default function SpotInfo({ spot, sectionsByRef, onJump, anchorLeft = 0 }
   const books = Object.entries(find?.byBook ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
 
   return (
-    <div className="spot" style={{ left: anchorLeft + spot.anchor.left, top: spot.anchor.top, width: spot.anchor.width }} onPointerDown={(e) => e.stopPropagation()}>
+    <div className="spot" style={{ left: anchorLeft + spot.anchor.left, top: spot.anchor.top, width: spot.anchor.width }}>
       <div className="spot-word">{spot.word}</div>
       {meta && <div className="spot-ref">{meta.bookName} {meta.chapter}:{spot.verse}{meta.heading ? ` · ${meta.heading}` : ""}</div>}
       {find && (

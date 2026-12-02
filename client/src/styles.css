@@ -399,9 +399,10 @@ main.body-scroll { cursor: grab; }
 /* ---- press spotlight: an opaque cover over the page (the page is untouched) ---- */
 .spotcover {
   position: absolute; inset: 0; z-index: 9; background: #2b3031; opacity: 0; pointer-events: none;
-  transition: opacity 0.16s ease;
+  transition: opacity 0.16s ease; overflow: hidden;
 }
-.spotcover.on { opacity: 1; pointer-events: auto; }
+.spotcover.on { opacity: 1; pointer-events: auto; touch-action: none; }
+.spotcover .cover-scroll { position: absolute; inset: 0; will-change: transform; }
 .spotcover .cover-clone { position: absolute; margin: 0; }
 .spotcover .cover-clone > * { margin: 0 !important; }
 .spotcover .cover-word {
