@@ -347,14 +347,18 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
       {/* swipe-from-the-top: an opaque backing for the pinned region so nothing scrolls under the labels */}
       {topMode && <div className="peek-topback" style={{ height: stackBottom, opacity: reveal * (1 - out) }} />}
       {/* swipe-from-the-top: the pinned book and group labels, in page styles */}
-      {topVals.map((t) => (
+      {topVals.map((t) => {
+        // pinned: no vertical scroll; the group label picks up the list's scroll as it travels to its row
+        const sy = t.kind === "group" ? scroll * (s <= 2 ? 0 : s >= 3 ? 1 : t23) : 0;
+        return (
         <button type="button" key={`tv${t.kind}`} className={`section peek-topval ${t.kind} ${t.kind === "group" && isLit("outline", `group:${t.g}`) ? "lit" : ""}`}
           data-outline={t.kind === "group" ? `group:${t.g}` : undefined}
-          style={{ width: t.b.w, height: t.b.h, transform: `translate(${t.b.x + outX}px, ${t.b.y + scroll}px)`, opacity: 1 - out }}
+          style={{ width: t.b.w, height: t.b.h, transform: `translate(${t.b.x + outX}px, ${t.b.y + sy}px)`, opacity: 1 - out }}
           onClick={(e) => onPick(t.kind === "group" ? groups[gc].start : groups[gb0].start, e.currentTarget.getBoundingClientRect().top)}>
           {t.kind === "book" ? <h1>{t.text}</h1> : <div className="group-label">{t.text}</div>}
         </button>
-      ))}
+        );
+      })}
 
       {/* stage 3: the current book's rows remain; division tiles above and below */}
       {bookRows.map(({ kind, g, b, fresh }) => (
