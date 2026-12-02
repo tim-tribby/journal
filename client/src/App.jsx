@@ -426,11 +426,11 @@ export default function App() {
   // Dragging on the released stage: horizontal moves between stages.
   const dragPeekX = (ddx, x, y) => setPeek((p) => (p ? { ...p, dx: Math.max(0, p.dx + ddx), x, y, dragging: true } : p));
   const snapPeek = (dx) => {
-    const k = nearestStage(dx, window.innerWidth);
+    const k = nearestStage(dx, window.innerWidth, settings.skipCards);
     dbg("peek-snap", Math.round(dx), k);
     setPeek((p) => (p ? { ...p, dragging: false } : p));
     if (k === 0) animatePeek(0, () => setPeek(null));
-    else animatePeek(breakpoints(window.innerWidth)[k]);
+    else animatePeek(breakpoints(window.innerWidth, settings.skipCards)[k]);
   };
   const animatePeek = (to, onDone) => {
     cancelAnimationFrame(peekAnim.current);
@@ -463,7 +463,7 @@ export default function App() {
       scrollRef.current.scrollTo?.(want);
       dbg("leave", targetEl.id || targetEl.dataset.index, Math.round(want), scrollRef.current.y);
     }
-    const fromX = Math.max(40, Math.min(breakpoints(window.innerWidth)[1], peek?.dx ?? 160));
+    const fromX = Math.max(40, Math.min(breakpoints(window.innerWidth, settings.skipCards)[1], peek?.dx ?? 160));
     m.style.opacity = "0";
     scrollRef.current.x = fromX; scrollRef.current.apply?.();
     setPeek((p) => (p ? { ...p, leaving: true, leave: 0, picked } : p));
@@ -615,7 +615,7 @@ export default function App() {
         {focus && !hole && <Hints anchor={focus.anchor} actions={actions} onCommit={commit} />}
       </main>
       {peek && (
-        <Peek peek={peek} sections={sections} groups={groups} books={books} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
+        <Peek peek={peek} sections={sections} groups={groups} books={books} skipCards={settings.skipCards} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
           onScrollBy={(dy) => setPeek((p) => (p ? { ...p, scroll: (p.scroll ?? 0) + dy } : p))}
           onDragX={dragPeekX} onDragXEnd={() => snapPeek(peekDx.current)} />
       )}

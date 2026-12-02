@@ -75,6 +75,9 @@ chapter numbers in place of icons and names. The switch persists in
 (same engine as the trackpad), and a rightward drag anywhere starts the peek.
 Taps, ink gestures and highlights are off while it is on; the trackpad still works.
 
+**Skip the tiles** (third switch): the first drag goes straight from the page
+to the icon grid, leaving out the neighbouring-tiles stage.
+
 ### Left-edge drag: peek
 
 Drag in from the left edge. The few lines around your finger stay frozen while

@@ -15,17 +15,19 @@ import { Icon, iconFor } from "./icons.jsx";
 // After release, dragging right/left on the stage moves between stages, and
 // dragging up/down scrolls.
 
-export function breakpoints(vw) {
+// With `skipCards` the card stage is left out: the first drag goes straight
+// from the page to the icon grid.
+export function breakpoints(vw, skipCards = false) {
   const p1 = Math.round(vw * 0.4), st = Math.round(vw * 0.3);
-  return [0, p1, p1 + st, p1 + 2 * st];
+  return skipCards ? [0, p1, p1 + st] : [0, p1, p1 + st, p1 + 2 * st];
 }
-export function stageOf(dx, vw) {
-  const B = breakpoints(vw), last = B.length - 1;
+export function stageOf(dx, vw, skipCards = false) {
+  const B = breakpoints(vw, skipCards), last = B.length - 1;
   for (let k = 0; k < last; k++) if (dx < B[k + 1]) return k + Math.max(0, dx - B[k]) / (B[k + 1] - B[k]);
   return last + Math.min(0.5, (dx - B[last]) / 300);
 }
-export function nearestStage(dx, vw) {
-  const B = breakpoints(vw);
+export function nearestStage(dx, vw, skipCards = false) {
+  const B = breakpoints(vw, skipCards);
   let best = 0;
   for (let k = 0; k < B.length; k++) if (Math.abs(dx - B[k]) < Math.abs(dx - B[best])) best = k;
   return best;
@@ -45,12 +47,16 @@ const sectionTitle = (s) => s.heading ?? `${s.bookName} ${s.chapter}`;
 const Mark = ({ sec }) => (sec.num != null ? <span className="peek-num">{sec.num}</span> : <Icon name={iconFor(sectionTitle(sec))} />);
 const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 220);
 
-export default function Peek({ peek, sections, groups, books, onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
+export default function Peek({ peek, sections, groups, books, skipCards = false, onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
   const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null } = peek;
   const vw = window.innerWidth, vh = window.innerHeight;
-  const B = breakpoints(vw);
-  const s = stageOf(dx, vw);
-  const reveal = clamp01(s);
+  const B = breakpoints(vw, skipCards);
+  const real = stageOf(dx, vw, skipCards);
+  // `s` is the virtual stage the layouts are written against (1 = cards,
+  // 2 = grid, 3 = tiles). Skipping cards shifts the real stage up by one so
+  // the first drag plays "page slides away" and "grid arrives" together.
+  const s = skipCards ? real + 1 : real;
+  const reveal = clamp01(real);
   const t12 = ease(s - 1), t23 = ease(s - 2);
   const over = 0;
   const out = leaving ? leave : 0;
@@ -167,7 +173,7 @@ export default function Peek({ peek, sections, groups, books, onPick, onPickBook
   const gLo = sections[lo].gidx, gHi = sections[hi].gidx;
   const onScreen = (b) => b && b.y + scroll + b.h > -80 && b.y + scroll < vh + 80;
   const cards = [], cardHeaders = [], grid = [], gridHeaders = [], bookHeaders = [];
-  if (s < 2) {
+  if (s < 2 && !skipCards) {
     for (let i = lo; i <= hi; i++) { const b = L1(i); if (onScreen(b)) cards.push({ i, b }); }
     for (let g = gLo; g <= gHi; g++) { const b = L1h(g); if (onScreen(b)) cardHeaders.push({ g, b }); }
   }

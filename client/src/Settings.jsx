@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 // sheet of toggles. Settings persist in localStorage under "gospels.settings".
 
 const KEY = "gospels.settings";
-const DEFAULTS = { byChapter: false, bodyScroll: false };
+const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false };
 
 export function loadSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { return { ...DEFAULTS }; }
@@ -46,6 +46,16 @@ export default function Settings({ settings, onChange }) {
             </span>
             <button type="button" role="switch" aria-checked={settings.bodyScroll} className={`switch ${settings.bodyScroll ? "on" : ""}`}
               onClick={() => toggle("bodyScroll")}>
+              <i />
+            </button>
+          </label>
+          <label className="settings-row">
+            <span>
+              <b>Skip the tiles</b>
+              <small>{settings.skipCards ? "The first drag goes straight to the icon grid." : "The first drag shows the neighbouring tiles first."}</small>
+            </span>
+            <button type="button" role="switch" aria-checked={settings.skipCards} className={`switch ${settings.skipCards ? "on" : ""}`}
+              onClick={() => toggle("skipCards")}>
               <i />
             </button>
           </label>
