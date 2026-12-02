@@ -9,7 +9,9 @@ const FRICTION = 0.95;  // momentum decay per frame
 const MIN_V = 0.02;     // px/ms below which momentum stops
 const MAX_V = 2.5;      // px/ms cap on fling velocity
 
-export default function Trackpad({ mainRef, scrollRef, onTap }) {
+// `hidden` keeps the scroll engine alive but removes the pad from view (used
+// when the "Scroll on body" setting makes it redundant).
+export default function Trackpad({ mainRef, scrollRef, onTap, hidden = false }) {
   const ref = useRef(null);
   const state = useRef({ pointerId: null, lastY: 0, lastT: 0, v: 0, raf: 0, pending: 0, flush: 0 });
 
@@ -149,7 +151,7 @@ export default function Trackpad({ mainRef, scrollRef, onTap }) {
   return (
     <div
       ref={ref}
-      className="trackpad"
+      className={`trackpad ${hidden ? "hidden" : ""}`}
       role="slider"
       aria-label="Scroll"
       onPointerDown={onPointerDown}

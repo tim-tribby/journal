@@ -623,7 +623,7 @@ export default function App() {
         <NavRail books={books} currentBook={nav.bookId} currentChapter={nav.chapter}
           onPick={jumpChapter} onPickBook={(b) => setNav({ bookId: b, chapter: nav.bookId === b ? nav.chapter : 0 })} onClose={() => setNav(null)} />
       )}
-      <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} />
+      <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} hidden={settings.bodyScroll} />
       <Settings settings={settings} onChange={setSettings} />
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
     </>
