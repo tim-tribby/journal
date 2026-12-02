@@ -1,4 +1,4 @@
-* { box-sizing: border-box; }
+* { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 html, body { margin: 0; background: #2b3031; color: #e2e2e2; }
 body {
   font-family: "Fraunces", Georgia, serif;
@@ -156,7 +156,6 @@ main { position: relative; }
   border-radius: 0 10px 10px 0;
   font-family: "Inter", system-ui, sans-serif; font-size: 14px; line-height: 1.5; color: #d6d8d8;
   animation: hole-open 0.5s cubic-bezier(.2,.8,.2,1);
-  -webkit-user-select: text; user-select: text;
 }
 @keyframes hole-open { from { opacity: 0; clip-path: inset(0 0 100% 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 .hole-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: #e2e2e2; }
@@ -409,7 +408,6 @@ main.spotlight .overlay, main.spotlight .hints { opacity: 0; }
 .spot {
   position: absolute; z-index: 6; font-family: "Inter", system-ui, sans-serif; color: #d6d8d8;
   animation: hint-in 0.22s cubic-bezier(.2,.8,.2,1) both;
-  -webkit-user-select: text; user-select: text;
 }
 .spot-word { font: 600 34px/1.1 "Fraunces", Georgia, serif; color: #fff; letter-spacing: -0.01em; }
 .spot-ref { margin-top: 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa0a1; }
