@@ -38,7 +38,7 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
   font-family: "Inter", system-ui, sans-serif; font-size: 14px; font-weight: 600;
   color: #d6d8d8; margin: 0 0 6px; letter-spacing: 0.01em;
 }
-main { padding-top: max(64px, env(safe-area-inset-top)); padding-bottom: max(120px, env(safe-area-inset-bottom)); }
+main { padding-top: max(64px, env(safe-area-inset-top)); padding-bottom: 60vh; }
 .section h3 { display: flex; align-items: center; gap: 8px; }
 .section h3 .icon { flex: none; color: #9aa0a1; }
 .statusbar-shield {
@@ -50,8 +50,9 @@ main { padding-top: max(64px, env(safe-area-inset-top)); padding-bottom: max(120
 
 /* ---- scrolling is only possible via the trackpad ---- */
 /* Lock the document; <main> is moved with a composited transform instead. */
-html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-body { position: fixed; inset: 0; }
+/* fill the whole screen, including under the home indicator (viewport-fit=cover) */
+html { height: 100%; height: 100dvh; min-height: -webkit-fill-available; overflow: hidden; overscroll-behavior: none; }
+body { position: fixed; top: 0; right: 0; bottom: 0; left: 0; height: auto; min-height: 100%; overflow: hidden; overscroll-behavior: none; margin: 0; }
 main {
   position: relative;
   touch-action: none;

@@ -566,7 +566,11 @@ export default function App() {
 
   useEffect(() => {
     if (!debugOn) { setDebugLines(null); return; }
-    const t = setInterval(() => setDebugLines(window.__gospels.log.slice(-9).map((a) => a.join(" "))), 250);
+    const t = setInterval(() => {
+      const probe = document.querySelector(".statusbar-shield");
+      const metrics = `vp ${window.innerWidth}x${window.innerHeight} screen ${screen.width}x${screen.height} body ${Math.round(document.body.getBoundingClientRect().height)} shield ${probe ? Math.round(probe.getBoundingClientRect().height) : "?"} standalone ${window.navigator.standalone ? "y" : "n"}`;
+      setDebugLines([metrics, ...window.__gospels.log.slice(-8).map((a) => a.join(" "))]);
+    }, 250);
     return () => clearInterval(t);
   }, [debugOn]);
 
