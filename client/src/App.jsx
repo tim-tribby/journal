@@ -665,39 +665,43 @@ export default function App() {
       const c = h.cloneNode(true); c.removeAttribute("id"); wrap.appendChild(c);
       frag.appendChild(wrap);
     }
-    for (const r of rangeFromOffsets(hit.verseEl, hit.start, hit.end).getClientRects()) {
-      const w = document.createElement("span");
-      w.className = "cover-word";
-      w.textContent = hit.word;
-      w.style.cssText = `left:${r.left}px;top:${r.top}px;height:${r.height}px`;
-      frag.appendChild(w);
-    }
-    // context words: a few neighbours stay visible, colour-coded by category
-    // only the text above the panel (which opens under the pressed line)
+    // Clone the whole paragraph in place (same width + font => identical
+    // wrapping and spacing). Uncategorised words are transparent; categorised
+    // ones are coloured; the pressed word is white. Clipped to the text above
+    // the panel, which opens under the pressed line.
     const present = new Set();
+    const pEl = sec.querySelector("p");
+    const pr = pEl.getBoundingClientRect();
     const limitY = rangeFromOffsets(hit.verseEl, hit.start, hit.end).getBoundingClientRect().bottom + 2;
-    let budget = 90;
-    for (const v of sec.querySelectorAll(".verse")) {
-      const vr = v.getBoundingClientRect();
-      if (vr.bottom < -20 || vr.top > limitY) continue;
+    const wrap = document.createElement("div");
+    wrap.className = "section cover-para";
+    wrap.style.cssText = `left:${pr.left}px;top:${pr.top}px;width:${pr.width}px;clip-path:inset(0 0 ${Math.max(0, pr.bottom - limitY)}px 0)`;
+    const para = document.createElement("p");
+    let budget = 120;
+    for (const v of pEl.querySelectorAll(".verse")) {
       const text = verseText(v);
+      const vs = document.createElement("span"); vs.className = "verse";
       const words = wordsOf(text);
-      const cats = categorise(text, words, { start: hit.start, end: hit.end, word: hit.word }, v === hit.verseEl);
-      for (let k = 0; k < words.length && budget > 0; k++) {
-        const cat = cats[k]; if (!cat) continue;
-        for (const r of rangeFromOffsets(v, words[k].start, words[k].end).getClientRects()) {
-          if (r.bottom < 0 || r.bottom > limitY) continue;
-          const e = document.createElement("span");
-          e.className = `cover-ctx cat-${cat}`;
-          e.textContent = words[k].word;
-          e.style.cssText = `left:${r.left}px;top:${r.top}px;height:${r.height}px`;
-          frag.appendChild(e); present.add(cat); budget--;
-        }
-      }
+      const inVerse = v === hit.verseEl;
+      const cats = categorise(text, words, { start: hit.start, end: hit.end, word: hit.word }, inVerse);
+      let pos = 0;
+      words.forEach((w, k) => {
+        if (w.start > pos) vs.appendChild(document.createTextNode(text.slice(pos, w.start)));
+        const span = document.createElement("span");
+        if (inVerse && w.start === hit.start) span.className = "cover-word";
+        else if (cats[k] && budget > 0 && v.getBoundingClientRect().top < limitY) { span.className = `cover-ctx cat-${cats[k]}`; present.add(cats[k]); budget--; }
+        span.textContent = w.word;
+        vs.appendChild(span);
+        pos = w.end;
+      });
+      if (pos < text.length) vs.appendChild(document.createTextNode(text.slice(pos)));
+      para.appendChild(vs); para.appendChild(document.createTextNode(" "));
     }
+    wrap.appendChild(para);
+    frag.appendChild(wrap);
     coverCats.current = CATEGORIES.filter((c) => present.has(c.id));
     const inner = cover.querySelector(".cover-scroll");
-    inner.querySelectorAll(".cover-clone, .cover-word").forEach((n) => n.remove());
+    inner.querySelectorAll(".cover-clone, .cover-para").forEach((n) => n.remove());
     inner.prepend(frag);
     coverScroll.current.el = inner; coverScroll.current.y = 0; applyCoverScroll();
     cover.classList.add("on");

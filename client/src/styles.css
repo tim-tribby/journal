@@ -405,13 +405,11 @@ main.body-scroll { cursor: grab; }
 .spotcover .cover-scroll { position: absolute; inset: 0; will-change: transform; }
 .spotcover .cover-clone { position: absolute; margin: 0; }
 .spotcover .cover-clone > * { margin: 0 !important; }
-.spotcover .cover-word {
-  position: absolute; display: flex; align-items: center; white-space: nowrap;
-  font: 400 19px/1.75 "Fraunces", Georgia, serif; color: #fff; text-shadow: 0 0 14px rgba(255, 255, 255, 0.35);
-}
+.spotcover .cover-para { position: absolute; margin: 0; }
+.spotcover .cover-para p { margin: 0; color: transparent; }
+.spotcover .cover-word { color: #fff; text-shadow: 0 0 14px rgba(255, 255, 255, 0.35); }
 .spotcover .cover-ctx {
-  position: absolute; display: flex; align-items: center; white-space: nowrap;
-  font: 400 19px/1.75 "Fraunces", Georgia, serif; color: var(--c, #e2e2e2);
+  color: var(--c, #e2e2e2);
   text-decoration: underline; text-decoration-color: var(--c, #e2e2e2); text-decoration-thickness: 1px; text-underline-offset: 5px;
   animation: ctx-in 0.35s ease 0.12s both;
 }
