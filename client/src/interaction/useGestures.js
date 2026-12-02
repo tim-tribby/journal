@@ -58,10 +58,9 @@ export function classify(pts) {
 // `anywherePeek()` true lets a clearly rightward drag from anywhere on the
 // page become the peek (instead of a strike), via freePeekStart.
 // Press spotlight: `onPressStart(pt, target)` runs on pointer-down and may
-// claim the press (return true). A drag within PRESS_GRACE cancels it
-// (onPressCancel) and the stroke continues as a normal gesture; otherwise the
-// press commits on release (onPressCommit) instead of a tap.
-const PRESS_GRACE = 500;
+// claim the press (return true). Any drag cancels it (onPressCancel) and the
+// stroke continues as a normal gesture; a clean release commits it
+// (onPressCommit) instead of a tap.
 export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, onStrike, onLasso, onScribble, onInk, onInkEnd,
   freeMode, freePeekStart, onFreeScroll, onFreeScrollEnd, onFreeTap, anywherePeek, onPressStart, onPressCancel, onPressCommit }) {
   const g = useRef(null);
@@ -107,8 +106,7 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
     if (s.edge) { onEdgeMove?.(pt, pt.x - s.pts[0].x, pt.y - s.pts[0].y); return; }
     if (s.press) {
       if (s.moved < TAP_MOVE) return;                         // still a press
-      if (pt.t - s.t0 < PRESS_GRACE) { s.press = false; onPressCancel?.(); } // dragged early: hand off to gestures
-      else return;                                             // late movement: ignore, the press stands
+      s.press = false; onPressCancel?.();                     // dragged: hand off to the ink gestures
     }
     // a decisive rightward drag anywhere can become the peek
     if (!s.peekChecked && anywherePeek?.()) {

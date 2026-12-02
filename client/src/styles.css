@@ -398,15 +398,17 @@ main.body-scroll { cursor: grab; }
 }
 
 /* ---- press spotlight: only the pressed word and its parent headings remain ---- */
-main.spotlight .section { transition: opacity 0.3s ease; }
+main.spotlight .section { transition: opacity 0.18s ease; }
+main .section { transition: opacity 0.25s ease; } /* coming back after a cancelled press */
 main.spotlight .section:not(.spot-section) { opacity: 0; }
-main.spotlight .spot-section .verse { color: transparent; transition: color 0.3s ease; }
+main.spotlight .spot-section .verse { color: transparent; transition: color 0.18s ease; }
+main .spot-section .verse { transition: color 0.25s ease; }
 main.spotlight .spot-section .verse .w.focused { color: #fff; text-shadow: 0 0 14px rgba(255, 255, 255, 0.35); }
 main.spotlight .spot-section .verse .w.near { color: transparent; }
 main.spotlight .overlay, main.spotlight .hints { opacity: 0; }
 .spot {
   position: absolute; z-index: 6; font-family: "Inter", system-ui, sans-serif; color: #d6d8d8;
-  animation: hint-in 0.35s cubic-bezier(.2,.8,.2,1) 0.15s both;
+  animation: hint-in 0.22s cubic-bezier(.2,.8,.2,1) both;
   -webkit-user-select: text; user-select: text;
 }
 .spot-word { font: 600 34px/1.1 "Fraunces", Georgia, serif; color: #fff; letter-spacing: -0.01em; }
