@@ -451,7 +451,7 @@ export default function App() {
   };
 
   const jump = (ref) => {
-    setHole(null); setFocus(null); setNav(null);
+    setHole(null); setFocus(null); setNav(null); setSpot(null);
     requestAnimationFrame(() => {
       const el = verseEl(ref);
       if (!el) return;
