@@ -665,35 +665,39 @@ export default function App() {
       const c = h.cloneNode(true); c.removeAttribute("id"); wrap.appendChild(c);
       frag.appendChild(wrap);
     }
-    // The kept words flow continuously (no gaps where hidden words were), in
-    // reading order up to and including the pressed word, laid out as a
-    // paragraph of the same width and font, bottom-aligned to the pressed line.
+    // The text up to and including the pressed word is cloned over the
+    // original (same left, top, width, font => identical layout), so nothing
+    // appears to move: categorised words change colour in place, the rest keep
+    // theirs, and everything after the pressed word is covered.
     const present = new Set();
     const pEl = sec.querySelector("p");
     const pr = pEl.getBoundingClientRect();
-    const wordBottom = rangeFromOffsets(hit.verseEl, hit.start, hit.end).getBoundingClientRect().bottom;
     const wrap = document.createElement("div");
     wrap.className = "section cover-para";
-    wrap.style.cssText = `left:${pr.left}px;top:0px;width:${pr.width}px`;
+    wrap.style.cssText = `left:${pr.left}px;top:${pr.top}px;width:${pr.width}px`;
     const para = document.createElement("p");
-    let budget = 120, first = true;
+    let budget = 120;
     outer: for (const v of pEl.querySelectorAll(".verse")) {
       const text = verseText(v);
       const words = wordsOf(text);
       const inVerse = v === hit.verseEl;
       const cats = categorise(text, words, { start: hit.start, end: hit.end, word: hit.word }, inVerse);
+      const vs = document.createElement("span"); vs.className = "verse";
+      let pos = 0;
       for (let k = 0; k < words.length; k++) {
         const w = words[k];
+        if (w.start > pos) vs.appendChild(document.createTextNode(text.slice(pos, w.start)));
         const isPressed = inVerse && w.start === hit.start;
-        if (!isPressed && (!cats[k] || budget <= 0)) continue;
-        if (!first) para.appendChild(document.createTextNode(" "));
         const span = document.createElement("span");
         if (isPressed) span.className = "cover-word";
-        else { span.className = `cover-ctx cat-${cats[k]}`; present.add(cats[k]); budget--; }
+        else if (cats[k] && budget > 0) { span.className = `cover-ctx cat-${cats[k]}`; present.add(cats[k]); budget--; }
         span.textContent = w.word;
-        para.appendChild(span); first = false;
-        if (isPressed) break outer;
+        vs.appendChild(span);
+        pos = w.end;
+        if (isPressed) { para.appendChild(vs); break outer; }
       }
+      if (pos < text.length) vs.appendChild(document.createTextNode(text.slice(pos)));
+      para.appendChild(vs); para.appendChild(document.createTextNode(" "));
     }
     wrap.appendChild(para);
     frag.appendChild(wrap);
@@ -701,9 +705,6 @@ export default function App() {
     const inner = cover.querySelector(".cover-scroll");
     inner.querySelectorAll(".cover-clone, .cover-para").forEach((n) => n.remove());
     inner.prepend(frag);
-    // bottom-align the kept run to the pressed word's line
-    const para2 = inner.querySelector(".cover-para");
-    if (para2) para2.style.top = `${wordBottom - para2.getBoundingClientRect().height}px`;
     coverScroll.current.el = inner; coverScroll.current.y = 0; applyCoverScroll();
     cover.classList.add("on");
     void m;

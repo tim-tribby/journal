@@ -406,19 +406,20 @@ main.body-scroll { cursor: grab; }
 .spotcover .cover-clone { position: absolute; margin: 0; }
 .spotcover .cover-clone > * { margin: 0 !important; }
 .spotcover .cover-para { position: absolute; margin: 0; }
-.spotcover .cover-para p { margin: 0; color: transparent; }
+.spotcover .cover-para p { margin: 0; color: #e2e2e2; }   /* unremarkable words keep their colour */
 .spotcover .cover-word { color: #fff; text-shadow: 0 0 14px rgba(255, 255, 255, 0.35); }
-.spotcover .cover-ctx {
-  color: var(--c, #e2e2e2);
-  text-decoration: underline; text-decoration-color: var(--c, #e2e2e2); text-decoration-thickness: 1px; text-underline-offset: 5px;
-  animation: ctx-in 0.35s ease 0.12s both;
+.spotcover .cover-ctx { color: var(--c, #e2e2e2); position: relative; }  /* colour changes instantly */
+/* the underline is its own element so it can fade in on its own */
+.spotcover .cover-ctx::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 3px; height: 1px; background: var(--c, #e2e2e2);
+  opacity: 0; animation: ul-in 0.4s ease 0.1s forwards;
 }
-@keyframes ctx-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ul-in { to { opacity: 1; } }
 .cover-ctx.cat-same { --c: #ffe9b8; }
 .cover-ctx.cat-theology { --c: #c9a8ff; }
 .cover-ctx.cat-name { --c: #8fc7ff; }
 .cover-ctx.cat-action { --c: #9ad8a8; }
-.cover-ctx.cat-phrase { --c: #9aa0a1; color: #c9ccc8; text-decoration-color: #6f7576; }
+.cover-ctx.cat-phrase { --c: #6f7576; color: #e2e2e2; }
 .spot-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; font-size: 12px; color: #c9ccc8; }
 .spot-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .spot-legend i { width: 14px; height: 2px; background: var(--c); border-radius: 1px; }
