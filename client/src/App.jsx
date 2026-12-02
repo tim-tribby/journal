@@ -598,6 +598,11 @@ export default function App() {
     freeMode: () => settings.bodyScroll,
     freePeekStart: (pt, target) => { const hh = headingHit(pt, target); return hh ? startPeek(pt, true, { index: hh.index, fromPinned: hh.pinned, skip: true }) : startPeek(pt, true); },
     anywherePeek: () => settings.peekFromTop,
+    onFreeTap: (pt, target) => {
+      if (peek) return exitPeek();
+      const hh = headingHit(pt, target);
+      if (hh) openGridFor(hh, pt);
+    },
     onFreeScroll: (dy) => { scrollRef.current.stop?.(); scrollRef.current.scrollBy?.(dy); },
     onFreeScrollEnd: (v) => scrollRef.current.fling?.(v),
     onInk: (pts) => overlayRef.current?.ink(pts, main().getBoundingClientRect()),

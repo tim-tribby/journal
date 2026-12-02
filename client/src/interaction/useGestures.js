@@ -58,7 +58,7 @@ export function classify(pts) {
 // `anywherePeek()` true lets a clearly rightward drag from anywhere on the
 // page become the peek (instead of a strike), via freePeekStart.
 export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, onStrike, onLasso, onScribble, onInk, onInkEnd,
-  freeMode, freePeekStart, onFreeScroll, onFreeScrollEnd, anywherePeek }) {
+  freeMode, freePeekStart, onFreeScroll, onFreeScrollEnd, onFreeTap, anywherePeek }) {
   const g = useRef(null);
 
   const onPointerDown = (e) => {
@@ -124,6 +124,7 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
       suppressClicksUntil = performance.now() + 400;
       if (s.axis === "y") { const paused = e.timeStamp - s.lastT > 80; onFreeScrollEnd?.(paused ? 0 : s.v); }
       else if (s.edge) { const pt = s.pts.at(-1); onEdgeEnd?.(pt, pt.x - s.pts[0].x); }
+      else if (!s.axis && s.moved < TAP_MOVE) onFreeTap?.(s.pts[0], s.target);   // taps are off in this mode, except on headings
       return;
     }
     if (s.edge) {
