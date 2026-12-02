@@ -212,6 +212,7 @@ main.peeking { opacity: 0; }
 .peek { position: fixed; inset: 0; z-index: 25; overflow: hidden; touch-action: none; }
 .peek.scrollable { cursor: grab; }
 .peek.leaving, .peek.leaving * { pointer-events: none !important; }
+.peek-bg { position: absolute; inset: 0; background: #000; pointer-events: none; }
 .peek-layer { position: absolute; inset: 0; will-change: transform, opacity; pointer-events: none; }
 .peek-doc { position: absolute; top: 0; }
 .peek-doc .section { position: absolute; left: var(--pl, 20px); right: var(--pr, 20px); margin: 0; }
