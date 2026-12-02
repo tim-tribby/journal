@@ -174,10 +174,12 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
   const dCur = divisions.findIndex((d) => d.books.some((bk) => bk.id === cur.bookId));
   const tiles = [];
   {
+    // from a book name (skipAll) the book's own division sits right under its name
+    const firstBelow = skipAll ? dCur : dCur + 1;
     let yy = blockTop6 - 12;
-    for (let d = dCur; d >= 0 && yy > -vh * 1.5; d--) { const t = tileLayout(divisions[d]); yy -= t.h; tiles.push({ d, ...t, b: { x: textLeft, y: yy, w: textWidth, h: t.h } }); }
+    for (let d = firstBelow - 1; d >= 0 && yy > -vh * 1.5; d--) { const t = tileLayout(divisions[d]); yy -= t.h; tiles.push({ d, ...t, b: { x: textLeft, y: yy, w: textWidth, h: t.h } }); }
     yy = blockBottom6 + 12;
-    for (let d = dCur + 1; d < divisions.length && yy < vh * 2.5; d++) { const t = tileLayout(divisions[d]); tiles.push({ d, ...t, b: { x: textLeft, y: yy, w: textWidth, h: t.h } }); yy += t.h; }
+    for (let d = firstBelow; d < divisions.length && yy < vh * 2.5; d++) { const t = tileLayout(divisions[d]); tiles.push({ d, ...t, b: { x: textLeft, y: yy, w: textWidth, h: t.h } }); yy += t.h; }
   }
 
   // ---- what to draw ------------------------------------------------------------
