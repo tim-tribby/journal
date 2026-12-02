@@ -350,8 +350,8 @@ main.body-scroll { cursor: grab; }
 
 
 /* ---- pinned headings (see Sticky.jsx) ---- */
-.sticky { position: absolute; top: 0; left: 0; right: 0; z-index: 12; pointer-events: none; --sat: env(safe-area-inset-top, 0px); transition: opacity 0.25s ease; }
-.sticky.hidden { opacity: 0; }
+.sticky { position: absolute; top: 0; left: 0; right: 0; z-index: 12; pointer-events: none; --sat: env(safe-area-inset-top, 0px); }
+.sticky.hidden { visibility: hidden; } /* the peek takes over instantly; its layers are clipped where the stack was */
 .sticky-backdrop { position: absolute; top: 0; left: 0; right: 0; height: var(--stack-bottom, 0px); background: #2b3031; }
 .sticky.empty .sticky-backdrop { height: var(--sat); }
 .sticky-slot { position: absolute; left: 0; right: 0; overflow: hidden; visibility: hidden; }

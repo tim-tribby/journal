@@ -49,7 +49,7 @@ const Mark = ({ sec }) => (sec.num != null ? <span className="peek-num">{sec.num
 const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 220);
 
 export default function Peek({ peek, sections, groups, books, skipCards = false, onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
-  const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null, topMode = null } = peek;
+  const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null, topMode = null, stackBottom = 0 } = peek;
   const vw = window.innerWidth, vh = viewH();
   const B = breakpoints(vw, skipCards);
   const real = stageOf(dx, vw, skipCards);
@@ -281,7 +281,7 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}>
       {/* the stage goes black as the page slides away; the document itself stays charcoal */}
       <div className="peek-bg" style={{ opacity: reveal * (1 - out) }} />
-      <div className="peek-layer" ref={aboveRef} style={{ ...restStyle, clipPath: `inset(0 0 ${Math.max(0, vh - winTop)}px 0)` }} />
+      <div className="peek-layer" ref={aboveRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, stackBottom)}px 0 ${Math.max(0, vh - winTop)}px 0)` }} />
       <div className="peek-layer" ref={belowRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, winBottom)}px 0 0 0)` }} />
       {s < 2 && <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: `inset(${winTop}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />}
 

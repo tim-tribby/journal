@@ -471,7 +471,8 @@ export default function App() {
       winBottom = pR.top + k1 * lh;
     }
     cancelAnimationFrame(peekAnim.current);
-    pendingPeek.current = { index, dx: 0, y: pt.y, mainRect: { left: m.left, width: m.width }, winTop, winBottom, textLeft: pR.left, textWidth: pR.width, released: false, topMode };
+    pendingPeek.current = { index, dx: 0, y: pt.y, mainRect: { left: m.left, width: m.width }, winTop, winBottom, textLeft: pR.left, textWidth: pR.width, released: false, topMode,
+      stackBottom: pinned?.bottom ?? 0 };
     dbg("peek-ready", index, Math.round(winTop), Math.round(winBottom));
     return true;
   };
