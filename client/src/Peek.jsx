@@ -181,8 +181,9 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
   const onScreen = (b) => b && b.y + scroll + b.h > -80 && b.y + scroll < vh + 80;
   const cards = [], cardHeaders = [], grid = [], gridHeaders = [], bookHeaders = [];
   if (s < 2 && !skipCards) {
-    for (let i = lo; i <= hi; i++) { const b = L1(i); if (onScreen(b)) cards.push({ i, b }); }
-    for (let g = gLo; g <= gHi; g++) { const b = L1h(g); if (onScreen(b)) cardHeaders.push({ g, b }); }
+    // swipe-from-the-top: the pinned stack owns the top, so nothing stacks above the current item
+    for (let i = lo; i <= hi; i++) { if (topMode && i < index) continue; const b = L1(i); if (onScreen(b)) cards.push({ i, b }); }
+    for (let g = gLo; g <= gHi; g++) { if (topMode && slotOfGroup(g) < slotCur) continue; const b = L1h(g); if (onScreen(b)) cardHeaders.push({ g, b }); }
   }
   const lerpBox = (A, Bx, t) => ({ x: A.x + (Bx.x - A.x) * t, y: A.y + (Bx.y - A.y) * t, w: A.w + (Bx.w - A.w) * t, h: A.h + (Bx.h - A.h) * t });
   if (s > 1 && s < 3) {
