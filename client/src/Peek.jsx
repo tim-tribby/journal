@@ -39,8 +39,8 @@ export function nearestStage(dx, vw, skipCards = false, skipAll = false) {
 const CARD_GAP = 52, H1 = 104, G1 = 8, HH1 = 30;  // stage 1: cards (+ group heading slots)
 const CELL = 40, G4 = 4, HDR = 30, GRP = 14, ROW = 34; // stage 2: icon grid, named current row
 const BOOK_HDR = 64;                                     // book name above a book's first group
-const OUT_H = 34, OUT_BOOK_H = 52, OUT_DIV_H = 46;       // rows: group / book / division heading
-const CHIP_H = 32, CHIP_GAP = 8, TILE_PAD = 4;             // division tiles with book chips (tight tail)
+const OUT_H = 34, OUT_BOOK_H = 52, OUT_DIV_H = 40;       // rows: group / book / division heading
+const CHIP_H = 28, CHIP_GAP = 4, TILE_PAD = 10;            // division tiles with book names (quiet)
 const TRAIL = 0.14;
 
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
@@ -164,7 +164,7 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
     const entry = { id: b.id, name: b.name, g: groups.findIndex((gr) => gr.bookId === b.id) };
     if (last && last.name === name) last.books.push(entry); else divisions.push({ name, icon: b.division?.icon, books: [entry] });
   }
-  const chipW = (name) => Math.min(textWidth, 26 + name.length * 8.6);
+  const chipW = (name) => Math.min(textWidth, 22 + name.length * 9);
   const tileLayout = (d) => {              // chips wrapped into rows
     const rows = []; let x = 0, row = [];
     for (const bk of d.books) { const w = chipW(bk.name); if (x + w > textWidth && row.length) { rows.push(row); row = []; x = 0; } row.push({ ...bk, x, w }); x += w + CHIP_GAP; }
@@ -375,7 +375,7 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
         </button>
       ))}
       {tileRows.map(({ d, rows, b }) => (
-        <div key={`t${d}`} className="peek-tile" style={{ width: b.w, height: b.h, transform: `translate(${b.x + tilesInX + outX}px, ${b.y + scroll}px)`, opacity: t23 * (1 - out) }}>
+        <div key={`t${d}`} className={`peek-tile ${d === dCur ? "current" : ""}`} style={{ width: b.w, height: b.h, transform: `translate(${b.x + tilesInX + outX}px, ${b.y + scroll}px)`, opacity: t23 * (1 - out) }}>
           <div className="peek-tile-head">{divisions[d].icon && <Icon name={divisions[d].icon} />}<span>{divisions[d].name}</span></div>
           {rows.map((row, ri) => row.map((bk) => (
             <button type="button" key={bk.id} data-outline={`chip:${bk.id}`}
