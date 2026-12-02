@@ -39,7 +39,7 @@ export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
     const root = rootRef.current;
     const safeTop = root ? parseFloat(getComputedStyle(root).getPropertyValue("--sat")) || 0 : 0;
     const slots = {}; let t = safeTop + PAD_TOP;
-    ["h1", "group", "h2", "h3"].forEach((k, i) => { slots[k] = t; t += (model.current.levels[i][0]?.height ?? 0) + GAP; });
+    ["h1", "group", "h2", "h3"].forEach((k, i) => { const h = model.current.levels[i][0]?.height ?? 0; slots[k] = t; if (h) t += h + GAP; });
     scrollRef.current.stickySlots = slots;
     update();
   };

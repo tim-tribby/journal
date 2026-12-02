@@ -633,7 +633,7 @@ export default function App() {
           >
             {s.firstOfBook && <h1 id={s.bookId}>{s.bookName}</h1>}
             {s.firstOfGroup && <div className="group-label">{s.groupName}</div>}
-            {s.firstOfChapter && <h2>{s.chapter}</h2>}
+            {s.firstOfChapter && settings.byChapter && <h2>{s.chapter}</h2>}
             {s.heading && <h3><Icon name={iconFor(s.heading)} />{s.heading}</h3>}
             <p>
               {s.verses.map((v) => (

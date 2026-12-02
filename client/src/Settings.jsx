@@ -32,7 +32,7 @@ export default function Settings({ settings, onChange }) {
           <label className="settings-row">
             <span>
               <b>By chapter</b>
-              <small>{settings.byChapter ? "Chapters are the unit: numbers replace section names." : "Sections are the unit: headed passages with icons."}</small>
+              <small>{settings.byChapter ? "Chapters are the unit: chapter numbers, no section names." : "Sections are the unit: headed passages with icons, no chapter labels."}</small>
             </span>
             <button type="button" role="switch" aria-checked={settings.byChapter} className={`switch ${settings.byChapter ? "on" : ""}`}
               onClick={() => toggle("byChapter")}>
