@@ -639,11 +639,12 @@ export default function App() {
     const maxY = panel ? Math.max(0, panel.offsetTop + panel.offsetHeight + 40 - viewH()) : 0;
     c.y = Math.min(maxY, Math.max(0, c.y + dy)); applyCoverScroll();
   };
-  const coverDown = (e) => { if (e.target.closest("button")) return; const c = coverScroll.current; cancelAnimationFrame(c.raf); c.drag = { id: e.pointerId, y: e.clientY, t: e.timeStamp, v: 0, moved: 0 }; e.currentTarget.setPointerCapture?.(e.pointerId); };
+  const coverDown = (e) => { const c = coverScroll.current; cancelAnimationFrame(c.raf); c.drag = { id: e.pointerId, y: e.clientY, t: e.timeStamp, v: 0, moved: 0, onButton: !!e.target.closest("button") }; e.currentTarget.setPointerCapture?.(e.pointerId); };
   const coverMove = (e) => { const d = coverScroll.current.drag; if (!d || d.id !== e.pointerId) return; const dy = d.y - e.clientY, dt = Math.max(1, e.timeStamp - d.t); d.moved += Math.abs(dy); d.v = 0.6 * d.v + 0.4 * (dy / dt); d.y = e.clientY; d.t = e.timeStamp; coverScrollBy(dy); };
   const coverUp = (e) => {
     const c = coverScroll.current, d = c.drag; if (!d || d.id !== e.pointerId) return; c.drag = null;
-    if (d.moved < 6) { setSpot(null); return; }                                  // a tap on the cover dismisses
+    if (d.moved < 6) { if (!d.onButton) setSpot(null); return; }                 // a tap on empty cover dismisses; on a result, the click runs
+    coverRef.current.dataset.dragged = String(performance.now() + 400);          // a drag must not also click a result
     let v = e.timeStamp - d.t > 80 ? 0 : Math.max(-2, Math.min(2, d.v)), last = performance.now();
     const step = (t) => { const dt = t - last; last = t; coverScrollBy(v * dt); v *= Math.pow(0.94, dt / 16.7); if (Math.abs(v) > 0.03) c.raf = requestAnimationFrame(step); };
     if (Math.abs(v) > 0.1) c.raf = requestAnimationFrame(step);
@@ -821,7 +822,8 @@ export default function App() {
           onPick={jumpChapter} onPickBook={(b) => setNav({ bookId: b, chapter: nav.bookId === b ? nav.chapter : 0 })} onClose={() => setNav(null)} />
       )}
       <div ref={coverRef} className="spotcover" aria-hidden={!spot}
-        onPointerDown={coverDown} onPointerMove={coverMove} onPointerUp={coverUp} onPointerCancel={coverUp}>
+        onPointerDown={coverDown} onPointerMove={coverMove} onPointerUp={coverUp} onPointerCancel={coverUp}
+        onClickCapture={(e) => { if (performance.now() < Number(coverRef.current?.dataset.dragged || 0)) { e.stopPropagation(); e.preventDefault(); } }}>
         <div className="cover-scroll">
           {spot && <SpotInfo spot={spot} sectionsByRef={(ref) => sections.find((x) => x.refs.includes(ref))} onJump={jump}
             anchorLeft={(mainRef.current?.getBoundingClientRect().left ?? 0)} />}
