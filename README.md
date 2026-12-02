@@ -83,14 +83,10 @@ again on the view) to move through the stages; drag left to go back:
    its group's icons above and below it under the **group** name, and the
    other groups stacked beyond (`server/data/groups.json`, e.g. "Creation",
    "Abraham"; books without entries group by chapter)
-3. the current group's icons stay (the named row becomes a plain icon), the
-   other groups leave to the right, and an outline slides in from the left
-   above and below the frozen grid: group names, book names, and the
-   traditional divisions (Pentateuch, Historical Books, Prophets, Gospels,
-   Letters…; `server/data/divisions.json`) with an icon each
-4. the current book's name and group rows stay, the icons dissolve, the other
-   books leave to the right, and division tiles arrive from the left, each
-   listing its books as chips
+3. the icons dissolve and the other groups leave to the right; the current
+   book's name and group rows remain, and division tiles arrive from the left
+   (Pentateuch, Historical Books, Prophets, Gospels, Letters…;
+   `server/data/divisions.json`), each with an icon and its books as chips
 
 Moving the finger vertically while dragging highlights the item under it.
 After release, drag up/down to scroll the list, and tap a name, icon or book
