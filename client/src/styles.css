@@ -90,7 +90,7 @@ main {
 main { position: relative; }
 .verse { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: default; }
 .section h1, .section h2, .section h3 { cursor: pointer; }
-.section h2, .section h3 { touch-action: none; }
+.section h1, .section h2, .section h3 { touch-action: none; }
 .verse sup { padding: 0 2px; }
 
 /* words only exist as spans while something in that verse is focused */

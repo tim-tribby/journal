@@ -101,7 +101,7 @@ to its row in the division view.
 **Headings are live:** tap a chapter or section heading (on the page or
 pinned at the top), or start a rightward drag on one, and the swipe opens at
 that section and goes straight to the icon grid, skipping the tiles for that
-gesture only.
+gesture only. A book name goes straight to the division view (all the books).
 
 ### Left-edge drag: peek
 

@@ -18,17 +18,19 @@ import { viewH } from "./interaction/dom.js";
 
 // With `skipCards` the card stage is left out: the first drag goes straight
 // from the page to the icon grid.
-export function breakpoints(vw, skipCards = false) {
+// `skipAll` goes from the page straight to the division view (books).
+export function breakpoints(vw, skipCards = false, skipAll = false) {
   const p1 = Math.round(vw * 0.4), st = Math.round(vw * 0.3);
+  if (skipAll) return [0, p1];
   return skipCards ? [0, p1, p1 + st] : [0, p1, p1 + st, p1 + 2 * st];
 }
-export function stageOf(dx, vw, skipCards = false) {
-  const B = breakpoints(vw, skipCards), last = B.length - 1;
+export function stageOf(dx, vw, skipCards = false, skipAll = false) {
+  const B = breakpoints(vw, skipCards, skipAll), last = B.length - 1;
   for (let k = 0; k < last; k++) if (dx < B[k + 1]) return k + Math.max(0, dx - B[k]) / (B[k + 1] - B[k]);
   return last + Math.min(0.5, (dx - B[last]) / 300);
 }
-export function nearestStage(dx, vw, skipCards = false) {
-  const B = breakpoints(vw, skipCards);
+export function nearestStage(dx, vw, skipCards = false, skipAll = false) {
+  const B = breakpoints(vw, skipCards, skipAll);
   let best = 0;
   for (let k = 0; k < B.length; k++) if (Math.abs(dx - B[k]) < Math.abs(dx - B[best])) best = k;
   return best;
@@ -48,15 +50,16 @@ const sectionTitle = (s) => s.heading ?? `${s.bookName} ${s.chapter}`;
 const Mark = ({ sec }) => (sec.num != null ? <span className="peek-num">{sec.num}</span> : <Icon name={iconFor(sectionTitle(sec))} />);
 const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 220);
 
-export default function Peek({ peek, sections, groups, books, skipCards = false, onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
+export default function Peek({ peek, sections, groups, books, skipCards = false, skipAll = false, onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
   const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null, topMode = null, stackBottom = 0 } = peek;
   const vw = window.innerWidth, vh = viewH();
-  const B = breakpoints(vw, skipCards);
-  const real = stageOf(dx, vw, skipCards);
+  const B = breakpoints(vw, skipCards, skipAll);
+  const real = stageOf(dx, vw, skipCards, skipAll);
   // `s` is the virtual stage the layouts are written against (1 = cards,
   // 2 = grid, 3 = tiles). Skipping cards shifts the real stage up by one so
-  // the first drag plays "page slides away" and "grid arrives" together.
-  const s = skipCards ? real + 1 : real;
+  // the first drag plays "page slides away" and "grid arrives" together;
+  // skipping everything shifts by two (page → division view).
+  const s = skipAll ? real + 2 : skipCards ? real + 1 : real;
   const reveal = clamp01(real);
   const t12 = ease(s - 1), t23 = ease(s - 2);
   const over = 0;
@@ -87,7 +90,7 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
       }
       return wrap;
     };
-    for (const ref of [aboveRef, bandRef, belowRef]) ref.current.replaceChildren(build());
+    for (const ref of [aboveRef, bandRef, belowRef]) if (ref.current) ref.current.replaceChildren(build());
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- stage 1: card stack (items + group heading slots) ----------------------
@@ -188,7 +191,7 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
     for (let g = gLo; g <= gHi; g++) { if (topMode && slotOfGroup(g) < slotCur) continue; const b = L1h(g); if (onScreen(b)) cardHeaders.push({ g, b }); }
   }
   const lerpBox = (A, Bx, t) => ({ x: A.x + (Bx.x - A.x) * t, y: A.y + (Bx.y - A.y) * t, w: A.w + (Bx.w - A.w) * t, h: A.h + (Bx.h - A.h) * t });
-  if (s > 1 && s < 3) {
+  if (s > 1 && s < 3 && !skipAll) {
     for (let i = lo; i <= hi; i++) { const b = L4(i); if (onScreen(b)) grid.push({ i, b, inCur: sections[i].gidx === gc }); }
     for (let g = gLo; g <= gHi; g++) {
       const isCurBook = groups[g].bookId === cur.bookId;
