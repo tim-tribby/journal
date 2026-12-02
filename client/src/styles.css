@@ -351,7 +351,11 @@ main.body-scroll { cursor: grab; }
 
 /* ---- pinned headings (see Sticky.jsx) ---- */
 .sticky { position: absolute; top: 0; left: 0; right: 0; z-index: 12; pointer-events: none; --sat: env(safe-area-inset-top, 0px); }
-.sticky.hidden { visibility: hidden; } /* the peek takes over instantly; its layers are clipped where the stack was */
+.sticky.hidden { display: none; } /* the peek takes over instantly; its layers are clipped where the stack was */
+/* swipe-from-the-top: the current item's label must coincide with the pinned h3 */
+.peek-item.tm .peek-item-head { padding-left: 0; }
+.peek-item.tm .peek-item-head b { font-size: 14px; color: #d6d8d8; }
+.peek-item.tm.lit .peek-item-head b { color: #ffe9b8; }
 .sticky-backdrop { position: absolute; top: 0; left: 0; right: 0; height: var(--stack-bottom, 0px); background: #2b3031; }
 .sticky.empty .sticky-backdrop { height: var(--sat); }
 .sticky-slot { position: absolute; left: 0; right: 0; overflow: hidden; visibility: hidden; }

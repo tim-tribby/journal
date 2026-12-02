@@ -109,7 +109,9 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
       L1box.set(slot, { x: textLeft, y: top, w: textWidth, h }); top += h + G1;
     }
   }
-  const L1 = (i) => (i === index ? { x: textLeft, y: anchorY, w: textWidth, h: 34 } : L1box.get(slotOfItem(i)) ?? null);
+  const L1 = (i) => (i === index
+    ? (topMode ? { x: textLeft, y: topMode.anchorY, w: textWidth, h: topMode.anchorH } : { x: textLeft, y: anchorY, w: textWidth, h: 34 })
+    : L1box.get(slotOfItem(i)) ?? null);
   const L1h = (g) => L1box.get(slotOfGroup(g)) ?? null;
 
   // ---- stage 2: icon grid under group headings; the current section is a
@@ -297,7 +299,7 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
         const op = isCur ? (s < 1 ? reveal : cardOp) : cardOp;
         return (
           <button type="button" key={`c${sec.key}`} data-index={i}
-            className={`peek-item peek-card ${isCur ? "current" : ""} ${isLit("section", i) ? "lit" : ""}`}
+            className={`peek-item peek-card ${isCur ? "current" : ""} ${isCur && topMode ? "tm" : ""} ${isLit("section", i) ? "lit" : ""}`}
             style={{ width: b.w, height: b.h, transform: `translate(${b.x + sx + (pickedIs(i) ? 0 : outX)}px, ${b.y + scroll}px)`, opacity: op * (1 - out) }}
             onClick={(e) => onPick(i, e.currentTarget.getBoundingClientRect().top)}>
             <span className="peek-item-head" style={{ height: Math.min(b.h, 40) }}>
