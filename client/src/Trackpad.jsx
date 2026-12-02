@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { viewH } from "./interaction/dom.js";
 
 // The document never scrolls natively. The body is locked and <main> is moved
 // with a composited translate3d, driven only from this trackpad. This avoids
@@ -18,7 +19,7 @@ export default function Trackpad({ mainRef, scrollRef, onTap, hidden = false }) 
   const maxY = () => {
     const el = mainRef.current;
     if (!el) return 0;
-    return Math.max(0, el.offsetHeight - window.innerHeight);
+    return Math.max(0, el.offsetHeight - viewH());
   };
 
   // `x` is a transient horizontal offset used by the peek stage's exit animation.

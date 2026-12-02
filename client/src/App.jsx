@@ -11,8 +11,20 @@ import Settings, { loadSettings } from "./Settings.jsx";
 import { useGestures } from "./interaction/useGestures.js";
 import { actionsFor } from "./interaction/actions.js";
 import {
-  wordAt, wordsInPolygon, rangeFromOffsets, relRects, elRects, lineEndOffset, verseText, verseAtY, caretAt,
+  wordAt, wordsInPolygon, rangeFromOffsets, relRects, elRects, lineEndOffset, verseText, verseAtY, caretAt, viewH,
 } from "./interaction/dom.js";
+
+// iOS standalone sometimes reports a viewport that is shorter than the screen
+// by the status-bar height while still drawing under it, leaving a blank band
+// at the bottom. Size the page to the screen in that case.
+function fitStandaloneViewport() {
+  const sa = window.navigator.standalone;
+  const short = screen.height - window.innerHeight;
+  const portrait = window.innerWidth === screen.width;
+  const h = sa && portrait && short > 0 && short < 120 ? `${screen.height}px` : "";
+  document.documentElement.style.height = h;
+  document.body.style.height = h;
+}
 
 const WORD = /[A-Za-z'’]/;
 const EDGE = 28; // px: left/right edge tap zones
@@ -110,7 +122,7 @@ export default function App() {
       let found = null;
       for (const sec of m.querySelectorAll(".section")) {
         const r = sec.getBoundingClientRect();
-        if (r.bottom < 90 || r.top > window.innerHeight) continue;
+        if (r.bottom < 90 || r.top > viewH()) continue;
         for (const v of sec.querySelectorAll(".verse")) { const vr = v.getBoundingClientRect(); if (vr.bottom > 90) { found = v; break; } }
         if (found) break;
       }
@@ -144,6 +156,12 @@ export default function App() {
   const [debugLines, setDebugLines] = useState(null);
 
   useEffect(() => { fetchGospels().then(setBooks).catch((e) => setError(e.message)); }, []);
+  useEffect(() => {
+    fitStandaloneViewport();
+    window.addEventListener("resize", fitStandaloneViewport);
+    window.addEventListener("orientationchange", fitStandaloneViewport);
+    return () => { window.removeEventListener("resize", fitStandaloneViewport); window.removeEventListener("orientationchange", fitStandaloneViewport); };
+  }, []);
 
   // #hash deep links (e.g. #luke or #john-3). Re-run once web fonts are in,
   // since the swap reflows the whole document.
@@ -192,7 +210,7 @@ export default function App() {
   const anchorFor = (rects, nearY) => {
     if (!rects.length) return null;
     const m = main().getBoundingClientRect();
-    const vw = window.innerWidth, vh = window.innerHeight;
+    const vw = window.innerWidth, vh = viewH();
     const chipsW = Math.min(290, vw - 100), chipsH = 76;
     const first = rects[0], last = rects[rects.length - 1];
     let top = nearY != null ? nearY + 26 : last.top + last.height + 10;
@@ -227,7 +245,7 @@ export default function App() {
     const id = requestAnimationFrame(() => {
       const el = main()?.querySelector(".hole");
       if (!el) return;
-      const r = el.getBoundingClientRect(), vh = window.innerHeight;
+      const r = el.getBoundingClientRect(), vh = viewH();
       dbg("hole-rect", Math.round(r.top), Math.round(r.height), vh);
       if (r.top > vh * 0.55) glide(r.top - vh * 0.3);
       else if (r.top < 0) glide(r.top - 80);
@@ -568,7 +586,7 @@ export default function App() {
     if (!debugOn) { setDebugLines(null); return; }
     const t = setInterval(() => {
       const probe = document.querySelector(".statusbar-shield");
-      const metrics = `vp ${window.innerWidth}x${window.innerHeight} screen ${screen.width}x${screen.height} body ${Math.round(document.body.getBoundingClientRect().height)} shield ${probe ? Math.round(probe.getBoundingClientRect().height) : "?"} standalone ${window.navigator.standalone ? "y" : "n"}`;
+      const metrics = `vp ${window.innerWidth}x${window.innerHeight} screen ${screen.width}x${screen.height} body ${Math.round(document.body.getBoundingClientRect().height)} html ${document.documentElement.clientHeight} shield ${probe ? Math.round(probe.getBoundingClientRect().height) : "?"} standalone ${window.navigator.standalone ? "y" : "n"}`;
       setDebugLines([metrics, ...window.__gospels.log.slice(-8).map((a) => a.join(" "))]);
     }, 250);
     return () => clearInterval(t);

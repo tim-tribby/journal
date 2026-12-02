@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { Icon, iconFor } from "./icons.jsx";
+import { viewH } from "./interaction/dom.js";
 
 // The "peek" stage, driven by how far the finger has travelled to the right.
 //   0→1  the band of lines around the finger freezes, the rest of the page
@@ -49,7 +50,7 @@ const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 220);
 
 export default function Peek({ peek, sections, groups, books, skipCards = false, onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
   const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null } = peek;
-  const vw = window.innerWidth, vh = window.innerHeight;
+  const vw = window.innerWidth, vh = viewH();
   const B = breakpoints(vw, skipCards);
   const real = stageOf(dx, vw, skipCards);
   // `s` is the virtual stage the layouts are written against (1 = cards,

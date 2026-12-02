@@ -187,3 +187,9 @@ export function verseAtY(mainEl, y) {
   }
   return best ? best.querySelector(".verse") : null;
 }
+
+// Height of the page area. On some iOS standalone launches window.innerHeight
+// is short by the status bar; App sizes <body> to the real screen, so prefer it.
+export function viewH() {
+  return document.body?.clientHeight || window.innerHeight;
+}
