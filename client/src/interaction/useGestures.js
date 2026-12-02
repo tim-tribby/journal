@@ -57,8 +57,13 @@ export function classify(pts) {
 // anywhere (freePeekStart), and taps, ink and classification are off.
 // `anywherePeek()` true lets a clearly rightward drag from anywhere on the
 // page become the peek (instead of a strike), via freePeekStart.
+// Press spotlight: `onPressStart(pt, target)` runs on pointer-down and may
+// claim the press (return true). A drag within PRESS_GRACE cancels it
+// (onPressCancel) and the stroke continues as a normal gesture; otherwise the
+// press commits on release (onPressCommit) instead of a tap.
+const PRESS_GRACE = 500;
 export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, onStrike, onLasso, onScribble, onInk, onInkEnd,
-  freeMode, freePeekStart, onFreeScroll, onFreeScrollEnd, onFreeTap, anywherePeek }) {
+  freeMode, freePeekStart, onFreeScroll, onFreeScrollEnd, onFreeTap, anywherePeek, onPressStart, onPressCancel, onPressCommit }) {
   const g = useRef(null);
 
   const onPointerDown = (e) => {
@@ -72,7 +77,8 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
       return;
     }
     const edge = edgeStart?.(pt, e.target);
-    g.current = { id: e.pointerId, pts: [pt], target: e.target, edge: !!edge, moved: 0 };
+    const press = !edge && !!onPressStart?.(pt, e.target);
+    g.current = { id: e.pointerId, pts: [pt], target: e.target, edge: !!edge, moved: 0, press, t0: e.timeStamp };
     if (edge) e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const onPointerMove = (e) => {
@@ -99,6 +105,11 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
       return;
     }
     if (s.edge) { onEdgeMove?.(pt, pt.x - s.pts[0].x, pt.y - s.pts[0].y); return; }
+    if (s.press) {
+      if (s.moved < TAP_MOVE) return;                         // still a press
+      if (pt.t - s.t0 < PRESS_GRACE) { s.press = false; onPressCancel?.(); } // dragged early: hand off to gestures
+      else return;                                             // late movement: ignore, the press stands
+    }
     // a decisive rightward drag anywhere can become the peek
     if (!s.peekChecked && anywherePeek?.()) {
       const dx0 = pt.x - s.pts[0].x, dy0 = pt.y - s.pts[0].y;
@@ -133,6 +144,7 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
       else onEdgeEnd?.(pt, pt.x - s.pts[0].x);
       return;
     }
+    if (s.press) { suppressClicksUntil = performance.now() + 400; onInkEnd?.("none"); onPressCommit?.(); return; }
     // A cancel after real movement is almost always the browser deciding to
     // "scroll" something that cannot scroll; keep what was drawn.
     const kind = cancelled && s.pts.length < 3 ? { type: "none" } : classify(s.pts);

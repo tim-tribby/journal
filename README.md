@@ -77,6 +77,15 @@ heading once per layout, and each frame pins a clone of the current one over
 an opaque backdrop (so nothing shows twice). Jumps land the target's lowest
 heading exactly in its slot.
 
+### Press a word (trackpad mode)
+
+Press and hold a word: on touch-down the page dims to just that word and its
+parent headings, and a panel beneath it shows the word, its reference, how
+many verses use it (by book), a few other places it appears, parallels to the
+verse, and any notes. Drag within half a second and the press cancels and the
+stroke becomes an ordinary ink gesture. Release keeps the panel; tap the
+trackpad to return.
+
 ### Settings: by section or by chapter
 
 The gear in the bottom-right opens a sheet with one switch, **By chapter**.

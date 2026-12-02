@@ -9,6 +9,7 @@ import Hole from "./Hole.jsx";
 import Peek, { breakpoints, nearestStage } from "./Peek.jsx";
 import Settings, { loadSettings } from "./Settings.jsx";
 import Sticky from "./Sticky.jsx";
+import SpotInfo from "./SpotInfo.jsx";
 import { useGestures } from "./interaction/useGestures.js";
 import { actionsFor } from "./interaction/actions.js";
 import {
@@ -148,6 +149,7 @@ export default function App() {
   const [hole, setHole] = useState(null);     // { ref, offset, panel }
   const [nav, setNav] = useState(null);       // { bookId, chapter }
   const [peek, setPeek] = useState(null);     // left-edge drag stage (see Peek.jsx)
+  const [spot, setSpot] = useState(null);     // pressed-word spotlight: { ref, verse, start, end, word, anchor, committed }
   // Where jumped-to content lands: the target section's first heading goes
   // exactly into its pinned slot (book / group / chapter / section), so the
   // stack above it reads correctly on arrival. Slot tops mirror Sticky.jsx.
@@ -278,7 +280,7 @@ export default function App() {
 
   const tapTimes = useRef([]);
   const reset = useCallback(() => {
-    dbg("reset"); setFocus(null); setHole(null); setNav(null); setPeek(null);
+    dbg("reset"); setFocus(null); setHole(null); setNav(null); setPeek(null); setSpot(null);
     // Triple-tap the trackpad to toggle the on-screen debug log.
     const now = performance.now();
     tapTimes.current = [...tapTimes.current.filter((t) => now - t < 700), now];
@@ -588,6 +590,24 @@ export default function App() {
     setNav({ bookId: meta.bookId, chapter: meta.chapter });
   };
 
+  // ---- press spotlight (trackpad mode) ----------------------------------------
+  const pressStart = (pt, target) => {
+    if (settings.bodyScroll || peek || nav) return false;
+    const hit = wordAt(pt.x, pt.y);
+    if (!hit) return false;
+    const rects = relRects(rangeFromOffsets(hit.verseEl, hit.start, hit.end), main());
+    if (!rects.length) return false;
+    const last = rects[rects.length - 1];
+    const verse = Number(hit.ref.split("-").pop());
+    setFocus(null); setHole(null);
+    setSpot({ ref: hit.ref, verse, start: hit.start, end: hit.end, word: hit.word, committed: false,
+      anchor: { left: 0, top: last.top + last.height + 14, width: main().clientWidth - 40 } });
+    dbg("press", hit.word);
+    return true;
+  };
+  const pressCancel = () => { dbg("press-cancel"); setSpot(null); };
+  const pressCommit = () => { dbg("press-commit"); setSpot((sp) => (sp ? { ...sp, committed: true } : sp)); };
+
   const gestures = useGestures({
     ignore: (t) => !!t.closest?.(".hints, .hole, .navrail, .trackpad, .peek"),
     edgeStart: (pt, target) => {
@@ -601,6 +621,7 @@ export default function App() {
     freeMode: () => settings.bodyScroll,
     freePeekStart: (pt, target) => { const hh = headingHit(pt, target); return hh ? startPeek(pt, true, hitOpts(hh)) : startPeek(pt, true); },
     anywherePeek: () => settings.peekFromTop,
+    onPressStart: pressStart, onPressCancel: pressCancel, onPressCommit: pressCommit,
     onFreeTap: (pt, target) => {
       if (peek) return exitPeek();
       const hh = headingHit(pt, target);
@@ -615,6 +636,7 @@ export default function App() {
       dbg("tap", Math.round(pt.x), Math.round(pt.y), el.tagName, el.className);
       pendingPeek.current = null;
       if (peek) return exitPeek();
+      if (spot) return setSpot(null);
       if (pt.x < EDGE) return openNavAt(pt.y);
       if (pt.x > window.innerWidth - EDGE) {
         const v = verseAtY(main(), pt.y); const meta = sectionMeta(v);
@@ -685,11 +707,11 @@ export default function App() {
   return (
     <>
       <div className="statusbar-shield" aria-hidden="true" />
-      <main ref={mainRef} {...gestures} className={`${focus || hole ? "has-focus" : ""} ${peek && !peek.leaving ? "peeking" : ""} ${settings.bodyScroll ? "body-scroll" : ""}`}>
+      <main ref={mainRef} {...gestures} className={`${focus || hole ? "has-focus" : ""} ${peek && !peek.leaving ? "peeking" : ""} ${settings.bodyScroll ? "body-scroll" : ""} ${spot ? "spotlight" : ""}`}>
         {sections.map((s, i) => (
           <section
             key={s.key}
-            className="section"
+            className={`section ${spot && s.refs.includes(spot.ref) ? "spot-section" : ""}`}
             data-index={i}
             data-book={s.bookId}
             data-chapter={s.chapter}
@@ -707,7 +729,7 @@ export default function App() {
                   {SHOW_VERSE_NUMBERS && <sup>{v.verse}</sup>}
                   <VerseBody
                     text={v.text}
-                    parts={focus?.parts?.[v.ref] ?? null}
+                    parts={focus?.parts?.[v.ref] ?? (spot?.ref === v.ref ? [{ start: spot.start, end: spot.end }] : null)}
                     cut={hole?.ref === v.ref ? hole.offset : null}
                     holeNode={holeNode}
                   />
@@ -719,6 +741,7 @@ export default function App() {
         ))}
         <Overlay ref={overlayRef} focusRects={hole ? [] : (focus?.rects ?? [])} focusKey={focus?.key} marks={markRects} flashes={flashes} />
         {focus && !hole && <Hints anchor={focus.anchor} actions={actions} onCommit={commit} />}
+        {spot && <SpotInfo spot={spot} sectionsByRef={(ref) => sections.find((x) => x.refs.includes(ref))} onJump={jump} />}
       </main>
       {peek && (
         <Peek peek={peek} sections={sections} groups={groups} books={books} skipCards={settings.skipCards || !!peek.skip} skipAll={!!peek.skipAll} bookLayout={settings.bookLayout} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}

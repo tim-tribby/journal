@@ -396,3 +396,26 @@ main.body-scroll { cursor: grab; }
   flex: none; max-width: 150px; background: rgba(255, 255, 255, 0.08); color: #e2e2e2; border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 8px; padding: 6px 8px; font: 500 13px "Inter", system-ui, sans-serif; -webkit-appearance: none; appearance: none;
 }
+
+/* ---- press spotlight: only the pressed word and its parent headings remain ---- */
+main.spotlight .section { transition: opacity 0.3s ease; }
+main.spotlight .section:not(.spot-section) { opacity: 0; }
+main.spotlight .spot-section .verse { color: transparent; transition: color 0.3s ease; }
+main.spotlight .spot-section .verse .w.focused { color: #fff; text-shadow: 0 0 14px rgba(255, 255, 255, 0.35); }
+main.spotlight .spot-section .verse .w.near { color: transparent; }
+main.spotlight .overlay, main.spotlight .hints { opacity: 0; }
+.spot {
+  position: absolute; z-index: 6; font-family: "Inter", system-ui, sans-serif; color: #d6d8d8;
+  animation: hint-in 0.35s cubic-bezier(.2,.8,.2,1) 0.15s both;
+  -webkit-user-select: text; user-select: text;
+}
+.spot-word { font: 600 34px/1.1 "Fraunces", Georgia, serif; color: #fff; letter-spacing: -0.01em; }
+.spot-ref { margin-top: 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa0a1; }
+.spot-block { margin-top: 18px; }
+.spot-label { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #9aa0a1; margin-bottom: 6px; }
+.spot-books { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: #c9ccc8; }
+.spot-books b { font-weight: 600; color: #e2e2e2; }
+.spot-item { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 6px 0; color: inherit; cursor: pointer; border-top: 1px solid rgba(255,255,255,0.06); }
+.spot-item b { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa0a1; margin-bottom: 2px; }
+.spot-item i { display: block; font-style: normal; font: 400 15px/1.45 "Fraunces", Georgia, serif; color: #e2e2e2; }
+.spot-note { font: 400 15px/1.5 "Fraunces", Georgia, serif; color: #e2e2e2; }
