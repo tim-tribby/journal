@@ -98,6 +98,11 @@ current one, the band is its text under the stack, the pinned book and group
 labels stay in place through the first two stages, and the group label travels
 to its row in the division view.
 
+**Books layout** (dropdown): how the division view lays out the 66 books,
+each within one to two screens: Flowing names, Three columns (left / centre /
+right aligned), Bookshelf (spines sized by length), Abbreviations (one
+screen), Index (two tight columns).
+
 **Headings are live:** tap a chapter or section heading (on the page or
 pinned at the top), or start a rightward drag on one, and the swipe opens at
 that section and goes straight to the icon grid, skipping the tiles for that

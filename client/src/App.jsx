@@ -721,7 +721,7 @@ export default function App() {
         {focus && !hole && <Hints anchor={focus.anchor} actions={actions} onCommit={commit} />}
       </main>
       {peek && (
-        <Peek peek={peek} sections={sections} groups={groups} books={books} skipCards={settings.skipCards || !!peek.skip} skipAll={!!peek.skipAll} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
+        <Peek peek={peek} sections={sections} groups={groups} books={books} skipCards={settings.skipCards || !!peek.skip} skipAll={!!peek.skipAll} bookLayout={settings.bookLayout} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
           onScrollBy={(dy) => setPeek((p) => (p ? { ...p, scroll: (p.scroll ?? 0) + dy } : p))}
           onDragX={dragPeekX} onDragXEnd={() => snapPeek(peekDx.current)} />
       )}

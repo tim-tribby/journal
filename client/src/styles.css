@@ -371,3 +371,28 @@ main.body-scroll { cursor: grab; }
 .peek-topval > * { margin: 0 !important; }
 .peek-topval.group .group-label { display: flex; align-items: center; height: 100%; transition: color 0.2s; }
 .peek-topval.group.lit .group-label { color: #ffe9b8; }
+
+/* ---- books layouts ---- */
+.peek-chip > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.peek-chip.col0, .peek-chip.col1, .peek-chip.col2 { font-size: 13px; padding: 0; border-radius: 0; }
+/* in the column and index layouts the pill hugs the name, not the cell */
+.peek-chip.col0.current, .peek-chip.col1.current, .peek-chip.col2.current, .peek-chip.idx.current { background: none; }
+.peek-chip.col0.current > span, .peek-chip.col1.current > span, .peek-chip.col2.current > span, .peek-chip.idx.current > span { background: rgba(255, 233, 184, 0.14); border-radius: 999px; padding: 3px 9px; margin: 0 -9px; }
+.peek-chip.col1 { justify-content: center; }
+.peek-chip.col2 { justify-content: flex-end; }
+.peek-chip.idx { font-size: 14px; padding: 0 6px; border-radius: 4px; }
+.peek-chip.abbr { font: 500 12px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.04em; justify-content: center; padding: 0; border-radius: 6px; color: #a8adac; }
+.peek-chip.spine {
+  padding: 0; border-radius: 3px 3px 0 0; justify-content: center; align-items: flex-end;
+  background: rgba(255, 255, 255, 0.06); border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
+.peek-chip.spine > span {
+  writing-mode: vertical-rl; transform: rotate(180deg); font: 500 10px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.04em;
+  padding: 6px 0; max-height: 100%; color: #b8bcbb;
+}
+.peek-chip.spine.current { background: rgba(255, 233, 184, 0.22); }
+.peek-chip.spine.current > span { color: #ffe9b8; }
+.select {
+  flex: none; max-width: 150px; background: rgba(255, 255, 255, 0.08); color: #e2e2e2; border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px; padding: 6px 8px; font: 500 13px "Inter", system-ui, sans-serif; -webkit-appearance: none; appearance: none;
+}

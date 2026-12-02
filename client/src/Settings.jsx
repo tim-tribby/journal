@@ -4,7 +4,15 @@ import { useEffect, useState } from "react";
 // sheet of toggles. Settings persist in localStorage under "gospels.settings".
 
 const KEY = "gospels.settings";
-const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false };
+const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow" };
+
+export const BOOK_LAYOUTS = [
+  { id: "flow", name: "Flowing names", hint: "Names wrap under each division." },
+  { id: "columns", name: "Three columns", hint: "Left, centre and right aligned columns." },
+  { id: "shelf", name: "Bookshelf", hint: "Spines, taller for longer books." },
+  { id: "abbr", name: "Abbreviations", hint: "Gen · Exo · Lev … the whole Bible in one screen." },
+  { id: "index", name: "Index", hint: "Two tight columns, like a table of contents." },
+];
 
 export function loadSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { return { ...DEFAULTS }; }
@@ -15,6 +23,7 @@ export default function Settings({ settings, onChange }) {
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(settings)); }, [settings]);
 
   const toggle = (k) => onChange({ ...settings, [k]: !settings[k] });
+  const set = (k, v) => onChange({ ...settings, [k]: v });
 
   return (
     <>
@@ -68,6 +77,15 @@ export default function Settings({ settings, onChange }) {
               onClick={() => toggle("peekFromTop")}>
               <i />
             </button>
+          </label>
+          <label className="settings-row">
+            <span>
+              <b>Books layout</b>
+              <small>{BOOK_LAYOUTS.find((l) => l.id === settings.bookLayout)?.hint}</small>
+            </span>
+            <select className="select" value={settings.bookLayout} onChange={(e) => set("bookLayout", e.target.value)}>
+              {BOOK_LAYOUTS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
           </label>
         </div>
       )}

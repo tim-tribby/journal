@@ -50,7 +50,9 @@ const sectionTitle = (s) => s.heading ?? `${s.bookName} ${s.chapter}`;
 const Mark = ({ sec }) => (sec.num != null ? <span className="peek-num">{sec.num}</span> : <Icon name={iconFor(sectionTitle(sec))} />);
 const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 220);
 
-export default function Peek({ peek, sections, groups, books, skipCards = false, skipAll = false, onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
+const ABBR = { genesis: "Gen", exodus: "Exo", leviticus: "Lev", numbers: "Num", deuteronomy: "Deu", joshua: "Jos", judges: "Jdg", ruth: "Rut", "1samuel": "1Sa", "2samuel": "2Sa", "1kings": "1Ki", "2kings": "2Ki", "1chronicles": "1Ch", "2chronicles": "2Ch", ezra: "Ezr", nehemiah: "Neh", esther: "Est", job: "Job", psalms: "Psa", proverbs: "Pro", ecclesiastes: "Ecc", songofsolomon: "Sng", isaiah: "Isa", jeremiah: "Jer", lamentations: "Lam", ezekiel: "Ezk", daniel: "Dan", hosea: "Hos", joel: "Jol", amos: "Amo", obadiah: "Oba", jonah: "Jon", micah: "Mic", nahum: "Nah", habakkuk: "Hab", zephaniah: "Zep", haggai: "Hag", zechariah: "Zec", malachi: "Mal", matthew: "Mat", mark: "Mrk", luke: "Luk", john: "Jhn", acts: "Act", romans: "Rom", "1corinthians": "1Co", "2corinthians": "2Co", galatians: "Gal", ephesians: "Eph", philippians: "Php", colossians: "Col", "1thessalonians": "1Th", "2thessalonians": "2Th", "1timothy": "1Ti", "2timothy": "2Ti", titus: "Tit", philemon: "Phm", hebrews: "Heb", james: "Jas", "1peter": "1Pe", "2peter": "2Pe", "1john": "1Jn", "2john": "2Jn", "3john": "3Jn", jude: "Jud", revelation: "Rev" };
+
+export default function Peek({ peek, sections, groups, books, skipCards = false, skipAll = false, bookLayout = "flow", onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
   const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null, topMode = null, stackBottom = 0 } = peek;
   const vw = window.innerWidth, vh = viewH();
   const B = breakpoints(vw, skipCards, skipAll);
@@ -161,15 +163,62 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
   for (const b of books) {
     const name = b.division?.name ?? "Other";
     const last = divisions[divisions.length - 1];
-    const entry = { id: b.id, name: b.name, g: groups.findIndex((gr) => gr.bookId === b.id) };
+    const entry = { id: b.id, name: b.name, g: groups.findIndex((gr) => gr.bookId === b.id), chapters: b.chapters.length };
     if (last && last.name === name) last.books.push(entry); else divisions.push({ name, icon: b.division?.icon, books: [entry] });
   }
   const chipW = (name) => Math.min(textWidth, 22 + name.length * 9);
-  const tileLayout = (d) => {              // chips wrapped into rows
-    const rows = []; let x = 0, row = [];
-    for (const bk of d.books) { const w = chipW(bk.name); if (x + w > textWidth && row.length) { rows.push(row); row = []; x = 0; } row.push({ ...bk, x, w }); x += w + CHIP_GAP; }
+  // One of several layouts for a division's books (settings → Books layout).
+  // Each returns { rows: [[{...bk, x, w, (y, h, label, rot)}]], h, hdr }.
+  const tileLayout = (d) => {
+    const hdr = OUT_DIV_H;
+    if (bookLayout === "columns") {          // three columns: left / centre / right aligned, filled down each column
+      const n = d.books.length, per = Math.ceil(n / 3), colW = textWidth / 3, rowH = 24;
+      const rows = [];
+      d.books.forEach((bk, i) => {
+        const c = Math.floor(i / per), r = i % per;
+        rows.push([{ ...bk, x: c * colW, w: colW, y: hdr + r * rowH, h: rowH, cls: `col${c}` }]);
+      });
+      return { rows, h: hdr + per * rowH + TILE_PAD, hdr };
+    }
+    if (bookLayout === "shelf") {            // spines across a shelf, taller for longer books
+      const SW = 24, SG = 3, perRow = Math.max(4, Math.floor((textWidth + SG) / (SW + SG)));
+      const maxCh = 150, hFor = (c, name) => Math.max(name.length * 6.6 + 18, Math.round(48 + 64 * Math.min(1, Math.log1p(c) / Math.log1p(maxCh))));
+      const rows = []; let y = hdr, rowMax = 0, row = [];
+      d.books.forEach((bk, i) => {
+        if (i && i % perRow === 0) { rows.push(row); y += rowMax + 6; row = []; rowMax = 0; }
+        const h = hFor(bk.chapters, bk.name); rowMax = Math.max(rowMax, h);
+        row.push({ ...bk, x: (i % perRow) * (SW + SG), w: SW, y, h, cls: "spine", label: bk.name });
+      });
+      if (row.length) rows.push(row);
+      // bottom-align spines within each row (books stand on the shelf)
+      for (const r of rows) { const m = Math.max(...r.map((b) => b.h)); for (const b of r) b.y += m - b.h; }
+      y += rowMax;
+      return { rows, h: y + TILE_PAD, hdr };
+    }
+    if (bookLayout === "abbr") {             // dense grid of 3-letter abbreviations
+      const CW = 50, CH = 24, GX = 4, perRow = Math.max(4, Math.floor((textWidth + GX) / (CW + GX)));
+      const rows = []; let row = [];
+      d.books.forEach((bk, i) => {
+        if (i && i % perRow === 0) { rows.push(row); row = []; }
+        row.push({ ...bk, x: (i % perRow) * (CW + GX), w: CW, y: hdr + Math.floor(i / perRow) * CH, h: CH, cls: "abbr", label: ABBR[bk.id] ?? bk.name.slice(0, 3) });
+      });
+      if (row.length) rows.push(row);
+      return { rows, h: hdr + rows.length * CH + TILE_PAD, hdr };
+    }
+    if (bookLayout === "index") {            // two tight columns, like a contents page
+      const n = d.books.length, per = Math.ceil(n / 2), colW = textWidth / 2, rowH = 22;
+      const rows = [];
+      d.books.forEach((bk, i) => {
+        const c = Math.floor(i / per), r = i % per;
+        rows.push([{ ...bk, x: c * colW, w: Math.min(colW - 8, chipW(bk.name)), y: hdr + r * rowH, h: rowH, cls: "idx" }]);
+      });
+      return { rows, h: hdr + per * rowH + TILE_PAD, hdr };
+    }
+    // flow (default): names wrapped into rows
+    const rows = []; let x = 0, row = [], ri = 0;
+    for (const bk of d.books) { const w = chipW(bk.name); if (x + w > textWidth && row.length) { rows.push(row); row = []; x = 0; ri++; } row.push({ ...bk, x, w, y: hdr + ri * (CHIP_H + CHIP_GAP), h: CHIP_H }); x += w + CHIP_GAP; }
     if (row.length) rows.push(row);
-    return { rows, h: OUT_DIV_H + rows.length * (CHIP_H + CHIP_GAP) + TILE_PAD };
+    return { rows, h: hdr + rows.length * (CHIP_H + CHIP_GAP) + TILE_PAD, hdr };
   };
   const dCur = divisions.findIndex((d) => d.books.some((bk) => bk.id === cur.bookId));
   const tiles = [];
@@ -375,14 +424,14 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
         </button>
       ))}
       {tileRows.map(({ d, rows, b }) => (
-        <div key={`t${d}`} className={`peek-tile ${d === dCur ? "current" : ""}`} style={{ width: b.w, height: b.h, transform: `translate(${b.x + tilesInX + outX}px, ${b.y + scroll}px)`, opacity: t23 * (1 - out) }}>
+        <div key={`t${d}`} className={`peek-tile layout-${bookLayout} ${d === dCur ? "current" : ""}`} style={{ width: b.w, height: b.h, transform: `translate(${b.x + tilesInX + outX}px, ${b.y + scroll}px)`, opacity: t23 * (1 - out) }}>
           <div className="peek-tile-head">{divisions[d].icon && <Icon name={divisions[d].icon} />}<span>{divisions[d].name}</span></div>
-          {rows.map((row, ri) => row.map((bk) => (
+          {rows.map((row) => row.map((bk) => (
             <button type="button" key={bk.id} data-outline={`chip:${bk.id}`}
-              className={`peek-chip ${bk.id === cur.bookId ? "current" : ""} ${isLit("outline", `chip:${bk.id}`) ? "lit" : ""}`}
-              style={{ left: bk.x, top: OUT_DIV_H + ri * (CHIP_H + CHIP_GAP), width: bk.w, height: CHIP_H }}
+              className={`peek-chip ${bk.cls ?? ""} ${bk.id === cur.bookId ? "current" : ""} ${isLit("outline", `chip:${bk.id}`) ? "lit" : ""}`}
+              style={{ left: bk.x, top: bk.y, width: bk.w, height: bk.h }}
               onClick={(e) => bk.g >= 0 && onPick(groups[bk.g].start, e.currentTarget.getBoundingClientRect().top)}>
-              {bk.name}
+              <span>{bk.label ?? bk.name}</span>
             </button>
           )))}
         </div>
