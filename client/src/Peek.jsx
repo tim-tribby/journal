@@ -49,7 +49,7 @@ const Mark = ({ sec }) => (sec.num != null ? <span className="peek-num">{sec.num
 const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 220);
 
 export default function Peek({ peek, sections, groups, books, skipCards = false, onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
-  const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null } = peek;
+  const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null, topMode = null } = peek;
   const vw = window.innerWidth, vh = viewH();
   const B = breakpoints(vw, skipCards);
   const real = stageOf(dx, vw, skipCards);
@@ -64,7 +64,9 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
   const outX = -out * (textWidth + 40);
 
   const cur = sections[index];
-  const anchorY = winTop - 34;              // the current section's name sits here in every stage
+  // Where the current section's name sits in every stage: just above the band,
+  // or (swipe-from-the-top) exactly where it is pinned.
+  const anchorY = topMode ? topMode.anchorY - (34 - topMode.anchorH) / 2 : winTop - 34;
   const stageRef = useRef(null);
   const aboveRef = useRef(null), bandRef = useRef(null), belowRef = useRef(null);
   const [lit, setLit] = useState({ kind: "section", index });
@@ -115,7 +117,7 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
   const C4 = Math.max(4, Math.floor((textWidth + G4) / (CELL + G4)));
   const rowsOf = (n) => Math.ceil(n / C4);
   const gc = cur.gidx;
-  const before = index - groups[gc].start, after = groups[gc].end - index;
+  const before = topMode ? 0 : index - groups[gc].start, after = topMode ? groups[gc].end - groups[gc].start : groups[gc].end - index;
   const startsBook = (g) => g === 0 || groups[g].bookId !== groups[g - 1].bookId;
   const bookHdr = (g) => (startsBook(g) ? BOOK_HDR : 0);
   const blockH = (g) => bookHdr(g) + (g === gc
@@ -131,8 +133,8 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
     const top = gTop[g] + bookHdr(g);
     if (g !== gc) { const local = i - groups[g].start; return { x: textLeft + (local % C4) * (CELL + G4), y: top + HDR + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL }; }
     if (i === index) return { x: textLeft, y: anchorY, w: textWidth, h: ROW };
-    if (i < index) { const local = i - groups[g].start; return { x: textLeft + (local % C4) * (CELL + G4), y: top + HDR + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL }; }
-    const j = i - index - 1, y0 = anchorY + ROW + G4;
+    if (!topMode && i < index) { const local = i - groups[g].start; return { x: textLeft + (local % C4) * (CELL + G4), y: top + HDR + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL }; }
+    const j = topMode ? (i - groups[g].start) - (i > index ? 1 : 0) : i - index - 1, y0 = anchorY + ROW + G4;
     return { x: textLeft + (j % C4) * (CELL + G4), y: y0 + Math.floor(j / C4) * (CELL + G4), w: CELL, h: CELL };
   };
   const L4h = (g) => (gTop[g] == null ? null : { x: textLeft, y: gTop[g] + bookHdr(g), w: textWidth, h: HDR });
@@ -141,9 +143,13 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
   // ---- stage 3: the current book's rows remain; division tiles above/below ----
   const bookGroups = []; for (let g = 0; g < groups.length; g++) if (groups[g].bookId === cur.bookId) bookGroups.push(g);
   const gb0 = bookGroups[0];
-  const curRowY = gTop[gc] + bookHdr(gc) + (HDR - OUT_H) / 2;            // the current group's name, where it already is
+  const curRowY = topMode
+    ? (topMode.h1 ? topMode.h1.top + topMode.h1.height + 14 : topMode.group ? topMode.group.top : anchorY) + (gc - gb0) * OUT_H
+    : gTop[gc] + bookHdr(gc) + (HDR - OUT_H) / 2;            // the current group's name, where it already is
   const L6row = (g) => ({ x: textLeft, y: curRowY + (g - gc) * OUT_H, w: textWidth, h: OUT_H });
-  const L6book = { x: textLeft, y: curRowY - (gc - gb0) * OUT_H - OUT_BOOK_H, w: textWidth, h: OUT_BOOK_H };
+  const L6book = topMode && topMode.h1
+    ? { x: textLeft, y: topMode.h1.top, w: textWidth, h: topMode.h1.height }
+    : { x: textLeft, y: curRowY - (gc - gb0) * OUT_H - OUT_BOOK_H, w: textWidth, h: OUT_BOOK_H };
   const blockTop6 = L6book.y, blockBottom6 = curRowY + (bookGroups[bookGroups.length - 1] - gc + 1) * OUT_H;
   // divisions in order, from the books list
   const divisions = [];
@@ -183,6 +189,7 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
     for (let i = lo; i <= hi; i++) { const b = L4(i); if (onScreen(b)) grid.push({ i, b, inCur: sections[i].gidx === gc }); }
     for (let g = gLo; g <= gHi; g++) {
       const isCurBook = groups[g].bookId === cur.bookId;
+      if (topMode && g === gc) continue;                      // the pinned labels stand in for these
       // the current book's headings become its rows once the hand-off starts
       if (!(s > 2 && isCurBook)) { const b = L4h(g); if (onScreen(b)) gridHeaders.push({ g, b }); }
       if (!(s > 2 && isCurBook)) { const bb = L4b(g); if (onScreen(bb)) bookHeaders.push({ g, b: bb }); }
@@ -192,8 +199,20 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
   const bookRows = [];
   if (s > 2) {
     const push = (kind, g, from, to) => { const b = s >= 3 || !from ? to : lerpBox(from, to, t23); if (onScreen(b)) bookRows.push({ kind, g, b, fresh: !from }); };
-    push("book", gb0, L4b(gb0), L6book);
-    for (const g of bookGroups) push("group", g, L4h(g), L6row(g));
+    if (!(topMode && topMode.h1)) push("book", gb0, L4b(gb0), L6book);     // in top mode the pinned book name is the row
+    for (const g of bookGroups) { if (topMode && g === gc) continue; push("group", g, L4h(g), L6row(g)); }
+  }
+  // Top mode: the pinned book and group labels, carried through the stages.
+  // Book stays put; the group label travels to its row in stage 3.
+  const topVals = [];
+  if (topMode) {
+    if (topMode.h1) topVals.push({ kind: "book", b: { x: textLeft, y: topMode.h1.top, w: textWidth, h: topMode.h1.height }, text: cur.bookName });
+    if (topMode.group) {
+      const from = { x: textLeft, y: topMode.group.top, w: textWidth, h: topMode.group.height };
+      const to = L6row(gc);
+      const b = s <= 2 ? from : s >= 3 ? to : lerpBox(from, to, t23);
+      topVals.push({ kind: "group", b, text: cur.groupName, g: gc });
+    }
   }
   const tileRows = s > 2 ? tiles.filter(({ b }) => onScreen(b)) : [];
 
@@ -321,6 +340,16 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
           </button>
         );
       })}
+
+      {/* swipe-from-the-top: the pinned book and group labels, in page styles */}
+      {topVals.map((t) => (
+        <button type="button" key={`tv${t.kind}`} className={`section peek-topval ${t.kind} ${t.kind === "group" && isLit("outline", `group:${t.g}`) ? "lit" : ""}`}
+          data-outline={t.kind === "group" ? `group:${t.g}` : undefined}
+          style={{ width: t.b.w, height: t.b.h, transform: `translate(${t.b.x + outX}px, ${t.b.y + scroll}px)`, opacity: 1 - out }}
+          onClick={(e) => onPick(t.kind === "group" ? groups[gc].start : groups[gb0].start, e.currentTarget.getBoundingClientRect().top)}>
+          {t.kind === "book" ? <h1>{t.text}</h1> : <div className="group-label">{t.text}</div>}
+        </button>
+      ))}
 
       {/* stage 3: the current book's rows remain; division tiles above and below */}
       {bookRows.map(({ kind, g, b, fresh }) => (

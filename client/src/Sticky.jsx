@@ -104,6 +104,16 @@ export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
     }
     root.style.setProperty("--stack-bottom", `${anyStuck ? bottom + PAD_BOTTOM : 0}px`);
     root.classList.toggle("empty", !anyStuck);
+    // publish the pinned state (used by the "peek from the top" setting)
+    const pinned = {};
+    let slotY = safeTop + PAD_TOP;
+    LEVELS.forEach((lv, L) => {
+      const el = model.current.current[L];
+      const items = model.current.levels[L];
+      const it = el ? items.find((x) => x.el === el) : null;
+      if (it) { pinned[["h1", "group", "h2", "h3"][L]] = { el, top: slotY, height: it.height, left: it.left, index: Number(el.closest(".section")?.dataset.index) }; slotY += it.height + GAP; }
+    });
+    scrollRef.current.pinned = anyStuck ? { ...pinned, bottom: bottom + PAD_BOTTOM } : null;
   };
 
   useLayoutEffect(() => { measure(); }, [measureKey]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -357,3 +357,9 @@ main.body-scroll { cursor: grab; }
 .sticky-slot { position: absolute; left: 0; right: 0; overflow: hidden; visibility: hidden; }
 .sticky-clone { position: absolute; top: 0; margin: 0; }
 .sticky-clone > * { margin: 0 !important; }
+
+/* swipe-from-the-top: pinned labels drawn by the peek in page styles */
+.peek-topval { position: absolute; left: 0; top: 0; margin: 0; padding: 0; background: none; border: 0; text-align: left; pointer-events: auto; cursor: pointer; will-change: transform; -webkit-tap-highlight-color: transparent; }
+.peek-topval > * { margin: 0 !important; }
+.peek-topval.group .group-label { display: flex; align-items: center; height: 100%; transition: color 0.2s; }
+.peek-topval.group.lit .group-label { color: #ffe9b8; }

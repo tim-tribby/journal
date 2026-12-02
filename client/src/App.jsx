@@ -438,18 +438,40 @@ export default function App() {
     const v = verseAtY(main(), pt.y);
     const meta = sectionMeta(v);
     if (!meta) return false;
-    const index = Number(meta.el.dataset.index);
-    const p = meta.el.querySelector("p");
-    const pR = p.getBoundingClientRect(), secR = meta.el.getBoundingClientRect();
+    let index = Number(meta.el.dataset.index), secEl = meta.el;
+    let topMode = null;
+    // "Swipe from the top": the pinned section is the current one and the band
+    // is its text directly under the pinned stack.
+    const pinned = scrollRef.current.pinned;
+    const pinnedLeaf = pinned && (pinned.h3 ?? pinned.h2 ?? pinned.group ?? pinned.h1);
+    if (settings.peekFromTop && pinnedLeaf && Number.isFinite(pinnedLeaf.index)) {
+      index = pinnedLeaf.index;
+      secEl = main().querySelector(`.section[data-index="${index}"]`) ?? secEl;
+      topMode = {
+        stackBottom: pinned.bottom,
+        anchorY: pinnedLeaf.top, anchorH: pinnedLeaf.height,
+        h1: pinned.h1 ? { top: pinned.h1.top, height: pinned.h1.height } : null,
+        group: pinned.group ? { top: pinned.group.top, height: pinned.group.height } : null,
+      };
+    }
+    const p = secEl.querySelector("p");
+    const pR = p.getBoundingClientRect(), secR = secEl.getBoundingClientRect();
     const lh = parseFloat(getComputedStyle(p).lineHeight) || 33;
-    // Lines in a paragraph sit at pR.top + k*lh; snap the touched line to k.
-    const k = Math.max(0, Math.floor((pt.y - pR.top) / lh));
     const lines = Math.max(1, Math.round(pR.height / lh));
-    const k0 = Math.max(0, k - 3), k1 = Math.min(lines, k + 4);
-    const winTop = k0 === 0 ? Math.min(secR.top, pR.top) : pR.top + k0 * lh;   // include the heading when at the top
-    const winBottom = pR.top + k1 * lh;
+    let winTop, winBottom;
+    if (topMode) {
+      const k0 = Math.max(0, Math.ceil((topMode.stackBottom - pR.top) / lh));
+      const k1 = Math.min(lines, k0 + 7);
+      winTop = pR.top + k0 * lh; winBottom = Math.max(winTop, pR.top + k1 * lh);
+    } else {
+      // Lines in a paragraph sit at pR.top + k*lh; snap the touched line to k.
+      const k = Math.max(0, Math.floor((pt.y - pR.top) / lh));
+      const k0 = Math.max(0, k - 3), k1 = Math.min(lines, k + 4);
+      winTop = k0 === 0 ? Math.min(secR.top, pR.top) : pR.top + k0 * lh;   // include the heading when at the top
+      winBottom = pR.top + k1 * lh;
+    }
     cancelAnimationFrame(peekAnim.current);
-    pendingPeek.current = { index, dx: 0, y: pt.y, mainRect: { left: m.left, width: m.width }, winTop, winBottom, textLeft: pR.left, textWidth: pR.width, released: false };
+    pendingPeek.current = { index, dx: 0, y: pt.y, mainRect: { left: m.left, width: m.width }, winTop, winBottom, textLeft: pR.left, textWidth: pR.width, released: false, topMode };
     dbg("peek-ready", index, Math.round(winTop), Math.round(winBottom));
     return true;
   };

@@ -92,6 +92,12 @@ Taps, ink gestures and highlights are off while it is on; the trackpad still wor
 **Skip the tiles** (third switch): the first drag goes straight from the page
 to the icon grid, leaving out the neighbouring-tiles stage.
 
+**Swipe from the top** (fourth switch): the peek anchors on the pinned
+headings instead of the lines under your finger. The pinned section is the
+current one, the band is its text under the stack, the pinned book and group
+labels stay in place through the first two stages, and the group label travels
+to its row in the division view.
+
 ### Left-edge drag: peek
 
 Drag in from the left edge. The few lines around your finger stay frozen while
