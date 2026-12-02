@@ -35,6 +35,12 @@ export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
       return items;
     });
     void y0;
+    // publish slot tops so jumps can land a heading exactly in its slot
+    const root = rootRef.current;
+    const safeTop = root ? parseFloat(getComputedStyle(root).getPropertyValue("--sat")) || 0 : 0;
+    const slots = {}; let t = safeTop + PAD_TOP;
+    ["h1", "group", "h2", "h3"].forEach((k, i) => { slots[k] = t; t += (model.current.levels[i][0]?.height ?? 0) + GAP; });
+    scrollRef.current.stickySlots = slots;
     update();
   };
 

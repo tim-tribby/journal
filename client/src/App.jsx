@@ -136,7 +136,7 @@ export default function App() {
     const ref = keepRef.current; if (!ref) return;
     keepRef.current = null;
     const el = document.getElementById(`v-${ref}`);
-    if (el && mainRef.current) scrollToEl(el, safeTop() + SLOT.h3 + 40);
+    if (el && mainRef.current) scrollToEl(el, slotTop("h3") + 40);
     dbg("keep", ref, !!el, scrollRef.current.y);
   }, [settings.byChapter]); // eslint-disable-line react-hooks/exhaustive-deps
   const { sections, groups } = useMemo(() => (books ? flatten(books, settings.byChapter) : { sections: [], groups: [] }), [books, settings.byChapter]);
@@ -152,14 +152,13 @@ export default function App() {
   // exactly into its pinned slot (book / group / chapter / section), so the
   // stack above it reads correctly on arrival. Slot tops mirror Sticky.jsx.
   const safeTop = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sat")) || 0;
-  const SLOT = { h1: 8, group: 8 + 44 + 6, h2: 8 + 44 + 6 + 12 + 6, h3: 8 + 44 + 6 + 12 + 6 + 13 + 6 };
+  const FALLBACK = { h1: 8, group: 58, h2: 76, h3: 94 };
+  const slotTop = (k) => scrollRef.current.stickySlots?.[k] ?? safeTop() + FALLBACK[k];
   const topPad = (el) => {
-    // land the section's lowest heading in its slot; everything above it pins
+    // land the section's lowest heading a hair above its slot; everything above it pins
     const sec = el?.closest?.(".section") ?? el;
-    if (sec?.querySelector?.(":scope > h3")) return safeTop() + SLOT.h3;
-    if (sec?.querySelector?.(":scope > h2")) return safeTop() + SLOT.h2;
-    if (sec?.querySelector?.(":scope > .group-label")) return safeTop() + SLOT.group;
-    return safeTop() + SLOT.h1;
+    const k = sec?.querySelector?.(":scope > h3") ? "h3" : sec?.querySelector?.(":scope > h2") ? "h2" : sec?.querySelector?.(":scope > .group-label") ? "group" : "h1";
+    return slotTop(k) - 1;
   };
   const peekAnim = useRef(0);
   const pendingPeek = useRef(null);           // measured at touch-down, shown on first move
@@ -419,7 +418,7 @@ export default function App() {
     requestAnimationFrame(() => {
       const el = verseEl(ref);
       if (!el) return;
-      scrollToEl(el, safeTop() + SLOT.h3 + 40);
+      scrollToEl(el, slotTop("h3") + 40);
       requestAnimationFrame(() => focusVerse(el));
     });
   };

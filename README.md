@@ -67,11 +67,15 @@ Home Screen note: the status bar is solid (`apple-mobile-web-app-status-bar-styl
 = default, coloured by `theme-color`) so the web view fills to the bottom edge.
 iOS reads these tags when the icon is added, so re-add after changing them.
 
-### Sticky header
+### Sticky headings
 
-A slim bar under the status bar always shows where you are: book and group
-on the first line, chapter and section name (with its icon) on the second. It
-follows the section beneath it as you scroll and hides while the peek is open.
+The page's own headings pin at the top as they reach it: book, group label,
+chapter and section stack under the status bar at their natural size, and the
+next heading of the same or a higher level pushes the pinned one out. Because
+scrolling is transform-driven, `Sticky.jsx` emulates this: it measures every
+heading once per layout, and each frame pins a clone of the current one over
+an opaque backdrop (so nothing shows twice). Jumps land the target's lowest
+heading exactly in its slot.
 
 ### Settings: by section or by chapter
 
