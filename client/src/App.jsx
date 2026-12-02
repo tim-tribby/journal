@@ -563,6 +563,7 @@ export default function App() {
     // "Scroll on body" setting: plain drags only
     freeMode: () => settings.bodyScroll,
     freePeekStart: (pt) => startPeek(pt, true),
+    anywherePeek: () => settings.peekFromTop,
     onFreeScroll: (dy) => { scrollRef.current.stop?.(); scrollRef.current.scrollBy?.(dy); },
     onFreeScrollEnd: (v) => scrollRef.current.fling?.(v),
     onInk: (pts) => overlayRef.current?.ink(pts, main().getBoundingClientRect()),

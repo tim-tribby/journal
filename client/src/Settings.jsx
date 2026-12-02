@@ -62,7 +62,7 @@ export default function Settings({ settings, onChange }) {
           <label className="settings-row">
             <span>
               <b>Swipe from the top</b>
-              <small>{settings.peekFromTop ? "The swipe starts from the pinned headings; they carry through the stages." : "The swipe starts from the lines under your finger."}</small>
+              <small>{settings.peekFromTop ? "Drag right anywhere: the swipe starts from the pinned headings and carries them through the stages." : "Drag from the left edge: the swipe starts from the lines under your finger."}</small>
             </span>
             <button type="button" role="switch" aria-checked={settings.peekFromTop} className={`switch ${settings.peekFromTop ? "on" : ""}`}
               onClick={() => toggle("peekFromTop")}>

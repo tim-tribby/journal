@@ -55,8 +55,10 @@ export function classify(pts) {
 // `freeMode()` true switches to plain dragging: vertical drags scroll the page
 // (onFreeScroll / onFreeScrollEnd), rightward drags start the peek from
 // anywhere (freePeekStart), and taps, ink and classification are off.
+// `anywherePeek()` true lets a clearly rightward drag from anywhere on the
+// page become the peek (instead of a strike), via freePeekStart.
 export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, onStrike, onLasso, onScribble, onInk, onInkEnd,
-  freeMode, freePeekStart, onFreeScroll, onFreeScrollEnd }) {
+  freeMode, freePeekStart, onFreeScroll, onFreeScrollEnd, anywherePeek }) {
   const g = useRef(null);
 
   const onPointerDown = (e) => {
@@ -97,6 +99,19 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
       return;
     }
     if (s.edge) { onEdgeMove?.(pt, pt.x - s.pts[0].x, pt.y - s.pts[0].y); return; }
+    // a decisive rightward drag anywhere can become the peek
+    if (!s.peekChecked && anywherePeek?.()) {
+      const dx0 = pt.x - s.pts[0].x, dy0 = pt.y - s.pts[0].y;
+      if (Math.hypot(dx0, dy0) >= 14) {
+        s.peekChecked = true;
+        if (dx0 > 0 && Math.abs(dx0) > 2 * Math.abs(dy0) && freePeekStart?.(s.pts[0])) {
+          s.edge = true; onInkEnd?.("none");
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          onEdgeMove?.(pt, dx0, dy0);
+          return;
+        }
+      }
+    }
     if (s.pts.length === 4) e.currentTarget.setPointerCapture?.(e.pointerId);
     if (s.pts.length >= 3) onInk?.(s.pts);
   };
