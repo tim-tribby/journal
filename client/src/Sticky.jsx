@@ -63,7 +63,8 @@ export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
   };
 
   const update = () => {
-    const root = rootRef.current; if (!root || !model.current.levels.length) return;
+    const root = rootRef.current; if (!root) return;
+    if (!model.current.levels.length) { root.classList.add("empty"); return; }
     const y = scrollRef.current.y || 0;
     const safeTop = parseFloat(getComputedStyle(root).getPropertyValue("--sat")) || 0;
     let slotTop = safeTop + PAD_TOP;
@@ -117,6 +118,9 @@ export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
   };
 
   useLayoutEffect(() => { measure(); }, [measureKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  // React rewrites className on re-render; keep the imperative state in sync
+  // whenever the layer is shown again (e.g. after a peek).
+  useLayoutEffect(() => { if (!hidden) update(); }, [hidden]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     let raf = 0;
     const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; update(); }); };
@@ -128,7 +132,7 @@ export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div ref={rootRef} className={`sticky ${hidden ? "hidden" : ""} empty`} aria-hidden="true">
+    <div ref={rootRef} className={`sticky ${hidden ? "hidden" : ""}`} aria-hidden="true">
       <div className="sticky-backdrop" />
       {LEVELS.map((l, i) => <div key={l.sel} ref={(el) => (slotRefs.current[i] = el)} className={`sticky-slot ${l.cls}`} />)}
     </div>
