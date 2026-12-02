@@ -98,6 +98,11 @@ current one, the band is its text under the stack, the pinned book and group
 labels stay in place through the first two stages, and the group label travels
 to its row in the division view.
 
+**Headings are live:** tap a chapter or section heading (on the page or
+pinned at the top), or start a rightward drag on one, and the swipe opens at
+that section and goes straight to the icon grid, skipping the tiles for that
+gesture only.
+
 ### Left-edge drag: peek
 
 Drag in from the left edge. The few lines around your finger stay frozen while

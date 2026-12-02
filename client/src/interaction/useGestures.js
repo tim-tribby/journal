@@ -71,7 +71,7 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
       e.currentTarget.setPointerCapture?.(e.pointerId);
       return;
     }
-    const edge = edgeStart?.(pt);
+    const edge = edgeStart?.(pt, e.target);
     g.current = { id: e.pointerId, pts: [pt], target: e.target, edge: !!edge, moved: 0 };
     if (edge) e.currentTarget.setPointerCapture?.(e.pointerId);
   };
@@ -89,7 +89,7 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
       if (!s.axis) {
         if (Math.hypot(dx0, dy0) < 8) return;
         s.axis = Math.abs(dx0) >= Math.abs(dy0) ? "x" : "y";
-        if (s.axis === "x") { if (dx0 > 0 && freePeekStart?.(s.pts[0])) s.edge = true; else { s.dead = true; return; } }
+        if (s.axis === "x") { if (dx0 > 0 && freePeekStart?.(s.pts[0], s.target)) s.edge = true; else { s.dead = true; return; } }
       }
       if (s.axis === "y") {
         const dy = pt.y - s.lastY, dt = Math.max(1, pt.t - s.lastT);

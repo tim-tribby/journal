@@ -432,11 +432,26 @@ export default function App() {
 
   // ---- peek (left-edge drag) ---------------------------------------------------
 
-  const startPeek = (pt, anywhere = false) => {
+  // A pointer-down / tap on a chapter or section heading, on the page or in
+  // the pinned stack. Returns { index, pinned } or null.
+  const headingHit = (pt, target) => {
+    const el = target?.nodeType === 1 ? target : target?.parentElement;
+    const h = el?.closest?.(".section > h2, .section > h3");
+    if (h && main().contains(h)) return { index: Number(h.closest(".section").dataset.index), pinned: false };
+    const pinned = scrollRef.current.pinned;
+    for (const k of ["h3", "h2"]) {
+      const slot = pinned?.[k];
+      if (slot && pt.y >= slot.top - 4 && pt.y <= slot.top + slot.height + 4) return { index: slot.index, pinned: true };
+    }
+    return null;
+  };
+
+  const startPeek = (pt, anywhere = false, opts = {}) => {
     if ((!anywhere && pt.x >= EDGE) || nav) return false;
     const m = main().getBoundingClientRect();
-    const v = verseAtY(main(), pt.y);
-    const meta = sectionMeta(v);
+    let meta;
+    if (opts.index != null) meta = sectionMeta(main().querySelector(`.section[data-index="${opts.index}"]`));
+    else meta = sectionMeta(verseAtY(main(), pt.y));
     if (!meta) return false;
     let index = Number(meta.el.dataset.index), secEl = meta.el;
     let topMode = null;
@@ -444,7 +459,7 @@ export default function App() {
     // is its text directly under the pinned stack.
     const pinned = scrollRef.current.pinned;
     const pinnedLeaf = pinned && (pinned.h3 ?? pinned.h2 ?? pinned.group ?? pinned.h1);
-    if (settings.peekFromTop && pinnedLeaf && Number.isFinite(pinnedLeaf.index)) {
+    if ((settings.peekFromTop || opts.fromPinned) && pinnedLeaf && Number.isFinite(pinnedLeaf.index) && (opts.index == null || pinnedLeaf.index === opts.index)) {
       index = pinnedLeaf.index;
       secEl = main().querySelector(`.section[data-index="${index}"]`) ?? secEl;
       topMode = {
@@ -466,14 +481,15 @@ export default function App() {
       winTop = pR.top + k0 * lh; winBottom = Math.max(winTop, pR.top + k1 * lh);
     } else {
       // Lines in a paragraph sit at pR.top + k*lh; snap the touched line to k.
-      const k = Math.max(0, Math.floor((pt.y - pR.top) / lh));
+      // From a heading, start at the first line so the heading is in the band.
+      const k = opts.index != null ? 0 : Math.max(0, Math.floor((pt.y - pR.top) / lh));
       const k0 = Math.max(0, k - 3), k1 = Math.min(lines, k + 4);
       winTop = k0 === 0 ? Math.min(secR.top, pR.top) : pR.top + k0 * lh;   // include the heading when at the top
       winBottom = pR.top + k1 * lh;
     }
     cancelAnimationFrame(peekAnim.current);
     pendingPeek.current = { index, dx: 0, y: pt.y, mainRect: { left: m.left, width: m.width }, winTop, winBottom, textLeft: pR.left, textWidth: pR.width, released: false, topMode,
-      stackBottom: pinned?.bottom ?? 0 };
+      stackBottom: pinned?.bottom ?? 0, skip: !!opts.skip };
     dbg("peek-ready", index, Math.round(winTop), Math.round(winBottom));
     return true;
   };
@@ -483,15 +499,17 @@ export default function App() {
     setPeek((p) => (p ? { ...p, dx: Math.max(0, dx), y: pt.y, x: pt.x } : pending ? { ...pending, dx: Math.max(0, dx), y: pt.y, x: pt.x } : p));
   };
   const peekDx = useRef(0);
-  useEffect(() => { peekDx.current = peek?.dx ?? 0; }, [peek]);
+  useEffect(() => { peekDx.current = peek?.dx ?? 0; peekSkip.current = !!peek?.skip; }, [peek]);
   // Dragging on the released stage: horizontal moves between stages.
   const dragPeekX = (ddx, x, y) => setPeek((p) => (p ? { ...p, dx: Math.max(0, p.dx + ddx), x, y, dragging: true } : p));
+  const peekSkip = useRef(false);
   const snapPeek = (dx) => {
-    const k = nearestStage(dx, window.innerWidth, settings.skipCards);
+    const skip = settings.skipCards || peekSkip.current;
+    const k = nearestStage(dx, window.innerWidth, skip);
     dbg("peek-snap", Math.round(dx), k);
     setPeek((p) => (p ? { ...p, dragging: false } : p));
     if (k === 0) animatePeek(0, () => setPeek(null));
-    else animatePeek(breakpoints(window.innerWidth, settings.skipCards)[k]);
+    else animatePeek(breakpoints(window.innerWidth, skip)[k]);
   };
   const animatePeek = (to, onDone) => {
     cancelAnimationFrame(peekAnim.current);
@@ -512,6 +530,16 @@ export default function App() {
     snapPeek(Math.max(0, dx));
   };
   const exitPeek = () => { cancelAnimationFrame(peekAnim.current); setPeek(null); };
+  // Tap on a chapter/section heading: open the swipe at that section and run
+  // it straight to the icon grid (the tiles stage is skipped for this gesture).
+  const openGridFor = (hit, pt) => {
+    if (!startPeek(pt, true, { index: hit.index, fromPinned: hit.pinned, skip: true })) return false;
+    const pending = pendingPeek.current; pendingPeek.current = null;
+    setFocus(null); setHole(null); setNav(null);
+    setPeek({ ...pending, dx: 0, released: true });
+    requestAnimationFrame(() => animatePeek(breakpoints(window.innerWidth, true)[1]));
+    return true;
+  };
 
   // Leave the stage in reverse: position the real page under the stage, then
   // slide the cards/band back out to the left while the page comes in from
@@ -524,7 +552,7 @@ export default function App() {
       scrollRef.current.scrollTo?.(want);
       dbg("leave", targetEl.id || targetEl.dataset.index, Math.round(want), scrollRef.current.y);
     }
-    const fromX = Math.max(40, Math.min(breakpoints(window.innerWidth, settings.skipCards)[1], peek?.dx ?? 160));
+    const fromX = Math.max(40, Math.min(breakpoints(window.innerWidth, settings.skipCards || !!peek?.skip)[1], peek?.dx ?? 160));
     m.style.opacity = "0";
     scrollRef.current.x = fromX; scrollRef.current.apply?.();
     setPeek((p) => (p ? { ...p, leaving: true, leave: 0, picked } : p));
@@ -559,12 +587,16 @@ export default function App() {
 
   const gestures = useGestures({
     ignore: (t) => !!t.closest?.(".hints, .hole, .navrail, .trackpad, .peek"),
-    edgeStart: startPeek,
+    edgeStart: (pt, target) => {
+      const hh = headingHit(pt, target);
+      if (hh) return startPeek(pt, true, { index: hh.index, fromPinned: hh.pinned, skip: true });
+      return startPeek(pt);
+    },
     onEdgeMove: movePeek,
     onEdgeEnd: endPeek,
     // "Scroll on body" setting: plain drags only
     freeMode: () => settings.bodyScroll,
-    freePeekStart: (pt) => startPeek(pt, true),
+    freePeekStart: (pt, target) => { const hh = headingHit(pt, target); return hh ? startPeek(pt, true, { index: hh.index, fromPinned: hh.pinned, skip: true }) : startPeek(pt, true); },
     anywherePeek: () => settings.peekFromTop,
     onFreeScroll: (dy) => { scrollRef.current.stop?.(); scrollRef.current.scrollBy?.(dy); },
     onFreeScrollEnd: (v) => scrollRef.current.fling?.(v),
@@ -580,9 +612,10 @@ export default function App() {
         const v = verseAtY(main(), pt.y); const meta = sectionMeta(v);
         return meta ? focusSection(meta.el, pt.y) : reset();
       }
-      const h1 = el.closest("h1"), h2 = el.closest("h2"), h3 = el.closest("h3"), sup = el.closest("sup");
-      if (h1 || h2) { const meta = sectionMeta(el); setFocus(null); return setNav({ bookId: meta.bookId, chapter: meta.chapter }); }
-      if (h3) return focusSection(el.closest(".section"), pt.y);
+      const hh = headingHit(pt, target);
+      if (hh && openGridFor(hh, pt)) return;
+      const h1 = el.closest("h1"), sup = el.closest("sup");
+      if (h1) { const meta = sectionMeta(el); setFocus(null); return setNav({ bookId: meta.bookId, chapter: meta.chapter }); }
       if (sup) return focusVerse(sup.closest(".verse"));
       const hit = wordAt(pt.x, pt.y);
       if (hit) return focusWord(hit);
@@ -681,7 +714,7 @@ export default function App() {
         {focus && !hole && <Hints anchor={focus.anchor} actions={actions} onCommit={commit} />}
       </main>
       {peek && (
-        <Peek peek={peek} sections={sections} groups={groups} books={books} skipCards={settings.skipCards} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
+        <Peek peek={peek} sections={sections} groups={groups} books={books} skipCards={settings.skipCards || !!peek.skip} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
           onScrollBy={(dy) => setPeek((p) => (p ? { ...p, scroll: (p.scroll ?? 0) + dy } : p))}
           onDragX={dragPeekX} onDragXEnd={() => snapPeek(peekDx.current)} />
       )}
