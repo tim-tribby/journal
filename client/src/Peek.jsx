@@ -39,8 +39,8 @@ export function nearestStage(dx, vw, skipCards = false, skipAll = false) {
 const CARD_GAP = 52, H1 = 104, G1 = 8, HH1 = 30;  // stage 1: cards (+ group heading slots)
 const CELL = 40, G4 = 4, HDR = 30, GRP = 14, ROW = 34; // stage 2: icon grid, named current row
 const BOOK_HDR = 64;                                     // book name above a book's first group
-const OUT_H = 34, OUT_BOOK_H = 52, OUT_DIV_H = 72;       // stage 3 outline rows: group / book / division
-const CHIP_H = 32, CHIP_GAP = 8, TILE_PAD = 22;            // stage 4 division tiles with book chips
+const OUT_H = 34, OUT_BOOK_H = 52, OUT_DIV_H = 56;       // rows: group / book / division heading (rule + title)
+const CHIP_H = 32, CHIP_GAP = 8, TILE_PAD = 4;             // division tiles with book chips (tight tail)
 const TRAIL = 0.14;
 
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
