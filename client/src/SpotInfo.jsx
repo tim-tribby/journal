@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 // Facts about a pressed word, shown beneath it while the page is dimmed.
 const refLabel = (r) => `${r.book} ${r.chapter}:${r.verse}`;
 
-export default function SpotInfo({ spot, sectionsByRef, onJump }) {
+export default function SpotInfo({ spot, sectionsByRef, onJump, anchorLeft = 0 }) {
   const [find, setFind] = useState(null);
   const [notes, setNotes] = useState(null);
   const [parallels, setParallels] = useState(null);
@@ -21,7 +21,7 @@ export default function SpotInfo({ spot, sectionsByRef, onJump }) {
   const books = Object.entries(find?.byBook ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
 
   return (
-    <div className="spot" style={{ left: spot.anchor.left, top: spot.anchor.top, width: spot.anchor.width }} onPointerDown={(e) => e.stopPropagation()}>
+    <div className="spot" style={{ left: anchorLeft + spot.anchor.left, top: spot.anchor.top, width: spot.anchor.width }} onPointerDown={(e) => e.stopPropagation()}>
       <div className="spot-word">{spot.word}</div>
       {meta && <div className="spot-ref">{meta.bookName} {meta.chapter}:{spot.verse}{meta.heading ? ` · ${meta.heading}` : ""}</div>}
       {find && (

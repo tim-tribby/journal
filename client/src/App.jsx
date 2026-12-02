@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fetchGospels } from "./api.js";
 import { Icon, iconFor } from "./icons.jsx";
 import Trackpad from "./Trackpad.jsx";
@@ -108,6 +108,41 @@ function VerseBody({ text, parts, cut, holeNode }) {
   }
   return out;
 }
+
+// ---- one section; memoized so a state change in App re-renders only the
+// sections whose props actually changed (there are ~3,000 of them) ----------
+const Section = memo(function Section({ s, i, parts, holeRef, holeOffset, holeNode, byChapter, showNumbers }) {
+  return (
+    <section
+      className="section"
+      data-index={i}
+      data-book={s.bookId}
+      data-chapter={s.chapter}
+      data-refs={s.refs.join(",")}
+      id={s.firstOfChapter ? `${s.bookId}-${s.chapter}` : undefined}
+    >
+      {s.firstOfBook && <h1 id={s.bookId}>{s.bookName}</h1>}
+      {s.firstOfGroup && <div className="group-label">{s.groupName}</div>}
+      {s.firstOfChapter && byChapter && <h2>{s.chapter}</h2>}
+      {s.heading && <h3><Icon name={iconFor(s.heading)} />{s.heading}</h3>}
+      <p>
+        {s.verses.map((v) => (
+          <Fragment key={v.verse}>
+          <span className="verse" id={`v-${v.ref}`} data-ref={v.ref}>
+            {showNumbers && <sup>{v.verse}</sup>}
+            <VerseBody
+              text={v.text}
+              parts={parts?.[v.ref] ?? null}
+              cut={holeRef === v.ref ? holeOffset : null}
+              holeNode={holeNode}
+            />
+          </span>{" "}
+          </Fragment>
+        ))}
+      </p>
+    </section>
+  );
+});
 
 // ---- app ---------------------------------------------------------------------
 
@@ -591,6 +626,39 @@ export default function App() {
   };
 
   // ---- press spotlight (trackpad mode) ----------------------------------------
+  // The document itself is never restyled (that would invalidate ~3,000
+  // sections, ~40ms). Instead an opaque cover slides over the page carrying
+  // clones of the section's headings and of the pressed word, positioned
+  // exactly where the originals are. The fact panel renders inside the cover.
+  const coverRef = useRef(null);
+  const showCover = (hit) => {
+    const cover = coverRef.current; if (!cover) return;
+    const m = main().getBoundingClientRect();
+    const sec = hit.verseEl.closest(".section");
+    const frag = document.createDocumentFragment();
+    for (const h of sec.querySelectorAll(":scope > h1, :scope > .group-label, :scope > h2, :scope > h3")) {
+      const r = h.getBoundingClientRect();
+      const wrap = document.createElement("div");
+      wrap.className = "section cover-clone";
+      wrap.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px`;
+      const c = h.cloneNode(true); c.removeAttribute("id"); wrap.appendChild(c);
+      frag.appendChild(wrap);
+    }
+    for (const r of rangeFromOffsets(hit.verseEl, hit.start, hit.end).getClientRects()) {
+      const w = document.createElement("span");
+      w.className = "cover-word";
+      w.textContent = hit.word;
+      w.style.cssText = `left:${r.left}px;top:${r.top}px;height:${r.height}px`;
+      frag.appendChild(w);
+    }
+    cover.querySelectorAll(".cover-clone, .cover-word").forEach((n) => n.remove());
+    cover.prepend(frag);
+    cover.classList.add("on");
+    void m;
+  };
+  const hideCover = () => { const c = coverRef.current; if (c) { c.classList.remove("on"); } };
+  useEffect(() => { if (!spot) hideCover(); }, [spot]);
+
   const pressStart = (pt, target) => {
     if (settings.bodyScroll || peek || nav) return false;
     const hit = wordAt(pt.x, pt.y);
@@ -599,13 +667,14 @@ export default function App() {
     if (!rects.length) return false;
     const last = rects[rects.length - 1];
     const verse = Number(hit.ref.split("-").pop());
+    showCover(hit);              // visible this frame; no document restyle
     setFocus(null); setHole(null);
     setSpot({ ref: hit.ref, verse, start: hit.start, end: hit.end, word: hit.word, committed: false,
-      anchor: { left: rects[0].left - (rects[0].left - 0) + (hit.verseEl.closest("p").getBoundingClientRect().left - main().getBoundingClientRect().left), top: last.top + last.height + 14, width: hit.verseEl.closest("p").getBoundingClientRect().width } });
+      anchor: (() => { const pr = hit.verseEl.closest("p").getBoundingClientRect(); const mr = main().getBoundingClientRect(); const wr = rangeFromOffsets(hit.verseEl, hit.start, hit.end).getBoundingClientRect(); return { left: pr.left - mr.left, top: wr.bottom + 14, width: pr.width }; })() });
     dbg("press", hit.word);
     return true;
   };
-  const pressCancel = () => { dbg("press-cancel"); setSpot(null); };
+  const pressCancel = () => { dbg("press-cancel"); hideCover(); setSpot(null); };
   const pressCommit = () => { dbg("press-commit"); setSpot((sp) => (sp ? { ...sp, committed: true } : sp)); };
 
   const gestures = useGestures({
@@ -707,41 +776,21 @@ export default function App() {
   return (
     <>
       <div className="statusbar-shield" aria-hidden="true" />
-      <main ref={mainRef} {...gestures} className={`${focus || hole ? "has-focus" : ""} ${peek && !peek.leaving ? "peeking" : ""} ${settings.bodyScroll ? "body-scroll" : ""} ${spot ? "spotlight" : ""}`}>
-        {sections.map((s, i) => (
-          <section
-            key={s.key}
-            className={`section ${spot && s.refs.includes(spot.ref) ? "spot-section" : ""}`}
-            data-index={i}
-            data-book={s.bookId}
-            data-chapter={s.chapter}
-            data-refs={s.refs.join(",")}
-            id={s.firstOfChapter ? `${s.bookId}-${s.chapter}` : undefined}
-          >
-            {s.firstOfBook && <h1 id={s.bookId}>{s.bookName}</h1>}
-            {s.firstOfGroup && <div className="group-label">{s.groupName}</div>}
-            {s.firstOfChapter && settings.byChapter && <h2>{s.chapter}</h2>}
-            {s.heading && <h3><Icon name={iconFor(s.heading)} />{s.heading}</h3>}
-            <p>
-              {s.verses.map((v) => (
-                <Fragment key={v.verse}>
-                <span className="verse" id={`v-${v.ref}`} data-ref={v.ref}>
-                  {SHOW_VERSE_NUMBERS && <sup>{v.verse}</sup>}
-                  <VerseBody
-                    text={v.text}
-                    parts={focus?.parts?.[v.ref] ?? (spot?.ref === v.ref ? [{ start: spot.start, end: spot.end }] : null)}
-                    cut={hole?.ref === v.ref ? hole.offset : null}
-                    holeNode={holeNode}
-                  />
-                </span>{" "}
-                </Fragment>
-              ))}
-            </p>
-          </section>
-        ))}
+      <main ref={mainRef} {...gestures} className={`${focus || hole ? "has-focus" : ""} ${peek && !peek.leaving ? "peeking" : ""} ${settings.bodyScroll ? "body-scroll" : ""}`}>
+        {sections.map((s, i) => {
+          // per-section props, kept referentially stable when nothing touches this section
+          const inHole = hole ? s.refs.includes(hole.ref) : false;
+          let parts = null;
+          if (focus?.parts) for (const r of s.refs) if (focus.parts[r]) { (parts ??= {})[r] = focus.parts[r]; }
+          return (
+            <Section key={s.key} s={s} i={i} parts={parts}
+              holeRef={inHole ? hole.ref : null} holeOffset={inHole ? hole.offset : null} holeNode={inHole ? holeNode : null}
+              byChapter={settings.byChapter} showNumbers={SHOW_VERSE_NUMBERS} />
+          );
+        })}
         <Overlay ref={overlayRef} focusRects={hole ? [] : (focus?.rects ?? [])} focusKey={focus?.key} marks={markRects} flashes={flashes} />
         {focus && !hole && <Hints anchor={focus.anchor} actions={actions} onCommit={commit} />}
-        {spot && <SpotInfo spot={spot} sectionsByRef={(ref) => sections.find((x) => x.refs.includes(ref))} onJump={jump} />}
+
       </main>
       {peek && (
         <Peek peek={peek} sections={sections} groups={groups} books={books} skipCards={settings.skipCards || !!peek.skip} skipAll={!!peek.skipAll} bookLayout={settings.bookLayout} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
@@ -752,6 +801,10 @@ export default function App() {
         <NavRail books={books} currentBook={nav.bookId} currentChapter={nav.chapter}
           onPick={jumpChapter} onPickBook={(b) => setNav({ bookId: b, chapter: nav.bookId === b ? nav.chapter : 0 })} onClose={() => setNav(null)} />
       )}
+      <div ref={coverRef} className="spotcover" aria-hidden={!spot}>
+        {spot && <SpotInfo spot={spot} sectionsByRef={(ref) => sections.find((x) => x.refs.includes(ref))} onJump={jump}
+          anchorLeft={(mainRef.current?.getBoundingClientRect().left ?? 0)} />}
+      </div>
       <Sticky mainRef={mainRef} scrollRef={scrollRef} measureKey={`${sections.length}:${hole ? hole.ref + hole.offset : ""}`} hidden={!!peek && !peek.leaving} />
       <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} hidden={settings.bodyScroll} />
       <Settings settings={settings} onChange={setSettings} />
