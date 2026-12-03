@@ -109,9 +109,11 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
       const offL0 = lines.getBoundingClientRect().top;
       [...model.pEl.querySelectorAll(".verse")].forEach((v, vi) => {
         const sup = v.querySelector(":scope > sup"); const to = numsL0[vi]; if (!sup || !to) return;
-        const r = sup.getBoundingClientRect(), tr = to.getBoundingClientRect();
+        // glyph boxes (not element boxes): the row number is right-aligned in a wide box and the sup has padding
+        const glyph = (el) => { const tn = el.firstChild; if (!tn || tn.nodeType !== 3) return el.getBoundingClientRect(); const rg = document.createRange(); rg.selectNodeContents(tn); return rg.getBoundingClientRect(); };
+        const r = glyph(sup), tr = glyph(to);
         const sp = document.createElement("span"); sp.className = "bk-frag bk-fragnum"; sp.textContent = sup.textContent;
-        sp.style.cssText = `left:${r.left}px;top:${r.top}px;height:${r.height}px;line-height:${r.height}px`;
+        sp.style.cssText = `left:${r.left}px;top:${r.top}px`;
         orig.appendChild(sp);
         numPieces.push({ el: sp, from: { left: r.left, top: r.top }, to: { left: tr.left, topRel: tr.top - offL0 } });
       });
