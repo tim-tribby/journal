@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 // sheet of toggles. Settings persist in localStorage under "gospels.settings".
 
 const KEY = "gospels.settings";
-const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow" };
+const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false };
 
 export const BOOK_LAYOUTS = [
   { id: "flow", name: "Flowing names", hint: "Names wrap under each division." },
@@ -45,6 +45,16 @@ export default function Settings({ settings, onChange }) {
             </span>
             <button type="button" role="switch" aria-checked={settings.byChapter} className={`switch ${settings.byChapter ? "on" : ""}`}
               onClick={() => toggle("byChapter")}>
+              <i />
+            </button>
+          </label>
+          <label className="settings-row">
+            <span>
+              <b>Verse numbers</b>
+              <small>{settings.verseNumbers ? "Small numbers mark each verse in the text." : "Verses run together as prose."}</small>
+            </span>
+            <button type="button" role="switch" aria-checked={settings.verseNumbers} className={`switch ${settings.verseNumbers ? "on" : ""}`}
+              onClick={() => toggle("verseNumbers")}>
               <i />
             </button>
           </label>

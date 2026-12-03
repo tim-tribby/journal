@@ -33,8 +33,6 @@ function fitStandaloneViewport() {
 
 const WORD = /[A-Za-z'’]/;
 const EDGE = 28; // px: left/right edge tap zones
-// Verse numbers are off for now; this will become a user setting.
-const SHOW_VERSE_NUMBERS = false;
 
 // Debug hooks for the console / automated tests: window.__gospels
 import { classify } from "./interaction/useGestures.js";
@@ -156,7 +154,7 @@ export default function App() {
   const keepRef = useRef(null); // verse to return to after a mode switch re-renders the page
   const setSettings = (next) => {
     const m = mainRef.current;
-    if (m && next.byChapter !== settings.byChapter) {
+    if (m && (next.byChapter !== settings.byChapter || next.verseNumbers !== settings.verseNumbers)) {
       // remember the first verse visible near the top of the screen (scan the
       // DOM rather than hit-testing, since the settings scrim is in the way)
       let found = null;
@@ -177,7 +175,7 @@ export default function App() {
     const el = document.getElementById(`v-${ref}`);
     if (el && mainRef.current) scrollToEl(el, slotTop("h3") + 40);
     dbg("keep", ref, !!el, scrollRef.current.y);
-  }, [settings.byChapter]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [settings.byChapter, settings.verseNumbers]); // eslint-disable-line react-hooks/exhaustive-deps
   const { sections, groups } = useMemo(() => (books ? flatten(books, settings.byChapter) : { sections: [], groups: [] }), [books, settings.byChapter]);
   const mainRef = useRef(null);
   const overlayRef = useRef(null);
@@ -881,7 +879,7 @@ export default function App() {
           return (
             <Section key={s.key} s={s} i={i} parts={parts}
               holeRef={inHole ? hole.ref : null} holeOffset={inHole ? hole.offset : null} holeNode={inHole ? holeNode : null}
-              byChapter={settings.byChapter} showNumbers={SHOW_VERSE_NUMBERS} />
+              byChapter={settings.byChapter} showNumbers={settings.verseNumbers} />
           );
         })}
         <Overlay ref={overlayRef} focusRects={hole ? [] : (focus?.rects ?? [])} focusKey={focus?.key} marks={markRects} flashes={flashes} />
