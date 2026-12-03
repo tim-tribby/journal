@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { viewH, caretAt, globalOffset, verseText } from "./interaction/dom.js";
+import { viewH, verseText, rangeFromOffsets } from "./interaction/dom.js";
 
 // Leftward-drag "breakout" of one section (Scroll on body mode).
 //   0→1 the paragraph's actual text lines (exact fragments) travel to verse
@@ -24,19 +24,34 @@ const ease = (t) => { t = clamp01(t); return 1 - Math.pow(1 - t, 3); };
 const phrasesOf = (text) => (text.match(/[^.;:!?,]+[.;:!?,]*\s*/g) ?? [text]).map((p) => p.trim()).filter(Boolean);
 const tokensOf = (ph) => ph.split(/\s+/).filter(Boolean);
 
-// The paragraph's text as line fragments per verse: [{ verse index, text, left, top, width, height }]
-// Must run before the overlay mounts (caret lookup hits the topmost element).
+// The paragraph's text as line fragments per verse: [{ vi, text, left, top, width, height }].
+// Lines are found by character offsets (binary search on each glyph's top),
+// which behaves the same in every browser; caret-from-point does not.
 export function lineFragments(pEl) {
   const out = [];
   [...pEl.querySelectorAll(".verse")].forEach((v, vi) => {
-    const text = verseText(v);
-    for (const r of v.getClientRects()) {
-      if (r.width < 1) continue;
-      const a = caretAt(r.left + 1, r.top + r.height / 2), b = caretAt(r.right - 1, r.top + r.height / 2);
-      if (!a || !b) continue;
-      const s = globalOffset(v, a.node, a.offset), e = globalOffset(v, b.node, b.offset);
-      if (s == null || e == null || e <= s) continue;
-      out.push({ vi, text: text.slice(s, e), left: r.left, top: r.top, width: r.width, height: r.height });
+    const text = verseText(v), n = text.length;
+    if (!n) return;
+    const box = (i) => { const r = rangeFromOffsets(v, i, Math.min(n, i + 1)).getClientRects(); return r.length ? r[r.length - 1] : null; };
+    let start = 0;
+    while (start < n) {
+      // skip leading whitespace at a wrap point so each fragment starts on a glyph
+      while (start < n && /\s/.test(text[start])) start++;
+      if (start >= n) break;
+      const b0 = box(start); if (!b0) break;
+      const top0 = b0.top;
+      // largest i in [start, n-1] whose glyph is still on this line
+      let lo = start, hi = n - 1;
+      while (lo < hi) {
+        const mid = (lo + hi + 1) >> 1;
+        const bm = box(mid);
+        if (bm && Math.abs(bm.top - top0) < 3) lo = mid; else hi = mid - 1;
+      }
+      const end = lo + 1;
+      const rr = rangeFromOffsets(v, start, end).getBoundingClientRect();
+      const frag = text.slice(start, end);
+      if (frag.trim()) out.push({ vi, text: frag, left: rr.left, top: rr.top, width: rr.width, height: rr.height });
+      start = end;
     }
   });
   return out;
