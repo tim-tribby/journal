@@ -42,6 +42,8 @@ export function lineFragments(pEl) {
   return out;
 }
 
+function linesFor(frags, vi) { return frags.filter((f) => f.vi === vi).map((f) => f.text.replace(/\s+$/, "")); }
+
 export default function Breakout({ brk, model, section, api, onExit, onScrollBy, onDragX, onDragXEnd, onPickVerse }) {
   const { textLeft, textWidth, paraTop, stackBottom = 0, phraseBlock, tokenBlock } = brk;
   const stageRef = useRef(null), colRef = useRef(null), bgRef = useRef(null), origRef = useRef(null);
@@ -49,17 +51,25 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
   const colTop = Math.max(paraTop, stackBottom + 12);
 
   // Build origin fragments once, and measure rows once per structure change.
-  const geom = useRef({ frags: [], rows: [] });
+  const geom = useRef({ frags: [], rows: [], lineH: 0, baseOff: 0 });
   useLayoutEffect(() => {
     const layer = origRef.current; if (!layer) return;
     const frags = model.frags ?? [];
     layer.replaceChildren(...frags.map((f) => {
       const s = document.createElement("span");
       s.className = "bk-frag"; s.textContent = f.text;
-      s.style.cssText = `left:${f.left}px;top:${f.top}px;height:${f.height}px`;
+      s.style.cssText = `left:${f.left}px;top:${f.top}px;height:${f.height}px;line-height:${f.height}px`;
       return s;
     }));
     geom.current.frags = frags;
+    // line pitch and the glyph box offset within a line of the row text
+    const probe = colRef.current?.querySelector(".bk-text");
+    if (probe) {
+      const cs = getComputedStyle(probe);
+      geom.current.lineH = parseFloat(cs.lineHeight) || 33;
+      const r = document.createRange(); const tn = probe.firstChild?.firstChild;
+      if (tn && tn.nodeType === 3) { r.setStart(tn, 0); r.setEnd(tn, Math.min(1, tn.length)); const gb = r.getBoundingClientRect(); geom.current.baseOff = gb.top - probe.getBoundingClientRect().top; }
+    }
   }, [model]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const col = colRef.current; if (!col) return;
@@ -80,29 +90,19 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
     col.style.setProperty("--t01", t01.toFixed(3));
     layer.style.transform = `translateY(${scroll}px)`;
     layer.style.display = k > 0 ? "" : "none";
-    const { frags, rows } = geom.current;
-    const origin = []; // first fragment per verse
-    for (const f of frags) if (!origin[f.vi]) origin[f.vi] = f;
-    rows.forEach((r, vi) => {
-      const o = origin[vi];
-      const rx = textLeft + r.textLeft, ry = colTop + r.top;
-      const dx = o ? (o.left - rx) * k : 0, dy = o ? (o.top - ry) * k : 0;
-      r.el.style.transform = k > 0 ? `translate(${dx}px, ${dy}px)` : "";
-      r.el.style.opacity = String(o ? clamp01((t01 - 0.15) / 0.6) : 1);   // rows fade in over the middle of the move
-    });
+    const { frags, rows, lineH, baseOff } = geom.current;
+    // Stage 0→1: the moving fragments ARE the text; the rows (built from the
+    // same lines) appear only when the move completes, on identical pixels.
+    rows.forEach((r) => { r.el.style.opacity = k > 0 ? "0" : "1"; });
     if (k > 0) {
-      // each line fragment heads for its own line of the row: first line to
-      // the row's text start, later lines straight below it
       const nodes = layer.children;
       const lineNo = [];
       frags.forEach((f, i) => {
         const r = rows[f.vi]; if (!r) return;
         const j = (lineNo[f.vi] = (lineNo[f.vi] ?? -1) + 1);
-        const rx = textLeft + r.textLeft, ry = colTop + r.top + j * f.height;
-        const dx = (rx - f.left) * t01, dy = (ry - f.top) * t01;
+        const rx = textLeft + r.textLeft, ry = colTop + r.top + baseOff + j * lineH;   // glyph-box target in the row
         const n = nodes[i]; if (!n) return;
-        n.style.transform = `translate(${dx}px, ${dy}px)`;
-        n.style.opacity = String(1 - clamp01((t01 - 0.1) / 0.6));           // fragments fade out over the middle of the move
+        n.style.transform = `translate(${(rx - f.left) * t01}px, ${(ry - f.top) * t01}px)`;
       });
     }
   };
@@ -148,12 +148,13 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
           <div key={v.verse} className="bk-verse" style={{ marginTop: vi ? 22 : 0 }} onClick={() => onPickVerse(v.ref)}>
             <span className="bk-num">{v.verse}</span>
             <span className="bk-text">
-              {phrasesOf(v.text).map((ph, pi) => (
-                <span key={pi} className={`bk-phrase ${phraseBlock ? "row" : ""} ${pi ? "later" : ""}`}>
-                  {tokenBlock ? tokensOf(ph).map((tk, ti) => <span key={ti} className="bk-tok">{tk}</span>) : ph}
-                  {!phraseBlock && pi < phrasesOf(v.text).length - 1 ? " " : null}
-                </span>
-              ))}
+              {!phraseBlock
+                ? linesFor(model.frags ?? [], vi).map((ln, li) => <span key={li}>{li ? <br /> : null}{ln}</span>)
+                : phrasesOf(v.text).map((ph, pi) => (
+                  <span key={pi} className={`bk-phrase row ${pi ? "later" : ""}`}>
+                    {tokenBlock ? tokensOf(ph).map((tk, ti) => <span key={ti} className="bk-tok">{tk}</span>) : ph}
+                  </span>
+                ))}
             </span>
           </div>
         ))}

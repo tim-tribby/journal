@@ -442,13 +442,14 @@ main.body-scroll { cursor: grab; }
 .breakout { position: absolute; inset: 0; z-index: 25; overflow: hidden; touch-action: none; }
 .bk-bg { position: absolute; inset: 0; background: #2b3031; pointer-events: none; opacity: 0; }
 .bk-origins { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
-.bk-frag { position: absolute; white-space: pre; display: flex; align-items: center; font: 400 19px/1.75 "Fraunces", Georgia, serif; color: #e2e2e2; will-change: transform, opacity; }
-.bk-col { position: absolute; top: 0; will-change: transform; font: 400 19px/1.75 "Fraunces", Georgia, serif; color: #e2e2e2; --t01: 0; --t12: 0; --t23: 0; }
+/* both inherit the page's font exactly (17px on phones, 19px otherwise) */
+.bk-frag { position: absolute; white-space: pre; font: inherit; color: #e2e2e2; will-change: transform; }
+.bk-col { position: absolute; top: 0; will-change: transform; font: inherit; color: #e2e2e2; --t01: 0; --t12: 0; --t23: 0; }
 .bk-head { font: 600 14px/1.2 "Inter", system-ui, sans-serif; color: #d6d8d8; margin-bottom: 14px; opacity: var(--t01); }
-.bk-verse { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; -webkit-tap-highlight-color: transparent; will-change: transform, opacity; }
-.bk-verse.lit .bk-num { color: #ffe9b8; }
-.bk-num { flex: none; min-width: 22px; padding-top: 7px; font: 600 11px/1 "Inter", system-ui, sans-serif; color: #9aa0a1; text-align: right; opacity: calc(var(--t01) * 2); }
-.bk-text { flex: 1; min-width: 0; }
+/* rows keep the paragraph's full width so their lines equal the paragraph's lines; the number hangs in the margin */
+.bk-verse { position: relative; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; will-change: opacity; }
+.bk-num { position: absolute; left: -30px; top: 7px; width: 22px; font: 600 11px/1 "Inter", system-ui, sans-serif; color: #9aa0a1; text-align: right; opacity: calc(var(--t01) * 2); }
+.bk-text { display: block; }
 .bk-phrase { display: inline; }
 .bk-phrase.row { display: block; border-left: 1px solid rgba(255, 233, 184, calc(0.35 * var(--t12))); }
 .bk-phrase.row.later { margin-top: calc(10px * var(--t12)); padding-left: calc(18px * var(--t12)); }
