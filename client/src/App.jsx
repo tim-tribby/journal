@@ -11,7 +11,7 @@ import Settings, { loadSettings } from "./Settings.jsx";
 import Sticky from "./Sticky.jsx";
 import SpotInfo from "./SpotInfo.jsx";
 import { categorise, CATEGORIES } from "./interaction/context.js";
-import Breakout, { B_STAGES, bNearest, bStageOf, lineFragments } from "./Breakout.jsx";
+import Breakout, { B_STAGES, bNearest, lineFragments } from "./Breakout.jsx";
 import { wordsOf } from "./interaction/dom.js";
 import { useGestures } from "./interaction/useGestures.js";
 import { actionsFor } from "./interaction/actions.js";
@@ -649,12 +649,7 @@ export default function App() {
     return true;
   };
   // structure flags flip at stage thresholds (rare); everything else is imperative
-  const syncBreakStructure = () => {
-    const s = bStageOf(brkModel.current.d, window.innerWidth);
-    const phraseBlock = s > 1.02, tokenBlock = s > 2.02;
-    setBrk((b) => (!b || (b.phraseBlock === phraseBlock && b.tokenBlock === tokenBlock) ? b : { ...b, phraseBlock, tokenBlock }));
-  };
-  const setBreakD = (d) => { brkModel.current.d = Math.max(0, d); brkApi.current?.update(); syncBreakStructure(); };
+  const setBreakD = (d) => { brkModel.current.d = Math.max(0, d); brkApi.current?.update(); };
   const moveBreak = (d) => setBreakD(d);
   const animateBreak = (to, onDone) => {
     cancelAnimationFrame(brkAnim.current);
