@@ -189,7 +189,8 @@ export default function App() {
   const [peek, setPeek] = useState(null);     // left-edge drag stage (see Peek.jsx)
   const [spot, setSpot] = useState(null);     // pressed-word spotlight: { ref, verse, start, end, word, anchor, committed }
   const [brk, setBrk] = useState(null);       // leftward-drag breakout: { index, d, released, scroll, textLeft, textWidth, paraTop }
-  const brkAnim = useRef(0), brkD = useRef(0);
+  const brkAnim = useRef(0), brkD = useRef(0), brkPara = useRef(null);
+  useEffect(() => { if (!brk && brkPara.current) { brkPara.current.style.opacity = ""; brkPara.current = null; } }, [brk]);
   // Where jumped-to content lands: the target section's first heading goes
   // exactly into its pinned slot (book / group / chapter / section), so the
   // stack above it reads correctly on arrival. Slot tops mirror Sticky.jsx.
@@ -635,10 +636,15 @@ export default function App() {
     if (peek || nav || spot) return false;
     const v = verseAtY(main(), pt.y);
     const sec = v?.closest(".section"); if (!sec) return false;
-    const pR = sec.querySelector("p").getBoundingClientRect();
+    const pEl = sec.querySelector("p");
+    const pR = pEl.getBoundingClientRect();
+    // where each verse's text begins in the paragraph: the rows travel from here
+    const origins = [...pEl.querySelectorAll(".verse")].map((v) => { const r = v.getClientRects()[0]; return r ? { left: r.left, top: r.top } : null; });
     cancelAnimationFrame(brkAnim.current);
     setFocus(null); setHole(null);
-    setBrk({ index: Number(sec.dataset.index), d: 0, released: false, scroll: 0, textLeft: pR.left, textWidth: pR.width, paraTop: pR.top, stackBottom: scrollRef.current.pinned?.bottom ?? 0 });
+    pEl.style.opacity = "0";                 // the rows are the text now (one element; cheap)
+    brkPara.current = pEl;
+    setBrk({ index: Number(sec.dataset.index), d: 0, released: false, scroll: 0, textLeft: pR.left, textWidth: pR.width, paraTop: pR.top, stackBottom: scrollRef.current.pinned?.bottom ?? 0, origins });
     dbg("break-start", sec.dataset.index);
     return true;
   };

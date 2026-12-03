@@ -443,7 +443,7 @@ main.body-scroll { cursor: grab; }
 .bk-bg { position: absolute; inset: 0; background: #2b3031; pointer-events: none; } /* stays the reading grey */
 .bk-col { position: absolute; top: 0; will-change: transform; font: 400 19px/1.75 "Fraunces", Georgia, serif; color: #e2e2e2; }
 .bk-head { font: 600 14px/1.2 "Inter", system-ui, sans-serif; color: #d6d8d8; margin-bottom: 14px; }
-.bk-verse { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bk-verse { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; -webkit-tap-highlight-color: transparent; will-change: transform; }
 .bk-verse.lit .bk-num { color: #ffe9b8; }
 .bk-num { flex: none; min-width: 22px; padding-top: 7px; font: 600 11px/1 "Inter", system-ui, sans-serif; color: #9aa0a1; text-align: right; }
 .bk-text { flex: 1; min-width: 0; }

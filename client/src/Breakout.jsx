@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { viewH } from "./interaction/dom.js";
 
 // Leftward-drag "breakout" of one section (Scroll on body mode). Driven by a
@@ -24,13 +24,30 @@ const phrasesOf = (text) => (text.match(/[^.;:!?,]+[.;:!?,]*\s*/g) ?? [text]).ma
 const tokensOf = (ph) => ph.split(/(\s+)/).filter((t) => t.length);
 
 export default function Breakout({ brk, section, onExit, onScrollBy, onDragX, onDragXEnd, onPickVerse }) {
-  const { d, released, scroll = 0, textLeft, textWidth, paraTop, stackBottom = 0 } = brk;
+  const { d, released, scroll = 0, textLeft, textWidth, paraTop, stackBottom = 0, origins = [] } = brk;
   const vw = window.innerWidth, vh = viewH();
   const s = bStageOf(d, vw);
   const t01 = ease(s), t12 = ease(s - 1), t23 = ease(s - 2);
   const stageRef = useRef(null);
   const drag = useRef(null);
   const [lit, setLit] = useState(null);
+
+  // Stage 0→1 is a true move: each verse row is laid out at its final place
+  // and translated back to where its text sits in the paragraph, then eased
+  // to zero as the drag progresses. Row positions are measured once.
+  const colRef = useRef(null);
+  const [rowPos, setRowPos] = useState([]);
+  const colTop = Math.max(paraTop, stackBottom + 12);
+  useLayoutEffect(() => {
+    const col = colRef.current; if (!col) return;
+    setRowPos([...col.querySelectorAll(".bk-verse")].map((el) => ({ top: el.offsetTop, textLeft: el.querySelector(".bk-text").offsetLeft })));
+  }, [section]);
+  const rowShift = (vi) => {
+    const o = origins[vi], r = rowPos[vi];
+    if (!o || !r || s >= 1) return null;
+    const k = 1 - ease(s);
+    return `translate(${(o.left - (textLeft + r.textLeft)) * k}px, ${(o.top - (colTop + r.top)) * k}px)`;
+  };
 
   // pointer handling after release: horizontal adjusts the stage, vertical scrolls
   const onPointerDown = (e) => {
@@ -62,7 +79,7 @@ export default function Breakout({ brk, section, onExit, onScrollBy, onDragX, on
   };
 
   // layout values that follow the drag
-  const verseGap = 22 * t01;                     // between verse rows
+  const verseGap = 22;                           // between verse rows (fixed; the move carries the spread)
   const phraseGap = 10 * t12, phraseIndent = 18 * t12;
   const tokPad = 5 * t23, tokGap = 3 * t23, tokBg = 0.06 * t23;
   const phraseBlock = s > 1.02;                  // phrases become rows once stage 1 is passed
@@ -72,12 +89,12 @@ export default function Breakout({ brk, section, onExit, onScrollBy, onDragX, on
     <div className={`breakout ${released ? "scrollable" : ""}`} ref={stageRef}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}>
       <div className="bk-bg" style={{ opacity: t01 }} />
-      <div className="bk-col" style={{ left: textLeft, width: textWidth, transform: `translateY(${Math.max(paraTop, stackBottom + 12) + scroll}px)`, opacity: Math.min(1, t01 * 1.6) }}>
-        {section.heading && <div className="bk-head">{section.heading}</div>}
+      <div className="bk-col" ref={colRef} style={{ left: textLeft, width: textWidth, transform: `translateY(${colTop + scroll}px)` }}>
+        {section.heading && <div className="bk-head" style={{ opacity: t01 }}>{section.heading}</div>}
         {section.verses.map((v, vi) => (
-          <div key={v.verse} className={`bk-verse ${lit === v.ref ? "lit" : ""}`} style={{ marginTop: vi ? verseGap : 0 }}
+          <div key={v.verse} className={`bk-verse ${lit === v.ref ? "lit" : ""}`} style={{ marginTop: vi ? verseGap : 0, transform: rowShift(vi) ?? undefined }}
             onClick={() => onPickVerse(v.ref)} onPointerEnter={() => setLit(v.ref)}>
-            <span className="bk-num">{v.verse}</span>
+            <span className="bk-num" style={{ opacity: Math.min(1, t01 * 2) }}>{v.verse}</span>
             <span className="bk-text">
               {phrasesOf(v.text).map((ph, pi) => (
                 <span key={pi} className={`bk-phrase ${phraseBlock ? "row" : ""}`}
