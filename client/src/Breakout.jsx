@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { viewH, verseText, rangeFromOffsets } from "./interaction/dom.js";
 
 // Leftward-drag "breakout" of one section (Scroll on body mode).
@@ -90,37 +90,51 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
   const drag = useRef(null);
   const colTop = Math.max(paraTop, stackBottom + 12);
   const geom = useRef(null);
+  const [full, setFull] = useState(false);          // phase 2: phrase + token layouts (not needed for the first frames)
+  useEffect(() => { const id = requestAnimationFrame(() => setFull(true)); return () => cancelAnimationFrame(id); }, []);
   const frags = model.frags ?? [];
   const byVerse = section.verses.map((_, vi) => frags.filter((f) => f.vi === vi));
 
-  // ---- measure everything once (layouts are static) ----
+  // ---- phase 1: measure the lines layout (stage 0→1) ----
   useLayoutEffect(() => {
-    const lines = linesRef.current, phrases = phrasesRef.current, tokens = tokensRef.current, orig = origRef.current, pl = piecesRef.current;
-    if (!lines || !phrases || !tokens || !orig || !pl) return;
+    const lines = linesRef.current, orig = origRef.current;
+    if (!lines || !orig) return;
     const cs = getComputedStyle(lines.querySelector(".bk-text") || lines);
     const lineH = parseFloat(cs.lineHeight) || 30;
     // origin fragments (stage 0→1)
     orig.replaceChildren(...frags.map((f) => { const s = document.createElement("span"); s.className = "bk-frag"; s.textContent = f.text; s.style.cssText = `left:${f.left}px;top:${f.top}px;height:${f.height}px;line-height:${f.height}px`; return s; }));
     const rowsL = [...lines.querySelectorAll(".bk-verse")].map((el) => ({ el, top: el.offsetTop, textLeft: el.querySelector(".bk-text").offsetLeft }));
     // verse numbers shown in the document travel too (from the paragraph to the row margin)
+    // measure everything first, then append: a write between reads forces a layout per verse
     const numPieces = [];
     if (model.pEl) {
       const numsL0 = [...lines.querySelectorAll(".bk-num")];
       const offL0 = lines.getBoundingClientRect().top;
+      const glyph = (el) => { const tn = el.firstChild; if (!tn || tn.nodeType !== 3) return el.getBoundingClientRect(); const rg = document.createRange(); rg.selectNodeContents(tn); return rg.getBoundingClientRect(); };
+      const measured = [];
       [...model.pEl.querySelectorAll(".verse")].forEach((v, vi) => {
         const sup = v.querySelector(":scope > sup"); const to = numsL0[vi]; if (!sup || !to) return;
-        // glyph boxes (not element boxes): the row number is right-aligned in a wide box and the sup has padding
-        const glyph = (el) => { const tn = el.firstChild; if (!tn || tn.nodeType !== 3) return el.getBoundingClientRect(); const rg = document.createRange(); rg.selectNodeContents(tn); return rg.getBoundingClientRect(); };
-        const r = glyph(sup), tr = glyph(to);
-        const sp = document.createElement("span"); sp.className = "bk-frag bk-fragnum"; sp.textContent = sup.textContent;
-        sp.style.cssText = `left:${r.left}px;top:${r.top}px`;
-        orig.appendChild(sp);
-        numPieces.push({ el: sp, from: { left: r.left, top: r.top }, to: { left: tr.left, topRel: tr.top - offL0 } });
+        measured.push({ text: sup.textContent, r: glyph(sup), tr: glyph(to) });   // glyph boxes, not element boxes
       });
+      for (const { text, r, tr } of measured) {
+        const sp = document.createElement("span"); sp.className = "bk-frag bk-fragnum"; sp.textContent = text;
+        sp.style.cssText = `left:${r.left}px;top:${r.top}px`;
+        numPieces.push({ el: sp, from: { left: r.left, top: r.top }, to: { left: tr.left, topRel: tr.top - offL0 } });
+      }
+      orig.append(...numPieces.map((n) => n.el));
     }
     // glyph-box offset within a line
     let baseOff = 0; { const tn = lines.querySelector(".bk-text")?.firstChild?.firstChild; if (tn?.nodeType === 3) { const r = document.createRange(); r.setStart(tn, 0); r.setEnd(tn, 1); baseOff = r.getBoundingClientRect().top - lines.querySelector(".bk-text").getBoundingClientRect().top; } }
-    // pieces A: phrase line-pieces, lines → phrase rows
+    geom.current = { rowsL, lineH, baseOff, A: [], B: [], N: [], nA: 0, numPieces };
+    update();
+    if (model.pEl) model.pEl.style.visibility = "hidden";   // same paint as the overlay: no gap. visibility, not opacity: opacity makes a stacking context and re-prepaints the whole document (~20ms)
+  }, [model]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- phase 2: measure phrase + token layouts (stages 1→2, 2→3) ----
+  useLayoutEffect(() => {
+    const lines = linesRef.current, phrases = phrasesRef.current, tokens = tokensRef.current, pl = piecesRef.current, g = geom.current;
+    if (!full || !lines || !phrases || !tokens || !pl || !g) return;
+    const { rowsL, lineH, baseOff } = g;
     const A = [], B = [];
     const colOff = (col) => col.getBoundingClientRect().top;        // the columns are translated to colTop; measure in their own frame
     const offL = colOff(lines), offP = colOff(phrases), offT = colOff(tokens);
@@ -172,9 +186,9 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
     const numLayer = document.createElement("div"); numLayer.className = "bk-numlayer";
     numLayer.replaceChildren(...N.map((n) => { const s = document.createElement("span"); s.className = "bk-num bk-numpiece"; s.textContent = n.text; s.style.cssText = `left:${n.left}px;top:0px`; return s; }));
     pl.appendChild(numLayer);
-    geom.current = { rowsL, lineH, baseOff, A, B, N, nA: A.length, numPieces };
+    geom.current = { ...g, A, B, N, nA: A.length };
     update();
-  }, [model]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [full, model]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- the imperative frame ----
   const update = () => {
@@ -183,12 +197,14 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
     const t01 = clamp01(s), t12 = clamp01(s - 1), t23 = clamp01(s - 2);
     const bg = bgRef.current, orig = origRef.current, pl = piecesRef.current, L = linesRef.current, P = phrasesRef.current, T = tokensRef.current;
     bg.style.opacity = String(t01);
-    for (const col of [L, P, T]) col.style.transform = `translateY(${colTop + scroll}px)`;
+    const ready = g.N.length > 0 || g.A.length > 0;      // phase 2 measured
+    for (const col of [L, P, T]) if (col) col.style.transform = `translateY(${colTop + scroll}px)`;
     orig.style.transform = `translateY(${scroll}px)`; pl.style.transform = `translateY(${colTop + scroll}px)`;
-    const inMove01 = t01 < 1, inMove12 = t01 >= 1 && t12 > 0 && t12 < 1, inMove23 = t12 >= 1 && t23 > 0 && t23 < 1;
-    L.style.visibility = (t01 >= 1 && t12 <= 0) ? "visible" : "hidden";
-    P.style.visibility = (t12 >= 1 && t23 <= 0) ? "visible" : "hidden";
-    T.style.visibility = (t23 >= 1) ? "visible" : "hidden";
+    const inMove01 = t01 < 1, inMove12 = ready && t01 >= 1 && t12 > 0 && t12 < 1, inMove23 = ready && t12 >= 1 && t23 > 0 && t23 < 1;
+    // resting layouts are display:none unless shown (no layers / paint for columns nobody sees)
+    L.style.display = (t01 >= 1 && (t12 <= 0 || !ready)) ? "" : "none";
+    if (P) P.style.display = (ready && t12 >= 1 && t23 <= 0) ? "" : "none";
+    if (T) T.style.display = (ready && t23 >= 1) ? "" : "none";
     orig.style.display = inMove01 ? "" : "none";
     pl.style.display = (inMove12 || inMove23) ? "" : "none";
     L.style.setProperty("--t01", t01.toFixed(3));
@@ -270,8 +286,8 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
       <div className="bk-bg" ref={bgRef} />
       <div className="bk-origins" ref={origRef} />
       <Rows kind="lines" colRef={linesRef} />
-      <Rows kind="phrases" colRef={phrasesRef} />
-      <Rows kind="tokens" colRef={tokensRef} />
+      {full && <Rows kind="phrases" colRef={phrasesRef} />}
+      {full && <Rows kind="tokens" colRef={tokensRef} />}
       <div className="bk-pieces" ref={piecesRef} />
     </div>
   );

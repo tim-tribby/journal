@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { fetchGospels } from "./api.js";
 import { Icon, iconFor } from "./icons.jsx";
 import Trackpad from "./Trackpad.jsx";
@@ -33,6 +33,14 @@ function fitStandaloneViewport() {
 
 const WORD = /[A-Za-z'’]/;
 const EDGE = 28; // px: left/right edge tap zones
+
+// Owns the breakout's React state so App (and the whole document) stays out of the render on the first move.
+// The host div is always mounted so showing the overlay adds a subtree, not a new sibling of the document.
+const BreakoutHost = forwardRef(function BreakoutHost({ render }, ref) {
+  const [brk, setBrk] = useState(null);
+  useImperativeHandle(ref, () => ({ set: setBrk }), []);
+  return <div className="bk-host">{brk && render(brk)}</div>;
+});
 
 // Debug hooks for the console / automated tests: window.__gospels
 import { classify } from "./interaction/useGestures.js";
@@ -186,11 +194,13 @@ export default function App() {
   const [nav, setNav] = useState(null);       // { bookId, chapter }
   const [peek, setPeek] = useState(null);     // left-edge drag stage (see Peek.jsx)
   const [spot, setSpot] = useState(null);     // pressed-word spotlight: { ref, verse, start, end, word, anchor, committed }
-  const [brk, setBrk] = useState(null);       // leftward-drag breakout: { index, d, released, scroll, textLeft, textWidth, paraTop }
-  const brkAnim = useRef(0), brkPara = useRef(null);
+  // leftward-drag breakout: { index, released, textLeft, textWidth, paraTop, stackBottom } lives in BreakoutHost's own
+  // state so starting it never re-renders the 3,000-section document (that alone cost ~10ms on the first move)
+  const brkHost = useRef(null), brkAnim = useRef(0), brkPara = useRef(null);
   const brkModel = useRef({ d: 0, scroll: 0, pEl: null });   // continuous values live here, not in state
   const brkApi = useRef(null);
-  useEffect(() => { if (!brk && brkPara.current) { brkPara.current.style.opacity = ""; brkPara.current = null; } }, [brk]);
+  const setBrk = (v) => brkHost.current?.set(v);
+  const clearBrk = () => { setBrk(null); if (brkPara.current) { brkPara.current.style.visibility = ""; brkPara.current = null; } };
   // Where jumped-to content lands: the target section's first heading goes
   // exactly into its pinned slot (book / group / chapter / section), so the
   // stack above it reads correctly on arrival. Slot tops mirror Sticky.jsx.
@@ -321,7 +331,7 @@ export default function App() {
 
   const tapTimes = useRef([]);
   const reset = useCallback(() => {
-    dbg("reset"); setFocus(null); setHole(null); setNav(null); setPeek(null); setSpot(null); setBrk(null);
+    dbg("reset"); setFocus(null); setHole(null); setNav(null); setPeek(null); setSpot(null); clearBrk();
     // Triple-tap the trackpad to toggle the on-screen debug log.
     const now = performance.now();
     tapTimes.current = [...tapTimes.current.filter((t) => now - t < 700), now];
@@ -642,7 +652,7 @@ export default function App() {
     setFocus(null); setHole(null);
     brkModel.current = { d: 0, scroll: 0, pEl, frags: lineFragments(pEl) };   // measured now, before the overlay exists
     setBrk({ index: Number(sec.dataset.index), released: false, phraseBlock: false, tokenBlock: false, textLeft: pR.left, textWidth: pR.width, paraTop: pR.top, stackBottom: scrollRef.current.pinned?.bottom ?? 0 });
-    requestAnimationFrame(() => { pEl.style.opacity = "0"; brkPara.current = pEl; });
+    brkPara.current = pEl;                                                     // hidden by Breakout in the same paint its overlay appears
     dbg("break-start", sec.dataset.index);
     return true;
   };
@@ -663,9 +673,9 @@ export default function App() {
   const snapBreak = (d) => {
     const k = bNearest(Math.max(0, d), window.innerWidth);
     dbg("break-snap", Math.round(d), k);
-    if (k === 0) animateBreak(0, () => setBrk(null)); else animateBreak(B_STAGES(window.innerWidth)[k]);
+    if (k === 0) animateBreak(0, clearBrk); else animateBreak(B_STAGES(window.innerWidth)[k]);
   };
-  const exitBreak = () => { cancelAnimationFrame(brkAnim.current); setBrk(null); };
+  const exitBreak = () => { cancelAnimationFrame(brkAnim.current); clearBrk(); };
 
   // ---- press spotlight (trackpad mode) ----------------------------------------
   // The document itself is never restyled (that would invalidate ~3,000
@@ -887,13 +897,13 @@ export default function App() {
         {focus && !hole && <Hints anchor={focus.anchor} actions={actions} onCommit={commit} />}
 
       </main>
-      {brk && (
+      <BreakoutHost ref={brkHost} render={(brk) => (
         <Breakout brk={brk} model={brkModel.current} api={brkApi} section={sections[brk.index]} onExit={exitBreak}
           onScrollBy={(dy) => { brkModel.current.scroll += dy; brkApi.current?.update(); }}
           onDragX={(ddx) => setBreakD(brkModel.current.d - ddx)}
           onDragXEnd={() => snapBreak(brkModel.current.d)}
           onPickVerse={(ref) => { exitBreak(); jump(ref); }} />
-      )}
+      )} />
       {peek && (
         <Peek peek={peek} sections={sections} groups={groups} books={books} skipCards={settings.skipCards || !!peek.skip} skipAll={!!peek.skipAll} bookLayout={settings.bookLayout} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
           onScrollBy={(dy) => setPeek((p) => (p ? { ...p, scroll: (p.scroll ?? 0) + dy } : p))}
