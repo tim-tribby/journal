@@ -723,6 +723,7 @@ export default function App() {
       const inVerse = v === hit.verseEl;
       const cats = categorise(text, words, { start: hit.start, end: hit.end, word: hit.word }, inVerse);
       const vs = document.createElement("span"); vs.className = "verse";
+      const sup = v.querySelector(":scope > sup"); if (sup) vs.appendChild(sup.cloneNode(true));   // keep verse numbers so wrapping matches
       let pos = 0;
       for (let k = 0; k < words.length; k++) {
         const w = words[k];
