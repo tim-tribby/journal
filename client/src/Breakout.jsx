@@ -71,7 +71,7 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
   const update = () => {
     const d = model.d, scroll = model.scroll || 0;
     const vw = window.innerWidth, s = bStageOf(d, vw);
-    const t01 = ease(s), t12 = ease(s - 1), t23 = ease(s - 2), k = 1 - t01;
+    const t01 = clamp01(s), t12 = ease(s - 1), t23 = ease(s - 2), k = 1 - t01;   // the move tracks the finger linearly
     const col = colRef.current, bg = bgRef.current, layer = origRef.current;
     if (!col || !bg || !layer) return;
     bg.style.opacity = String(t01);
@@ -88,18 +88,21 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
       const rx = textLeft + r.textLeft, ry = colTop + r.top;
       const dx = o ? (o.left - rx) * k : 0, dy = o ? (o.top - ry) * k : 0;
       r.el.style.transform = k > 0 ? `translate(${dx}px, ${dy}px)` : "";
-      r.el.style.opacity = String(o ? Math.min(1, t01 * 1.25) : 1);
+      r.el.style.opacity = String(o ? clamp01((t01 - 0.15) / 0.6) : 1);   // rows fade in over the middle of the move
     });
     if (k > 0) {
+      // each line fragment heads for its own line of the row: first line to
+      // the row's text start, later lines straight below it
       const nodes = layer.children;
+      const lineNo = [];
       frags.forEach((f, i) => {
         const r = rows[f.vi]; if (!r) return;
-        const rx = textLeft + r.textLeft, ry = colTop + r.top;
-        const o = origin[f.vi];
-        const dx = (rx - o.left) * t01, dy = (ry - o.top) * t01;
+        const j = (lineNo[f.vi] = (lineNo[f.vi] ?? -1) + 1);
+        const rx = textLeft + r.textLeft, ry = colTop + r.top + j * f.height;
+        const dx = (rx - f.left) * t01, dy = (ry - f.top) * t01;
         const n = nodes[i]; if (!n) return;
         n.style.transform = `translate(${dx}px, ${dy}px)`;
-        n.style.opacity = String(1 - t01 * 1.25);
+        n.style.opacity = String(1 - clamp01((t01 - 0.1) / 0.6));           // fragments fade out over the middle of the move
       });
     }
   };
