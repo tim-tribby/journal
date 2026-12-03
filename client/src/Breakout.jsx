@@ -102,6 +102,20 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
     // origin fragments (stage 0→1)
     orig.replaceChildren(...frags.map((f) => { const s = document.createElement("span"); s.className = "bk-frag"; s.textContent = f.text; s.style.cssText = `left:${f.left}px;top:${f.top}px;height:${f.height}px;line-height:${f.height}px`; return s; }));
     const rowsL = [...lines.querySelectorAll(".bk-verse")].map((el) => ({ el, top: el.offsetTop, textLeft: el.querySelector(".bk-text").offsetLeft }));
+    // verse numbers shown in the document travel too (from the paragraph to the row margin)
+    const numPieces = [];
+    if (model.pEl) {
+      const numsL0 = [...lines.querySelectorAll(".bk-num")];
+      const offL0 = lines.getBoundingClientRect().top;
+      [...model.pEl.querySelectorAll(".verse")].forEach((v, vi) => {
+        const sup = v.querySelector(":scope > sup"); const to = numsL0[vi]; if (!sup || !to) return;
+        const r = sup.getBoundingClientRect(), tr = to.getBoundingClientRect();
+        const sp = document.createElement("span"); sp.className = "bk-frag bk-fragnum"; sp.textContent = sup.textContent;
+        sp.style.cssText = `left:${r.left}px;top:${r.top}px;height:${r.height}px;line-height:${r.height}px`;
+        orig.appendChild(sp);
+        numPieces.push({ el: sp, from: { left: r.left, top: r.top }, to: { left: tr.left, topRel: tr.top - offL0 } });
+      });
+    }
     // glyph-box offset within a line
     let baseOff = 0; { const tn = lines.querySelector(".bk-text")?.firstChild?.firstChild; if (tn?.nodeType === 3) { const r = document.createRange(); r.setStart(tn, 0); r.setEnd(tn, 1); baseOff = r.getBoundingClientRect().top - lines.querySelector(".bk-text").getBoundingClientRect().top; } }
     // pieces A: phrase line-pieces, lines → phrase rows
@@ -156,7 +170,7 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
     const numLayer = document.createElement("div"); numLayer.className = "bk-numlayer";
     numLayer.replaceChildren(...N.map((n) => { const s = document.createElement("span"); s.className = "bk-num bk-numpiece"; s.textContent = n.text; s.style.cssText = `left:${n.left}px;top:0px`; return s; }));
     pl.appendChild(numLayer);
-    geom.current = { rowsL, lineH, baseOff, A, B, N, nA: A.length };
+    geom.current = { rowsL, lineH, baseOff, A, B, N, nA: A.length, numPieces };
     update();
   }, [model]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -184,7 +198,10 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
         const rx = textLeft + r.textLeft, ry = colTop + r.top + g.baseOff + j * g.lineH;
         nodes[i].style.transform = `translate(${(rx - f.left) * t01}px, ${(ry - f.top) * t01}px)`;
       });
+      for (const np of g.numPieces) np.el.style.transform = `translate(${(np.to.left - np.from.left) * t01}px, ${(colTop + np.to.topRel - np.from.top) * t01}px)`;
     }
+    // when the document shows numbers they never fade: they arrive by moving
+    L.classList.toggle("has-nums", g.numPieces.length > 0);
     if (inMove12 || inMove23) {
       const t = inMove12 ? t12 : t23, list = inMove12 ? g.A : g.B, base = inMove12 ? 0 : g.nA;
       const nodes = pl.children;
