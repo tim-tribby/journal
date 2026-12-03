@@ -1,11 +1,13 @@
-import { useLayoutEffect, useRef, useState } from "react";
-import { viewH } from "./interaction/dom.js";
+import { useLayoutEffect, useRef } from "react";
+import { viewH, caretAt, globalOffset, verseText } from "./interaction/dom.js";
 
-// Leftward-drag "breakout" of one section (Scroll on body mode). Driven by a
-// continuous stage value s:
-//   0→1 the paragraph spreads into verse rows (numbers appear)
-//   1→2 each verse spreads into phrase rows (split at punctuation)
+// Leftward-drag "breakout" of one section (Scroll on body mode).
+//   0→1 the paragraph's actual text lines (exact fragments) travel to verse
+//       rows and cross-dissolve into them; numbers fade in
+//   1→2 each verse spreads into phrase rows
 //   2→3 each phrase spreads into word tokens
+// React renders the structure; every continuous value during a drag is
+// written straight to the DOM by update() (no re-render per move).
 export const B_STAGES = (vw) => [0, Math.round(vw * 0.38), Math.round(vw * 0.68), Math.round(vw * 0.98)];
 export function bStageOf(d, vw) {
   const B = B_STAGES(vw);
@@ -17,41 +19,95 @@ export function bNearest(d, vw) {
   for (let k = 0; k < B.length; k++) if (Math.abs(d - B[k]) < Math.abs(d - B[best])) best = k;
   return best;
 }
-
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const ease = (t) => { t = clamp01(t); return 1 - Math.pow(1 - t, 3); };
 const phrasesOf = (text) => (text.match(/[^.;:!?,]+[.;:!?,]*\s*/g) ?? [text]).map((p) => p.trim()).filter(Boolean);
-const tokensOf = (ph) => ph.split(/(\s+)/).filter((t) => t.length);
+const tokensOf = (ph) => ph.split(/\s+/).filter(Boolean);
 
-export default function Breakout({ brk, section, onExit, onScrollBy, onDragX, onDragXEnd, onPickVerse }) {
-  const { d, released, scroll = 0, textLeft, textWidth, paraTop, stackBottom = 0, origins = [] } = brk;
-  const vw = window.innerWidth, vh = viewH();
-  const s = bStageOf(d, vw);
-  const t01 = ease(s), t12 = ease(s - 1), t23 = ease(s - 2);
-  const stageRef = useRef(null);
+// The paragraph's text as line fragments per verse: [{ verse index, text, left, top, width, height }]
+// Must run before the overlay mounts (caret lookup hits the topmost element).
+export function lineFragments(pEl) {
+  const out = [];
+  [...pEl.querySelectorAll(".verse")].forEach((v, vi) => {
+    const text = verseText(v);
+    for (const r of v.getClientRects()) {
+      if (r.width < 1) continue;
+      const a = caretAt(r.left + 1, r.top + r.height / 2), b = caretAt(r.right - 1, r.top + r.height / 2);
+      if (!a || !b) continue;
+      const s = globalOffset(v, a.node, a.offset), e = globalOffset(v, b.node, b.offset);
+      if (s == null || e == null || e <= s) continue;
+      out.push({ vi, text: text.slice(s, e), left: r.left, top: r.top, width: r.width, height: r.height });
+    }
+  });
+  return out;
+}
+
+export default function Breakout({ brk, model, section, api, onExit, onScrollBy, onDragX, onDragXEnd, onPickVerse }) {
+  const { textLeft, textWidth, paraTop, stackBottom = 0, phraseBlock, tokenBlock } = brk;
+  const stageRef = useRef(null), colRef = useRef(null), bgRef = useRef(null), origRef = useRef(null);
   const drag = useRef(null);
-  const [lit, setLit] = useState(null);
-
-  // Stage 0→1 is a true move: each verse row is laid out at its final place
-  // and translated back to where its text sits in the paragraph, then eased
-  // to zero as the drag progresses. Row positions are measured once.
-  const colRef = useRef(null);
-  const [rowPos, setRowPos] = useState([]);
   const colTop = Math.max(paraTop, stackBottom + 12);
+
+  // Build origin fragments once, and measure rows once per structure change.
+  const geom = useRef({ frags: [], rows: [] });
+  useLayoutEffect(() => {
+    const layer = origRef.current; if (!layer) return;
+    const frags = model.frags ?? [];
+    layer.replaceChildren(...frags.map((f) => {
+      const s = document.createElement("span");
+      s.className = "bk-frag"; s.textContent = f.text;
+      s.style.cssText = `left:${f.left}px;top:${f.top}px;height:${f.height}px`;
+      return s;
+    }));
+    geom.current.frags = frags;
+  }, [model]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const col = colRef.current; if (!col) return;
-    setRowPos([...col.querySelectorAll(".bk-verse")].map((el) => ({ top: el.offsetTop, textLeft: el.querySelector(".bk-text").offsetLeft })));
-  }, [section]);
-  const rowShift = (vi) => {
-    const o = origins[vi], r = rowPos[vi];
-    if (!o || !r || s >= 1) return null;
-    const k = 1 - ease(s);
-    return `translate(${(o.left - (textLeft + r.textLeft)) * k}px, ${(o.top - (colTop + r.top)) * k}px)`;
-  };
+    geom.current.rows = [...col.querySelectorAll(".bk-verse")].map((el) => ({ el, top: el.offsetTop, textLeft: el.querySelector(".bk-text").offsetLeft }));
+    update();
+  }); // after every structural render
 
-  // pointer handling after release: horizontal adjusts the stage, vertical scrolls
+  // ---- the imperative frame: everything that follows the finger ----
+  const update = () => {
+    const d = model.d, scroll = model.scroll || 0;
+    const vw = window.innerWidth, s = bStageOf(d, vw);
+    const t01 = ease(s), t12 = ease(s - 1), t23 = ease(s - 2), k = 1 - t01;
+    const col = colRef.current, bg = bgRef.current, layer = origRef.current;
+    if (!col || !bg || !layer) return;
+    bg.style.opacity = String(t01);
+    col.style.transform = `translateY(${colTop + scroll}px)`;
+    col.style.setProperty("--t12", t12.toFixed(3)); col.style.setProperty("--t23", t23.toFixed(3));
+    col.style.setProperty("--t01", t01.toFixed(3));
+    layer.style.transform = `translateY(${scroll}px)`;
+    layer.style.display = k > 0 ? "" : "none";
+    const { frags, rows } = geom.current;
+    const origin = []; // first fragment per verse
+    for (const f of frags) if (!origin[f.vi]) origin[f.vi] = f;
+    rows.forEach((r, vi) => {
+      const o = origin[vi];
+      const rx = textLeft + r.textLeft, ry = colTop + r.top;
+      const dx = o ? (o.left - rx) * k : 0, dy = o ? (o.top - ry) * k : 0;
+      r.el.style.transform = k > 0 ? `translate(${dx}px, ${dy}px)` : "";
+      r.el.style.opacity = String(o ? Math.min(1, t01 * 1.25) : 1);
+    });
+    if (k > 0) {
+      const nodes = layer.children;
+      frags.forEach((f, i) => {
+        const r = rows[f.vi]; if (!r) return;
+        const rx = textLeft + r.textLeft, ry = colTop + r.top;
+        const o = origin[f.vi];
+        const dx = (rx - o.left) * t01, dy = (ry - o.top) * t01;
+        const n = nodes[i]; if (!n) return;
+        n.style.transform = `translate(${dx}px, ${dy}px)`;
+        n.style.opacity = String(1 - t01 * 1.25);
+      });
+    }
+  };
+  if (api) api.current = { update };
+
+  // ---- pointer handling after release: horizontal adjusts the stage, vertical scrolls ----
   const onPointerDown = (e) => {
-    if (!released) return;
+    if (!brk.released) return;
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, axis: null, v: 0, t: e.timeStamp };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
@@ -78,32 +134,20 @@ export default function Breakout({ brk, section, onExit, onScrollBy, onDragX, on
     if (!e.target.closest(".bk-verse")) onExit();
   };
 
-  // layout values that follow the drag
-  const verseGap = 22;                           // between verse rows (fixed; the move carries the spread)
-  const phraseGap = 10 * t12, phraseIndent = 18 * t12;
-  const tokPad = 5 * t23, tokGap = 3 * t23, tokBg = 0.06 * t23;
-  const phraseBlock = s > 1.02;                  // phrases become rows once stage 1 is passed
-  const tokenBlock = s > 2.02;
-
   return (
-    <div className={`breakout ${released ? "scrollable" : ""}`} ref={stageRef}
+    <div className={`breakout ${brk.released ? "scrollable" : ""}`} ref={stageRef}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}>
-      <div className="bk-bg" style={{ opacity: t01 }} />
-      <div className="bk-col" ref={colRef} style={{ left: textLeft, width: textWidth, transform: `translateY(${colTop + scroll}px)` }}>
-        {section.heading && <div className="bk-head" style={{ opacity: t01 }}>{section.heading}</div>}
+      <div className="bk-bg" ref={bgRef} />
+      <div className="bk-origins" ref={origRef} />
+      <div className="bk-col" ref={colRef} style={{ left: textLeft, width: textWidth }}>
+        {section.heading && <div className="bk-head">{section.heading}</div>}
         {section.verses.map((v, vi) => (
-          <div key={v.verse} className={`bk-verse ${lit === v.ref ? "lit" : ""}`} style={{ marginTop: vi ? verseGap : 0, transform: rowShift(vi) ?? undefined }}
-            onClick={() => onPickVerse(v.ref)} onPointerEnter={() => setLit(v.ref)}>
-            <span className="bk-num" style={{ opacity: Math.min(1, t01 * 2) }}>{v.verse}</span>
+          <div key={v.verse} className="bk-verse" style={{ marginTop: vi ? 22 : 0 }} onClick={() => onPickVerse(v.ref)}>
+            <span className="bk-num">{v.verse}</span>
             <span className="bk-text">
               {phrasesOf(v.text).map((ph, pi) => (
-                <span key={pi} className={`bk-phrase ${phraseBlock ? "row" : ""}`}
-                  style={phraseBlock ? { marginTop: pi ? phraseGap : 0, paddingLeft: pi ? phraseIndent : 0, borderLeftColor: `rgba(255,233,184,${0.35 * t12})` } : undefined}>
-                  {tokenBlock
-                    ? tokensOf(ph).map((tk, ti) => /\s+/.test(tk) ? null : (
-                        <span key={ti} className="bk-tok" style={{ padding: `0 ${tokPad}px`, margin: `${tokGap}px ${tokGap}px ${tokGap}px 0`, background: `rgba(255,255,255,${tokBg})` }}>{tk}</span>
-                      ))
-                    : ph}
+                <span key={pi} className={`bk-phrase ${phraseBlock ? "row" : ""} ${pi ? "later" : ""}`}>
+                  {tokenBlock ? tokensOf(ph).map((tk, ti) => <span key={ti} className="bk-tok">{tk}</span>) : ph}
                   {!phraseBlock && pi < phrasesOf(v.text).length - 1 ? " " : null}
                 </span>
               ))}

@@ -11,7 +11,7 @@ import Settings, { loadSettings } from "./Settings.jsx";
 import Sticky from "./Sticky.jsx";
 import SpotInfo from "./SpotInfo.jsx";
 import { categorise, CATEGORIES } from "./interaction/context.js";
-import Breakout, { B_STAGES, bNearest } from "./Breakout.jsx";
+import Breakout, { B_STAGES, bNearest, bStageOf, lineFragments } from "./Breakout.jsx";
 import { wordsOf } from "./interaction/dom.js";
 import { useGestures } from "./interaction/useGestures.js";
 import { actionsFor } from "./interaction/actions.js";
@@ -189,7 +189,9 @@ export default function App() {
   const [peek, setPeek] = useState(null);     // left-edge drag stage (see Peek.jsx)
   const [spot, setSpot] = useState(null);     // pressed-word spotlight: { ref, verse, start, end, word, anchor, committed }
   const [brk, setBrk] = useState(null);       // leftward-drag breakout: { index, d, released, scroll, textLeft, textWidth, paraTop }
-  const brkAnim = useRef(0), brkD = useRef(0), brkPara = useRef(null);
+  const brkAnim = useRef(0), brkPara = useRef(null);
+  const brkModel = useRef({ d: 0, scroll: 0, pEl: null });   // continuous values live here, not in state
+  const brkApi = useRef(null);
   useEffect(() => { if (!brk && brkPara.current) { brkPara.current.style.opacity = ""; brkPara.current = null; } }, [brk]);
   // Where jumped-to content lands: the target section's first heading goes
   // exactly into its pinned slot (book / group / chapter / section), so the
@@ -638,24 +640,30 @@ export default function App() {
     const sec = v?.closest(".section"); if (!sec) return false;
     const pEl = sec.querySelector("p");
     const pR = pEl.getBoundingClientRect();
-    // where each verse's text begins in the paragraph: the rows travel from here
-    const origins = [...pEl.querySelectorAll(".verse")].map((v) => { const r = v.getClientRects()[0]; return r ? { left: r.left, top: r.top } : null; });
     cancelAnimationFrame(brkAnim.current);
     setFocus(null); setHole(null);
-    pEl.style.opacity = "0";                 // the rows are the text now (one element; cheap)
-    brkPara.current = pEl;
-    setBrk({ index: Number(sec.dataset.index), d: 0, released: false, scroll: 0, textLeft: pR.left, textWidth: pR.width, paraTop: pR.top, stackBottom: scrollRef.current.pinned?.bottom ?? 0, origins });
+    brkModel.current = { d: 0, scroll: 0, pEl, frags: lineFragments(pEl) };   // measured now, before the overlay exists
+    setBrk({ index: Number(sec.dataset.index), released: false, phraseBlock: false, tokenBlock: false, textLeft: pR.left, textWidth: pR.width, paraTop: pR.top, stackBottom: scrollRef.current.pinned?.bottom ?? 0 });
+    requestAnimationFrame(() => { pEl.style.opacity = "0"; brkPara.current = pEl; });
     dbg("break-start", sec.dataset.index);
     return true;
   };
-  const moveBreak = (d) => setBrk((b) => (b ? { ...b, d: Math.max(0, d) } : b));
-  useEffect(() => { brkD.current = brk?.d ?? 0; }, [brk]);
+  // structure flags flip at stage thresholds (rare); everything else is imperative
+  const syncBreakStructure = () => {
+    const s = bStageOf(brkModel.current.d, window.innerWidth);
+    const phraseBlock = s > 1.02, tokenBlock = s > 2.02;
+    setBrk((b) => (!b || (b.phraseBlock === phraseBlock && b.tokenBlock === tokenBlock) ? b : { ...b, phraseBlock, tokenBlock }));
+  };
+  const setBreakD = (d) => { brkModel.current.d = Math.max(0, d); brkApi.current?.update(); syncBreakStructure(); };
+  const moveBreak = (d) => setBreakD(d);
   const animateBreak = (to, onDone) => {
     cancelAnimationFrame(brkAnim.current);
-    let from = null; const t0 = performance.now(), ms = 260;
+    const from = brkModel.current.d, t0 = performance.now(), ms = 260;
+    setBrk((b) => (b ? { ...b, released: true } : b));
     const step = (t) => {
-      setBrk((b) => { if (!b) return b; if (from === null) from = b.d; const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); return { ...b, d: from + (to - from) * e, released: true }; });
-      if (t - t0 < ms) brkAnim.current = requestAnimationFrame(step); else onDone?.();
+      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      setBreakD(from + (to - from) * e);
+      if (k < 1) brkAnim.current = requestAnimationFrame(step); else onDone?.();
     };
     brkAnim.current = requestAnimationFrame(step);
   };
@@ -886,10 +894,10 @@ export default function App() {
 
       </main>
       {brk && (
-        <Breakout brk={brk} section={sections[brk.index]} onExit={exitBreak}
-          onScrollBy={(dy) => setBrk((b) => (b ? { ...b, scroll: (b.scroll ?? 0) + dy } : b))}
-          onDragX={(ddx) => setBrk((b) => (b ? { ...b, d: Math.max(0, b.d - ddx) } : b))}
-          onDragXEnd={() => snapBreak(brkD.current)}
+        <Breakout brk={brk} model={brkModel.current} api={brkApi} section={sections[brk.index]} onExit={exitBreak}
+          onScrollBy={(dy) => { brkModel.current.scroll += dy; brkApi.current?.update(); }}
+          onDragX={(ddx) => setBreakD(brkModel.current.d - ddx)}
+          onDragXEnd={() => snapBreak(brkModel.current.d)}
           onPickVerse={(ref) => { exitBreak(); jump(ref); }} />
       )}
       {peek && (
