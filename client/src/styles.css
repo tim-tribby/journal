@@ -437,3 +437,16 @@ main.body-scroll { cursor: grab; }
 .spot-item b { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #9aa0a1; margin-bottom: 2px; }
 .spot-item i { display: block; font-style: normal; font: 400 15px/1.45 "Fraunces", Georgia, serif; color: #e2e2e2; }
 .spot-note { font: 400 15px/1.5 "Fraunces", Georgia, serif; color: #e2e2e2; }
+
+/* ---- breakout (leftward drag): section spreads into verses / phrases / words ---- */
+.breakout { position: absolute; inset: 0; z-index: 25; overflow: hidden; touch-action: none; }
+.bk-bg { position: absolute; inset: 0; background: #000; pointer-events: none; }
+.bk-col { position: absolute; top: 0; will-change: transform; font: 400 19px/1.75 "Fraunces", Georgia, serif; color: #e2e2e2; }
+.bk-head { font: 600 14px/1.2 "Inter", system-ui, sans-serif; color: #d6d8d8; margin-bottom: 14px; }
+.bk-verse { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.bk-verse.lit .bk-num { color: #ffe9b8; }
+.bk-num { flex: none; min-width: 22px; padding-top: 7px; font: 600 11px/1 "Inter", system-ui, sans-serif; color: #9aa0a1; text-align: right; }
+.bk-text { flex: 1; min-width: 0; }
+.bk-phrase { display: inline; }
+.bk-phrase.row { display: block; border-left: 1px solid transparent; }
+.bk-tok { display: inline-block; border-radius: 6px; line-height: 1.45; }

@@ -77,6 +77,14 @@ heading once per layout, and each frame pins a clone of the current one over
 an opaque backdrop (so nothing shows twice). Jumps land the target's lowest
 heading exactly in its slot.
 
+### Breakout (Scroll on body mode, drag left)
+
+With Scroll on body on, dragging right-to-left breaks the section under your
+finger out in stages as you drag: the paragraph spreads into verse rows with
+their numbers, then each verse into phrase rows (split at punctuation), then
+each phrase into word tokens. Release snaps to a stage; drag right to collapse
+a stage; drag vertically to scroll; tap a verse row to go there. `Breakout.jsx`.
+
 ### Press a word (trackpad mode)
 
 Press and hold a word: on touch-down the page dims to just that word and its

@@ -62,7 +62,8 @@ export function classify(pts) {
 // stroke continues as a normal gesture; a clean release commits it
 // (onPressCommit) instead of a tap.
 export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, onStrike, onLasso, onScribble, onInk, onInkEnd,
-  freeMode, freePeekStart, onFreeScroll, onFreeScrollEnd, onFreeTap, anywherePeek, onPressStart, onPressCancel, onPressCommit }) {
+  freeMode, freePeekStart, onFreeScroll, onFreeScrollEnd, onFreeTap, anywherePeek, onPressStart, onPressCancel, onPressCommit,
+  freeBreakStart, onBreakMove, onBreakEnd }) {
   const g = useRef(null);
 
   const onPointerDown = (e) => {
@@ -94,13 +95,18 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
       if (!s.axis) {
         if (Math.hypot(dx0, dy0) < 8) return;
         s.axis = Math.abs(dx0) >= Math.abs(dy0) ? "x" : "y";
-        if (s.axis === "x") { if (dx0 > 0 && freePeekStart?.(s.pts[0], s.target)) s.edge = true; else { s.dead = true; return; } }
+        if (s.axis === "x") {
+          if (dx0 > 0 && freePeekStart?.(s.pts[0], s.target)) s.edge = true;
+          else if (dx0 < 0 && freeBreakStart?.(s.pts[0])) s.brk = true;
+          else { s.dead = true; return; }
+        }
       }
       if (s.axis === "y") {
         const dy = pt.y - s.lastY, dt = Math.max(1, pt.t - s.lastT);
         s.v = 0.6 * s.v + 0.4 * (-dy / dt); s.lastY = pt.y; s.lastT = pt.t;
         onFreeScroll?.(-dy);
       } else if (s.edge) onEdgeMove?.(pt, dx0, dy0);
+      else if (s.brk) onBreakMove?.(-dx0, pt);
       return;
     }
     if (s.edge) { onEdgeMove?.(pt, pt.x - s.pts[0].x, pt.y - s.pts[0].y); return; }
@@ -133,6 +139,7 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
       suppressClicksUntil = performance.now() + 400;
       if (s.axis === "y") { const paused = e.timeStamp - s.lastT > 80; onFreeScrollEnd?.(paused ? 0 : s.v); }
       else if (s.edge) { const pt = s.pts.at(-1); onEdgeEnd?.(pt, pt.x - s.pts[0].x); }
+      else if (s.brk) { const pt = s.pts.at(-1); onBreakEnd?.(-(pt.x - s.pts[0].x)); }
       else if (!s.axis && s.moved < TAP_MOVE) onFreeTap?.(s.pts[0], s.target);   // taps are off in this mode, except on headings
       return;
     }

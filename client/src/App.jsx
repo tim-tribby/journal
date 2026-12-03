@@ -11,6 +11,7 @@ import Settings, { loadSettings } from "./Settings.jsx";
 import Sticky from "./Sticky.jsx";
 import SpotInfo from "./SpotInfo.jsx";
 import { categorise, CATEGORIES } from "./interaction/context.js";
+import Breakout, { B_STAGES, bNearest } from "./Breakout.jsx";
 import { wordsOf } from "./interaction/dom.js";
 import { useGestures } from "./interaction/useGestures.js";
 import { actionsFor } from "./interaction/actions.js";
@@ -187,6 +188,8 @@ export default function App() {
   const [nav, setNav] = useState(null);       // { bookId, chapter }
   const [peek, setPeek] = useState(null);     // left-edge drag stage (see Peek.jsx)
   const [spot, setSpot] = useState(null);     // pressed-word spotlight: { ref, verse, start, end, word, anchor, committed }
+  const [brk, setBrk] = useState(null);       // leftward-drag breakout: { index, d, released, scroll, textLeft, textWidth, paraTop }
+  const brkAnim = useRef(0), brkD = useRef(0);
   // Where jumped-to content lands: the target section's first heading goes
   // exactly into its pinned slot (book / group / chapter / section), so the
   // stack above it reads correctly on arrival. Slot tops mirror Sticky.jsx.
@@ -317,7 +320,7 @@ export default function App() {
 
   const tapTimes = useRef([]);
   const reset = useCallback(() => {
-    dbg("reset"); setFocus(null); setHole(null); setNav(null); setPeek(null); setSpot(null);
+    dbg("reset"); setFocus(null); setHole(null); setNav(null); setPeek(null); setSpot(null); setBrk(null);
     // Triple-tap the trackpad to toggle the on-screen debug log.
     const now = performance.now();
     tapTimes.current = [...tapTimes.current.filter((t) => now - t < 700), now];
@@ -627,6 +630,36 @@ export default function App() {
     setNav({ bookId: meta.bookId, chapter: meta.chapter });
   };
 
+  // ---- breakout (Scroll on body mode, leftward drag) -------------------------
+  const startBreak = (pt) => {
+    if (peek || nav || spot) return false;
+    const v = verseAtY(main(), pt.y);
+    const sec = v?.closest(".section"); if (!sec) return false;
+    const pR = sec.querySelector("p").getBoundingClientRect();
+    cancelAnimationFrame(brkAnim.current);
+    setFocus(null); setHole(null);
+    setBrk({ index: Number(sec.dataset.index), d: 0, released: false, scroll: 0, textLeft: pR.left, textWidth: pR.width, paraTop: pR.top, stackBottom: scrollRef.current.pinned?.bottom ?? 0 });
+    dbg("break-start", sec.dataset.index);
+    return true;
+  };
+  const moveBreak = (d) => setBrk((b) => (b ? { ...b, d: Math.max(0, d) } : b));
+  useEffect(() => { brkD.current = brk?.d ?? 0; }, [brk]);
+  const animateBreak = (to, onDone) => {
+    cancelAnimationFrame(brkAnim.current);
+    let from = null; const t0 = performance.now(), ms = 260;
+    const step = (t) => {
+      setBrk((b) => { if (!b) return b; if (from === null) from = b.d; const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3); return { ...b, d: from + (to - from) * e, released: true }; });
+      if (t - t0 < ms) brkAnim.current = requestAnimationFrame(step); else onDone?.();
+    };
+    brkAnim.current = requestAnimationFrame(step);
+  };
+  const snapBreak = (d) => {
+    const k = bNearest(Math.max(0, d), window.innerWidth);
+    dbg("break-snap", Math.round(d), k);
+    if (k === 0) animateBreak(0, () => setBrk(null)); else animateBreak(B_STAGES(window.innerWidth)[k]);
+  };
+  const exitBreak = () => { cancelAnimationFrame(brkAnim.current); setBrk(null); };
+
   // ---- press spotlight (trackpad mode) ----------------------------------------
   // The document itself is never restyled (that would invalidate ~3,000
   // sections, ~40ms). Instead an opaque cover slides over the page carrying
@@ -744,6 +777,7 @@ export default function App() {
     freePeekStart: (pt, target) => { const hh = headingHit(pt, target); return hh ? startPeek(pt, true, hitOpts(hh)) : startPeek(pt, true); },
     anywherePeek: () => settings.peekFromTop,
     onPressStart: pressStart, onPressCancel: pressCancel, onPressCommit: pressCommit,
+    freeBreakStart: startBreak, onBreakMove: moveBreak, onBreakEnd: snapBreak,
     onFreeTap: (pt, target) => {
       if (peek) return exitPeek();
       const hh = headingHit(pt, target);
@@ -845,6 +879,13 @@ export default function App() {
         {focus && !hole && <Hints anchor={focus.anchor} actions={actions} onCommit={commit} />}
 
       </main>
+      {brk && (
+        <Breakout brk={brk} section={sections[brk.index]} onExit={exitBreak}
+          onScrollBy={(dy) => setBrk((b) => (b ? { ...b, scroll: (b.scroll ?? 0) + dy } : b))}
+          onDragX={(ddx) => setBrk((b) => (b ? { ...b, d: Math.max(0, b.d - ddx) } : b))}
+          onDragXEnd={() => snapBreak(brkD.current)}
+          onPickVerse={(ref) => { exitBreak(); jump(ref); }} />
+      )}
       {peek && (
         <Peek peek={peek} sections={sections} groups={groups} books={books} skipCards={settings.skipCards || !!peek.skip} skipAll={!!peek.skipAll} bookLayout={settings.bookLayout} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
           onScrollBy={(dy) => setPeek((p) => (p ? { ...p, scroll: (p.scroll ?? 0) + dy } : p))}
