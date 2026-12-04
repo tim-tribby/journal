@@ -61,7 +61,7 @@ function curve(r, t, W, R, sc, spread = 0) {
   return { s, y, rho, P, path, circ: rho === Infinity ? Infinity : 2 * Math.PI * rho };
 }
 
-function Dial({ lanes, api, shape, onSeek, onFling }) {
+function Dial({ lanes, api, shape, onSeek, onFling, onTap }) {
   const svgRef = useRef(null), tpRefs = useRef([]), pathRefs = useRef([]), ringRefs = useRef([]);
   const discRef = useRef(null), rimRef = useRef(null), markerRef = useRef(null), stripHitRef = useRef(null), rowHitRefs = useRef([]), rootRef = useRef(null);
   const geom = useRef([]);                                    // per lane: { starts: [arc length to each item], lens, seps }
@@ -225,6 +225,17 @@ function Dial({ lanes, api, shape, onSeek, onFling }) {
     drag.current = null;
     if (g.kind === "dial") {
       if (!g.moved && !cancelled) animate({ t: 1, press: 0 }, 420); else animate({ t: shape.current.t, press: 0 }, 150);
+    } else if (g.kind === "strip" && !g.moved && !cancelled && shape.current.t >= 1 && onTap) {
+      // a tap on an item: which item sits under the finger along the row's text
+      const r = g.row, m = geom.current[r], tp = tpRefs.current[r], arc = laneArc.current[r], { W } = size.current;
+      if (m && tp && arc) {
+        const k = shape.current.zoom, xm = W / 2, left = svgRef.current?.getBoundingClientRect().left ?? 0;
+        const xb = xm + (e.clientX - left - xm) / k;                                     // in the unscaled drawing
+        const a = (arc.L0 - (W - xb)) - parseFloat(tp.getAttribute("startOffset") || "0");   // arc length along the text
+        const G = gap.current; let hit = -1, best = Infinity;
+        m.starts.forEach((st, j) => { const s0 = st + G * j, s1 = s0 + m.lens[j]; const dd = a < s0 ? s0 - a : a > s1 ? a - s1 : 0; if (dd < best) { best = dd; hit = j; } });
+        if (hit >= 0 && best < 24) onTap(r, (lanes[r]?.base ?? 0) + hit);
+      }
     } else if (g.kind === "lane") {
       // coast on, in page pixels, unless the finger had stopped before lifting
       if (!cancelled && onFling && performance.now() - g.lt < 80) { const k = 1 + (shape.current.zoom - 1) * shape.current.t; onFling(-(g.vx / k) * g.ratio); }
@@ -349,7 +360,19 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
   const lanes = useRef(null);
   if (node && atlas) lanes.current = lanesFor(node);
   // scroll the page so that lane `i`'s progress P (item index + fraction) is at the reading point; returns the pixels moved
-  const scrollSo = (yAtRef) => { const before = scrollRef.current.y; scrollRef.current.scrollTo(before + yAtRef - viewH() * 0.45); return scrollRef.current.y - before; };
+  const glide = useRef(0);
+  const scrollSo = (yAtRef) => {
+    const before = scrollRef.current.y, target = before + yAtRef - viewH() * 0.45;
+    if (!animated.current) { scrollRef.current.scrollTo(target); return scrollRef.current.y - before; }
+    // a tap glides there
+    cancelAnimationFrame(glide.current); scrollRef.current.stop?.();
+    const t0 = performance.now(), ms = 420;
+    const step = (now) => { const x = Math.min(1, (now - t0) / ms); scrollRef.current.scrollTo(before + (target - before) * easeOut(x)); if (x < 1) glide.current = requestAnimationFrame(step); };
+    glide.current = requestAnimationFrame(step);
+    return target - before;
+  };
+  const animated = useRef(false);
+  const tap = (lane, index) => { animated.current = true; try { seek(lane, index); } finally { animated.current = false; } };   // the start of the item
   const seekSection = (index, fracS) => {                      // the inverse of compute's fracS
     const el = mainRef.current?.querySelector(`.section[data-index="${index}"]`); if (!el) return 0;
     const r = el.getBoundingClientRect(); return scrollSo(r.top + clamp01(fracS) * r.height);
@@ -384,5 +407,5 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
   useLayoutEffect(() => { applyTurn(); });
 
   if (!node || hidden || !lanes.current || !atlas) return null;
-  return showRight ? <Dial lanes={lanes.current.right} api={rightApi} shape={shape} onSeek={seek} onFling={fling} /> : null;
+  return showRight ? <Dial lanes={lanes.current.right} api={rightApi} shape={shape} onSeek={seek} onFling={fling} onTap={tap} /> : null;
 }
