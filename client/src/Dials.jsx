@@ -1,13 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { verseAtY, viewH } from "./interaction/dom.js";
 
 // Two quarter dials in the bottom corners, a map of what each swipe reveals
 // for the passage being read ("the current node": the text at 45% of the
 // viewport height).
 //   bottom-left  (swipe left → right, the peek): its ancestors
-//                sections · groups · books
-//   bottom-right (swipe right → left, the breakout): its descendants
-//                verse numbers · phrases · words
+//                groups · books · divisions (book groups)
+//   bottom-right (swipe right → left, the breakout): its place in the text
+//                verse numbers · section names (headed passages) · chapters
 // Each level is a lane: a sequence written along a ring, clipped to the
 // quarter. The closest level is the outer lane and the furthest the inner.
 // The lanes turn as you scroll: the item being read sits on the marker (the
@@ -21,8 +21,6 @@ const SIZES = [11.5, 11, 10.5];
 const COLORS = ["#e2e2e2", "#b9bebf", "#8f9596"];
 const WIN_BEFORE = 6, WIN_AFTER = 10;                           // items rendered around the current one: enough to fill the quarter on both sides of the marker
 
-const phrasesOf = (text) => (text.match(/[^.;:!?,]+[.;:!?,]*/g) ?? [text]).map((t) => t.trim()).filter(Boolean);
-const wordsOf = (text) => text.split(/\s+/).filter(Boolean);
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 
 // a full ring starting at the top, running clockwise (so the glyphs face outward)
@@ -98,19 +96,45 @@ function Dial({ side, lanes, api }) {
 
 // a window of a sequence around index k: { items, cur (k within the window), base (absolute index of items[0]) }
 const windowOf = (all, k) => { const base = Math.max(0, k - WIN_BEFORE); return { items: all.slice(base, Math.min(all.length, k + WIN_AFTER + 1)), cur: k - base, base }; };
-const sectionName = (s) => s.heading ?? (s.num ? `Chapter ${s.num}` : `${s.chapter}:${s.verses[0]?.verse ?? 1}`);
+// The whole Bible as one run of verses, with the starts of its chapters, headed passages and divisions
+// (book groups) as positions in that run, so those lanes are continuous whatever the section mode.
+function buildAtlas(books) {
+  const at = new Map();                            // "book-chapter-verse" → position in the run
+  const chapters = [], passages = [], divisions = [];
+  let n = 0;
+  for (const b of books) {
+    const dname = b.division?.name ?? "Other", last = divisions[divisions.length - 1];
+    if (!last || last.name !== dname) divisions.push({ name: dname, start: n, books: [b.id] }); else last.books.push(b.id);
+    for (const c of b.chapters) {
+      chapters.push({ name: `Chapter ${c.chapter}`, start: n });
+      c.verses.forEach((v, vi) => {
+        if (v.heading || (passages.length === 0) || (c === b.chapters[0] && vi === 0)) passages.push({ name: v.heading ?? `${b.name} ${c.chapter}`, start: n });
+        at.set(`${b.id}-${c.chapter}-${v.verse}`, n++);
+      });
+    }
+  }
+  return { at, chapters, passages, divisions, total: n };
+}
+// index of the last run whose start ≤ pos, and the position's fraction of that run
+const locate = (runs, pos, total) => {
+  let lo = 0, hi = runs.length - 1;
+  while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (runs[mid].start <= pos) lo = mid; else hi = mid - 1; }
+  const start = runs[lo].start, end = runs[lo + 1]?.start ?? total;
+  return [lo, (pos - start) / Math.max(1, end - start)];
+};
 
 // `showRight`: the breakout (right → left) exists only in "Scroll on body" mode, and the trackpad sits in that corner otherwise.
 export default function Dials({ sections, groups, books, mainRef, scrollRef, hidden = false, showRight = true }) {
   const [node, setNode] = useState(null);         // { index, vi, ph, w }: the section, verse, phrase and word being read (changes re-render the lanes)
   const leftApi = useRef(null), rightApi = useRef(null);
   const model = useRef(null);                     // derived lists for the current node, used per frame
+  const atlas = useMemo(() => (books ? buildAtlas(books) : null), [books]);
 
   useEffect(() => {
     let raf = 0;
     const compute = () => {
       raf = 0;
-      const m = mainRef.current; if (!m || !books) return;
+      const m = mainRef.current; if (!m || !books || !atlas) return;
       const refY = viewH() * 0.45;
       const v = verseAtY(m, refY); const secEl = v?.closest(".section");
       const index = Number(secEl?.dataset.index); if (!Number.isInteger(index)) return;
@@ -128,47 +152,47 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
       const gSecs = g ? g.end - g.start + 1 : 1, gi = g ? index - g.start : 0;
       const bookGroups = groups.filter((x) => x.bookId === s.bookId), gb = Math.max(0, bookGroups.findIndex((x) => x === g));
       const bi = Math.max(0, books.findIndex((b) => b.id === s.bookId));
-      const pSec = index + fracS, fracG = (gi + fracS) / gSecs, pGroup = s.gidx + fracG, pBook = bi + (gb + fracG) / Math.max(1, bookGroups.length);
-      const nPh = s.verses.map((x) => phrasesOf(x.text).length), nW = s.verses.map((x) => wordsOf(x.text).length);
-      const cum = (arr, k) => arr.slice(0, k).reduce((a, b) => a + b, 0);
-      const ph = cum(nPh, vi) + Math.min(nPh[vi] - 1, Math.floor(fracV * nPh[vi])), w = cum(nW, vi) + Math.min(nW[vi] - 1, Math.floor(fracV * nW[vi]));
-      // the right lanes are local to the section; the previous section's tail is prepended for continuity (see lanesFor)
-      const prev = sections[index - 1], lead = prev ? [prev.verses.length, prev.verses.reduce((a, x) => a + phrasesOf(x.text).length, 0), prev.verses.reduce((a, x) => a + wordsOf(x.text).length, 0)] : [0, 0, 0];
-      const pV = lead[0] + vi + fracV, pPh = lead[1] + cum(nPh, vi) + fracV * nPh[vi], pW = lead[2] + cum(nW, vi) + fracV * nW[vi];
-      model.current = { index, vi, left: [pSec, pGroup, pBook], right: [pV, pPh, pW] };
-      setNode((old) => (old && old.index === index && old.vi === vi && old.ph === ph && old.w === w ? old : { index, vi, ph, w }));
+      const fracG = (gi + fracS) / gSecs, pGroup = s.gidx + fracG, fracB = (gb + fracG) / Math.max(1, bookGroups.length), pBook = bi + fracB;
+      const A = atlas, pos = A.at.get(s.verses[vi].ref) ?? 0;
+      const [di, divBooks] = (() => { const k = Math.max(0, A.divisions.findIndex((d) => d.books.includes(s.bookId))); return [k, A.divisions[k].books]; })();
+      const pDiv = di + (Math.max(0, divBooks.indexOf(s.bookId)) + fracB) / divBooks.length;
+      // the text lanes read their place from the verse run: the verse being read plus the fraction read of it
+      const [pa, fracPa] = locate(A.passages, pos + fracV, A.total), [ch, fracCh] = locate(A.chapters, pos + fracV, A.total);
+      // the verse lane is local to the section; the previous section's tail is prepended for continuity (see lanesFor)
+      const prev = sections[index - 1], lead = prev ? prev.verses.length : 0;
+      const pV = lead + vi + fracV;
+      model.current = { index, vi, left: [pGroup, pBook, pDiv], right: [pV, pa + fracPa, ch + fracCh] };
+      setNode((old) => (old && old.index === index && old.vi === vi && old.pa === pa && old.ch === ch ? old : { index, vi, pa, ch }));
       applyTurn();
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(compute); };
     scrollRef.current.onScrollDials = schedule;
     schedule();
     return () => { scrollRef.current.onScrollDials = null; cancelAnimationFrame(raf); };
-  }, [sections, books]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sections, books, atlas]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // the lanes are windows of the continuous sequences; progress is translated into each window
   const lanesFor = (node) => {
     const s = sections[node.index];
     const bi = Math.max(0, (books ?? []).findIndex((b) => b.id === s.bookId));
-    const win = windowOf(sections, node.index);
+    const di = Math.max(0, atlas.divisions.findIndex((d) => d.books.includes(s.bookId)));
     const left = [
-      { ...win, items: win.items.map(sectionName), sep: "  ·  " },
       { ...windowOf(groups.map((x) => x.name), s.gidx), sep: "  ·  " },
       { ...windowOf((books ?? []).map((b) => b.name), bi), sep: "  ·  " },
+      { ...windowOf(atlas.divisions.map((d) => d.name), di), sep: "  ·  " },
     ];
-    // previous and next sections' items around this section's, so the lanes run on across section boundaries
+    // previous and next sections' verses around this section's, so the lane runs on across section boundaries
     const around = (sec) => sec ? sec.verses : [];
     const vs = [...around(sections[node.index - 1]), ...s.verses, ...around(sections[node.index + 1])], lead = around(sections[node.index - 1]).length;
-    const phrases = vs.flatMap((x) => phrasesOf(x.text)), words = vs.flatMap((x) => wordsOf(x.text));
-    const leadPh = around(sections[node.index - 1]).reduce((a, x) => a + phrasesOf(x.text).length, 0), leadW = around(sections[node.index - 1]).reduce((a, x) => a + wordsOf(x.text).length, 0);
     const right = [
       { ...windowOf(vs.map((x) => x.verse), lead + node.vi), sep: "   " },
-      { ...windowOf(phrases, leadPh + node.ph), sep: "  ·  " },
-      { ...windowOf(words, leadW + node.w), sep: "  " },
+      { ...windowOf(atlas.passages.map((p) => p.name), node.pa), sep: "  ·  " },
+      { ...windowOf(atlas.chapters.map((c) => c.name), node.ch), sep: "  ·  " },
     ];
     return { left, right };
   };
   const lanes = useRef(null);
-  if (node) lanes.current = lanesFor(node);
+  if (node && atlas) lanes.current = lanesFor(node);
   const applyTurn = () => {
     const m = model.current, L = lanes.current; if (!m || !L) return;
     leftApi.current?.turn(L.left.map((ln, i) => m.left[i] - ln.base));
@@ -176,7 +200,7 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
   };
   useLayoutEffect(() => { applyTurn(); });
 
-  if (!node || hidden || !lanes.current) return null;
+  if (!node || hidden || !lanes.current || !atlas) return null;
   return (
     <>
       <Dial side="left" lanes={lanes.current.left} api={leftApi} />
