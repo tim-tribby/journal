@@ -456,3 +456,13 @@ main.body-scroll { cursor: grab; }
 .bk-phrase.row { display: block; border-left: 1px solid rgba(255, 233, 184, 0.35); }
 .bk-phrase.row.later { margin-top: 10px; padding-left: 18px; }
 .bk-tok { display: inline-block; border-radius: 6px; line-height: 1.45; padding: 0 5px; margin: 3px 3px 3px 0; background: rgba(255, 255, 255, 0.06); }
+
+/* ---- corner dials: what each swipe reveals for the passage being read ---- */
+.dial { position: absolute; bottom: 0; z-index: 15; pointer-events: none; overflow: visible; font: inherit; }
+.dial-left { left: 0; }
+.dial-right { right: 0; }
+.dial-disc { fill: #2b3031; }
+.dial-ring { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 1; }
+.dial-rim { fill: none; stroke: rgba(255, 255, 255, 0.14); stroke-width: 1; }
+.dial-text { letter-spacing: 0.01em; white-space: pre; }
+.dial-label { fill: #7f8586; font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase; }
