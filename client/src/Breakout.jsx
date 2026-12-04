@@ -83,12 +83,38 @@ const lineRects = (range) => {
 };
 const textAt = (range) => range.toString();
 
+// Module-level so React keeps the column DOM across Breakout re-renders (an inline component type would remount it,
+// detaching the rows measured in phase 1).
+function Rows({ kind, colRef, section, byVerse, textLeft, textWidth, onPickVerse }) {
+  return (
+    <div className={`bk-col ${kind}`} ref={colRef} style={{ left: textLeft, width: textWidth }}>
+      {section.heading && <div className="bk-head">{section.heading}</div>}
+      {section.verses.map((v, vi) => (
+        <div key={v.verse} className="bk-verse" style={{ marginTop: vi ? 22 : 0 }} onClick={() => onPickVerse(v.ref)}>
+          <span className="bk-num">{v.verse}</span>
+          <span className="bk-text">
+            {kind === "lines"
+              ? byVerse[vi].map((f, li) => <span key={li}>{li ? <br /> : null}{f.text.replace(/\s+$/, "")}</span>)
+              : phrasesOf(v.text).map((ph, pi) => (
+                <span key={pi} className={`bk-phrase row ${pi ? "later" : ""}`}>
+                  {kind === "tokens" ? wordsOf(ph.text).map((wd, wi) => <span key={wi} className="bk-tok">{wd.text}</span>) : ph.text}
+                </span>
+              ))}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Breakout({ brk, model, section, api, onExit, onScrollBy, onDragX, onDragXEnd, onPickVerse }) {
-  const { textLeft, textWidth, paraTop, stackBottom = 0 } = brk;
+  const { textLeft, textWidth, paraTop, anchorX, anchorY, stackBottom = 0 } = brk;
   const stageRef = useRef(null), bgRef = useRef(null), origRef = useRef(null), piecesRef = useRef(null);
   const linesRef = useRef(null), phrasesRef = useRef(null), tokensRef = useRef(null);
   const drag = useRef(null);
-  const colTop = Math.max(paraTop, stackBottom + 12);
+  // the column's top is chosen so the line under the finger does not move vertically (set in phase 1)
+  const colTopRef = useRef(Math.max(paraTop, stackBottom + 12));
+  const anchorRef = useRef({ x: anchorX, y: anchorY });   // the finger: the text under it keeps its screen y through every stage
   const geom = useRef(null);
   const [full, setFull] = useState(false);          // phase 2: phrase + token layouts (not needed for the first frames)
   useEffect(() => { const id = requestAnimationFrame(() => setFull(true)); return () => cancelAnimationFrame(id); }, []);
@@ -125,7 +151,18 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
     }
     // glyph-box offset within a line
     let baseOff = 0; { const tn = lines.querySelector(".bk-text")?.firstChild?.firstChild; if (tn?.nodeType === 3) { const r = document.createRange(); r.setStart(tn, 0); r.setEnd(tn, 1); baseOff = r.getBoundingClientRect().top - lines.querySelector(".bk-text").getBoundingClientRect().top; } }
-    geom.current = { rowsL, lineH, baseOff, A: [], B: [], N: [], nA: 0, numPieces };
+    // anchor: the fragment under the finger keeps its screen y when it becomes a row line
+    const anchorY0 = anchorRef.current.y;
+    if (anchorY0 != null && frags.length) {
+      let best = null, bestD = Infinity, lineNo = [];
+      frags.forEach((f) => {
+        const j = (lineNo[f.vi] = (lineNo[f.vi] ?? -1) + 1);
+        const dy = anchorY0 < f.top ? f.top - anchorY0 : anchorY0 > f.top + f.height ? anchorY0 - f.top - f.height : 0;
+        if (dy < bestD && rowsL[f.vi]) { bestD = dy; best = { f, j }; }
+      });
+      if (best) colTopRef.current = best.f.top - (rowsL[best.f.vi].top + baseOff + best.j * lineH);
+    }
+    geom.current = { rowsL, lineH, baseOff, A: [], B: [], N: [], nA: 0, numPieces, offP: null, offT: null, lastT12: 0, lastT23: 0 };
     update();
     if (model.pEl) model.pEl.style.visibility = "hidden";   // same paint as the overlay: no gap. visibility, not opacity: opacity makes a stacking context and re-prepaints the whole document (~20ms)
   }, [model]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -135,6 +172,7 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
     const lines = linesRef.current, phrases = phrasesRef.current, tokens = tokensRef.current, pl = piecesRef.current, g = geom.current;
     if (!full || !lines || !phrases || !tokens || !pl || !g) return;
     const { rowsL, lineH, baseOff } = g;
+    for (const c of [lines, phrases, tokens]) c.style.display = "";   // resting layouts may be display:none mid-move; measure them laid out (update() below restores)
     const A = [], B = [];
     const colOff = (col) => col.getBoundingClientRect().top;        // the columns are translated to colTop; measure in their own frame
     const offL = colOff(lines), offP = colOff(phrases), offT = colOff(tokens);
@@ -164,7 +202,7 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
             const rs = [...r.getClientRects()].filter((x) => x.width > 0.5); if (rs.length) toRect = rs[0];
           }
           const to = toRect ?? toRects[Math.min(j, toRects.length - 1)];
-          A.push({ text: rr.text, from: { left: rr.left, top: fromTop, h: rr.height }, to: { left: to.left, top: to.top - offP } });
+          A.push({ text: rr.text, w: rr.width, from: { left: rr.left, top: fromTop, h: rr.height }, to: { left: to.left, top: to.top - offP } });
           j++;
         });
         // pieces B: words, phrase row → tokens
@@ -174,7 +212,7 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
           const tk = tkEls[wi]; if (!tk || !tn || tn.nodeType !== 3) return;
           const r = document.createRange(); r.setStart(tn, Math.min(tn.length, wd.start)); r.setEnd(tn, Math.min(tn.length, wd.end));
           const fr = r.getBoundingClientRect(); const tr = (() => { const rr = document.createRange(); rr.selectNodeContents(tk); return rr.getBoundingClientRect(); })();
-          B.push({ text: wd.text, from: { left: fr.left, top: fr.top - offP, h: fr.height }, to: { left: tr.left, top: tr.top - offT } });
+          B.push({ text: wd.text, w: fr.width, from: { left: fr.left, top: fr.top - offP, h: fr.height }, to: { left: tr.left, top: tr.top - offT } });
         });
       });
     });
@@ -196,11 +234,40 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
     const d = model.d, scroll = model.scroll || 0, vw = window.innerWidth, s = bStageOf(d, vw);
     const t01 = clamp01(s), t12 = clamp01(s - 1), t23 = clamp01(s - 2);
     const bg = bgRef.current, orig = origRef.current, pl = piecesRef.current, L = linesRef.current, P = phrasesRef.current, T = tokensRef.current;
+    const colTop = colTopRef.current;
     bg.style.opacity = String(t01);
     const ready = g.N.length > 0 || g.A.length > 0;      // phase 2 measured
-    for (const col of [L, P, T]) if (col) col.style.transform = `translateY(${colTop + scroll}px)`;
-    orig.style.transform = `translateY(${scroll}px)`; pl.style.transform = `translateY(${colTop + scroll}px)`;
     const inMove01 = t01 < 1, inMove12 = ready && t01 >= 1 && t12 > 0 && t12 < 1, inMove23 = ready && t12 >= 1 && t23 > 0 && t23 < 1;
+    // per-stage column offsets, chosen as a move begins so the piece under the finger does not move vertically.
+    // a move entered from its resting side may re-anchor (the destination layout is not on screen yet); re-entered from
+    // the far side it keeps the offset the resting layout is already shown at
+    const { x: ax, y: ay } = anchorRef.current;
+    // the piece under the finger: first by line (vertical distance outside the piece), then by horizontal distance
+    const pick = (list, fromTop) => {
+      let best = null, bd = Infinity;
+      for (const p of list) {
+        const top = fromTop(p), h = p.from.h || 0, w = p.w || 0;
+        const dy = ay < top ? top - ay : ay > top + h ? ay - top - h : 0;
+        const dx = ax == null ? 0 : ax < p.from.left ? p.from.left - ax : ax > p.from.left + w ? ax - p.from.left - w : 0;
+        const dd = dy * 1000 + dx; if (dd < bd) { bd = dd; best = p; }
+      }
+      return best;
+    };
+    if (inMove12 && (g.offP == null || g.lastT12 <= 0)) {
+      const p = ay == null ? null : pick(g.A, (p) => colTop + scroll + p.from.top);
+      g.offP = p ? p.from.top - p.to.top : 0;
+    }
+    if (inMove23 && (g.offT == null || g.lastT23 <= 0)) {
+      const offP = g.offP ?? 0;
+      const p = ay == null ? null : pick(g.B, (p) => colTop + offP + scroll + p.from.top);
+      g.offT = p ? p.from.top + offP - p.to.top : 0;
+    }
+    g.lastT12 = t12; g.lastT23 = t23;
+    const offP = g.offP ?? 0, offT = g.offT ?? 0;
+    L.style.transform = `translateY(${colTop + scroll}px)`;
+    if (P) P.style.transform = `translateY(${colTop + offP + scroll}px)`;
+    if (T) T.style.transform = `translateY(${colTop + offT + scroll}px)`;
+    orig.style.transform = `translateY(${scroll}px)`; pl.style.transform = `translateY(${colTop + scroll}px)`;
     // resting layouts are display:none unless shown (no layers / paint for columns nobody sees)
     L.style.display = (t01 >= 1 && (t12 <= 0 || !ready)) ? "" : "none";
     if (P) P.style.display = (ready && t12 >= 1 && t23 <= 0) ? "" : "none";
@@ -222,18 +289,20 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
     L.classList.toggle("has-nums", g.numPieces.length > 0);
     if (inMove12 || inMove23) {
       const t = inMove12 ? t12 : t23, list = inMove12 ? g.A : g.B, base = inMove12 ? 0 : g.nA;
+      const fromOff = inMove12 ? 0 : offP, toOff = inMove12 ? offP : offT;   // pieces live in the lines column's frame
       const nodes = pl.children;
       for (let i = 0; i < g.A.length + g.B.length; i++) nodes[i].style.display = (i >= base && i < base + list.length) ? "" : "none";
-      list.forEach((p, i) => { const n = nodes[base + i]; n.style.transform = `translate(${(p.to.left - p.from.left) * t}px, ${p.from.top + (p.to.top - p.from.top) * t}px)`; });
+      list.forEach((p, i) => { const n = nodes[base + i]; const f = p.from.top + fromOff, to = p.to.top + toOff; n.style.transform = `translate(${(p.to.left - p.from.left) * t}px, ${f + (to - f) * t}px)`; });
       const nums = pl.querySelector(".bk-numlayer").children;
-      g.N.forEach((nn, i) => { const from = inMove12 ? nn.l : nn.p, to = inMove12 ? nn.p : nn.t; nums[i].style.transform = `translateY(${from + (to - from) * t}px)`; });
+      g.N.forEach((nn, i) => { const from = (inMove12 ? nn.l : nn.p) + fromOff, to = (inMove12 ? nn.p : nn.t) + toOff; nums[i].style.transform = `translateY(${from + (to - from) * t}px)`; });
     }
   };
-  if (api) api.current = { update };
+  if (api) api.current = { update, pointer: (pt) => { if (pt) anchorRef.current = { x: pt.x, y: pt.y }; } };
 
   // ---- pointer handling after release ----
   const onPointerDown = (e) => {
     if (!brk.released) return;
+    anchorRef.current = { x: e.clientX, y: e.clientY };
     drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, axis: null, v: 0, t: e.timeStamp };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
@@ -243,7 +312,7 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
     if (!dr.axis) { if (Math.hypot(dxT, dyT) < 6) return; dr.axis = Math.abs(dxT) > Math.abs(dyT) ? "x" : "y"; }
     const ddx = e.clientX - dr.x, ddy = e.clientY - dr.y;
     if (dr.axis === "y") { const dt = Math.max(1, e.timeStamp - dr.t); dr.v = 0.6 * dr.v + 0.4 * (ddy / dt); dr.t = e.timeStamp; onScrollBy(ddy); }
-    else onDragX(ddx);
+    else { anchorRef.current = { x: e.clientX, y: e.clientY }; onDragX(ddx); }
     dr.x = e.clientX; dr.y = e.clientY;
   };
   const onPointerUp = (e) => {
@@ -260,34 +329,15 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
     if (!e.target.closest(".bk-verse")) onExit();
   };
 
-  const Rows = ({ kind, colRef }) => (
-    <div className={`bk-col ${kind}`} ref={colRef} style={{ left: textLeft, width: textWidth }}>
-      {section.heading && <div className="bk-head">{section.heading}</div>}
-      {section.verses.map((v, vi) => (
-        <div key={v.verse} className="bk-verse" style={{ marginTop: vi ? 22 : 0 }} onClick={() => onPickVerse(v.ref)}>
-          <span className="bk-num">{v.verse}</span>
-          <span className="bk-text">
-            {kind === "lines"
-              ? byVerse[vi].map((f, li) => <span key={li}>{li ? <br /> : null}{f.text.replace(/\s+$/, "")}</span>)
-              : phrasesOf(v.text).map((ph, pi) => (
-                <span key={pi} className={`bk-phrase row ${pi ? "later" : ""}`}>
-                  {kind === "tokens" ? wordsOf(ph.text).map((wd, wi) => <span key={wi} className="bk-tok">{wd.text}</span>) : ph.text}
-                </span>
-              ))}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-
+  const rowProps = { section, byVerse, textLeft, textWidth, onPickVerse };
   return (
     <div className={`breakout ${brk.released ? "scrollable" : ""}`} ref={stageRef}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}>
       <div className="bk-bg" ref={bgRef} />
       <div className="bk-origins" ref={origRef} />
-      <Rows kind="lines" colRef={linesRef} />
-      {full && <Rows kind="phrases" colRef={phrasesRef} />}
-      {full && <Rows kind="tokens" colRef={tokensRef} />}
+      <Rows kind="lines" colRef={linesRef} {...rowProps} />
+      {full && <Rows kind="phrases" colRef={phrasesRef} {...rowProps} />}
+      {full && <Rows kind="tokens" colRef={tokensRef} {...rowProps} />}
       <div className="bk-pieces" ref={piecesRef} />
     </div>
   );

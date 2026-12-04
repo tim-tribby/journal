@@ -651,14 +651,14 @@ export default function App() {
     cancelAnimationFrame(brkAnim.current);
     setFocus(null); setHole(null);
     brkModel.current = { d: 0, scroll: 0, pEl, frags: lineFragments(pEl) };   // measured now, before the overlay exists
-    setBrk({ index: Number(sec.dataset.index), released: false, phraseBlock: false, tokenBlock: false, textLeft: pR.left, textWidth: pR.width, paraTop: pR.top, stackBottom: scrollRef.current.pinned?.bottom ?? 0 });
+    setBrk({ index: Number(sec.dataset.index), released: false, phraseBlock: false, tokenBlock: false, textLeft: pR.left, textWidth: pR.width, paraTop: pR.top, anchorX: pt.x, anchorY: pt.y, stackBottom: scrollRef.current.pinned?.bottom ?? 0 });
     brkPara.current = pEl;                                                     // hidden by Breakout in the same paint its overlay appears
     dbg("break-start", sec.dataset.index);
     return true;
   };
   // structure flags flip at stage thresholds (rare); everything else is imperative
   const setBreakD = (d) => { brkModel.current.d = Math.max(0, d); brkApi.current?.update(); };
-  const moveBreak = (d) => setBreakD(d);
+  const moveBreak = (d, pt) => { brkApi.current?.pointer?.(pt); setBreakD(d); };
   const animateBreak = (to, onDone) => {
     cancelAnimationFrame(brkAnim.current);
     const from = brkModel.current.d, t0 = performance.now(), ms = 260;
