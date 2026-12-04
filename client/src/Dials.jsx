@@ -61,7 +61,7 @@ function curve(r, t, W, R, sc, spread = 0) {
   return { s, y, rho, P, path, circ: rho === Infinity ? Infinity : 2 * Math.PI * rho };
 }
 
-function Dial({ lanes, api, shape, onSeek, onFling, onTap }) {
+function Dial({ lanes, api, shape, onSeek, onFling, onTap, onLit }) {
   const svgRef = useRef(null), tpRefs = useRef([]), pathRefs = useRef([]), ringRefs = useRef([]);
   const discRef = useRef(null), rimRef = useRef(null), markerRef = useRef(null), stripHitRef = useRef(null), rowHitRefs = useRef([]), rootRef = useRef(null);
   const geom = useRef([]);                                    // per lane: { starts: [arc length to each item], lens, seps }
@@ -191,6 +191,7 @@ function Dial({ lanes, api, shape, onSeek, onFling, onTap }) {
     e.currentTarget.setPointerCapture?.(e.pointerId);
     drag.current = { kind, row, id: e.pointerId, x: e.clientX, y: e.clientY, t0: shape.current.t, z0: shape.current.zoom, moved: false, vy: 0, ly: e.clientY, lt: performance.now(), lx: e.clientX, vx: 0, ratio: 0 };
     if (kind === "dial") animate({ t: shape.current.t, press: 1 }, 120);
+    if (kind === "strip" && row === 0 && shape.current.t >= 1) onLit?.(true);
   };
   const move = (e) => {
     const g = drag.current; if (!g || g.id !== e.pointerId) return;
@@ -223,6 +224,7 @@ function Dial({ lanes, api, shape, onSeek, onFling, onTap }) {
   const up = (e, cancelled) => {
     const g = drag.current; if (!g || g.id !== e.pointerId) return;
     drag.current = null;
+    if (g.row === 0 && g.kind !== "dial") onLit?.(false);
     if (g.kind === "dial") {
       if (!g.moved && !cancelled) animate({ t: 1, press: 0 }, 420); else animate({ t: shape.current.t, press: 0 }, 150);
     } else if (g.kind === "strip" && !g.moved && !cancelled && shape.current.t >= 1 && onTap) {
@@ -372,6 +374,13 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
     return target - before;
   };
   const animated = useRef(false);
+  // the chapter and verse numbers in the text light up while the chapter row is held, and fade back a moment after
+  const litTimer = useRef(0);
+  const lit = (on) => {
+    const m = mainRef.current; if (!m) return;
+    clearTimeout(litTimer.current);
+    if (on) m.classList.add("lit-chapters"); else litTimer.current = setTimeout(() => m.classList.remove("lit-chapters"), 500);
+  };
   const tap = (lane, index) => { animated.current = true; try { seek(lane, index); } finally { animated.current = false; } };   // the start of the item
   const seekSection = (index, fracS) => {                      // the inverse of compute's fracS
     const el = mainRef.current?.querySelector(`.section[data-index="${index}"]`); if (!el) return 0;
@@ -407,5 +416,5 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
   useLayoutEffect(() => { applyTurn(); });
 
   if (!node || hidden || !lanes.current || !atlas) return null;
-  return showRight ? <Dial lanes={lanes.current.right} api={rightApi} shape={shape} onSeek={seek} onFling={fling} onTap={tap} /> : null;
+  return showRight ? <Dial lanes={lanes.current.right} api={rightApi} shape={shape} onSeek={seek} onFling={fling} onTap={tap} onLit={lit} /> : null;
 }
