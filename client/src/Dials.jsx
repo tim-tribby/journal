@@ -39,14 +39,16 @@ const PRESS = 0.06;                                           // how much the di
 const PULL = 170;                                             // finger travel that closes the strip completely
 const ZOOM_PX = 150, ZOOM_MAX = 2.6;                          // finger travel per unit of strip zoom, and the largest strip
 const GAP = 22;                                               // extra room between items per unit of zoom (they read as buttons once the strip is enlarged)
+const SPREAD = 0.35;                                          // extra height per row per unit of zoom (so a drag along one row is clearly on that row)
 const TAP_SLOP = 10;
 let ctx = null;
 const measurer = (family, size) => { ctx ??= document.createElement("canvas").getContext("2d"); ctx.font = `${size}px ${family}`; return (str) => ctx.measureText(str).width; };
 const easeOut = (x) => 1 - Math.pow(1 - x, 3);
 
-// the curve for dial-radius `r` at shape `t` (W: width; R: height; sc: press scale): tangent to y = R − s at x = W
-function curve(r, t, W, R, sc) {
-  const s = (r - DROP * t) * sc, y = R - s;
+// the curve for dial-radius `r` at shape `t` (W: width; R: height; sc: press scale; spread: extra row height in the
+// strip, as a fraction): tangent to y = R − s at x = W
+function curve(r, t, W, R, sc, spread = 0) {
+  const s = (r - DROP * t) * sc * (1 + spread * t), y = R - s;
   const rho = t >= 1 ? Infinity : Math.min(RHO_MAX, s / ((1 - t) * (1 - t)));
   const cx = W, cy = y + rho;
   const P = (a) => (rho === Infinity ? [W + a, y] : [cx + rho * Math.sin(a / rho), cy - rho * Math.cos(a / rho)]);   // point at arc length a clockwise from the tangent point
@@ -88,7 +90,8 @@ function Dial({ lanes, api, shape }) {
   // draw every curve for the current shape, then put the text back on the marker
   const layout = () => {
     const { W, R } = size.current, { t, press, zoom } = shape.current;
-    const sc = 1 - PRESS * press * (1 - t), xm = W / 2;
+    const sc = 1 - PRESS * press * (1 - t), xm = W / 2, sp = SPREAD * (zoom - 1);
+    const curveAt = (r) => curve(r, t, W, R, sc, sp);
     // the strip's zoom scales the whole drawing about the marker's foot; it fades out as the strip bends into the dial
     const k = 1 + (zoom - 1) * t, Hs = R * k;
     gap.current = GAP * (zoom - 1) * t;
@@ -98,20 +101,20 @@ function Dial({ lanes, api, shape }) {
     rootRef.current?.setAttribute("transform", `translate(${xm} ${Hs.toFixed(3)}) scale(${k.toFixed(4)}) translate(${-xm} ${-R})`);
     const marker = (c) => (1 - t) * (Math.PI / 4) * c.s + t * (W - xm);        // arc length from the tangent point back to the marker
     lanes.forEach((_, i) => {
-      const c = curve(laneR(i), t, W, R, sc), d = marker(c);
+      const c = curveAt(laneR(i)), d = marker(c);
       const L1 = Math.min(W - xm + 600, c.circ * 0.4), L0 = Math.min(d + 1400, c.circ * 0.98 - L1);
       pathRefs.current[i]?.setAttribute("d", c.path(L0, L1));
       laneArc.current[i] = { L0, d };
     });
-    BANDS.forEach(([a], i) => { const c = curve(a, t, W, R, sc); ringRefs.current[i]?.setAttribute("d", c.path(Math.min(W + 50, c.circ * 0.45), 1)); });
-    const rim = curve(DIAL_R - 0.5, t, W, R, sc);
+    BANDS.forEach(([a], i) => { const c = curveAt(a); ringRefs.current[i]?.setAttribute("d", c.path(Math.min(W + 50, c.circ * 0.45), 1)); });
+    const rim = curveAt(DIAL_R - 0.5);
     rimRef.current?.setAttribute("d", rim.path(Math.min(W + 50, rim.circ * 0.45), 1));
     // the disc: under the outer curve, down to the bottom, out to the left edge
-    const disc = curve(DIAL_R, t, W, R, sc);
+    const disc = curveAt(DIAL_R);
     const reach = disc.rho === Infinity ? W + 2 : Math.min(disc.rho * Math.acos(Math.max(-1, 1 - disc.s / disc.rho)), disc.rho * Math.asin(Math.min(1, (W + 2) / disc.rho)));
     const [x0, y0] = disc.P(-reach);
     discRef.current?.setAttribute("d", `${disc.path(reach, 0)} L ${W + 2} ${disc.y} L ${W + 2} ${R + 2} L ${x0.toFixed(2)} ${R + 2} Z`);
-    markerRef.current?.setAttribute("points", [BANDS[2][0], BANDS[1][0], BANDS[0][0], DIAL_R].map((r) => { const c = curve(r, t, W, R, sc); return c.P(-marker(c)).map((v) => v.toFixed(2)).join(","); }).join(" "));
+    markerRef.current?.setAttribute("points", [BANDS[2][0], BANDS[1][0], BANDS[0][0], DIAL_R].map((r) => { const c = curveAt(r); return c.P(-marker(c)).map((v) => v.toFixed(2)).join(","); }).join(" "));
     stripHitRef.current?.setAttribute("y", (disc.y - 18).toFixed(2));
     // only the shape's own handle takes touches (the rest of the screen scrolls the page as usual); a drag keeps its capture
     if (!drag.current) { if (discRef.current) discRef.current.style.pointerEvents = t < 0.5 ? "auto" : "none"; if (stripHitRef.current) stripHitRef.current.style.pointerEvents = t > 0.5 ? "auto" : "none"; }
