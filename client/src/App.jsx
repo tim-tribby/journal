@@ -925,7 +925,7 @@ export default function App() {
       <Sticky mainRef={mainRef} scrollRef={scrollRef} measureKey={`${sections.length}:${hole ? hole.ref + hole.offset : ""}`} hidden={!!peek && !peek.leaving} />
       <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} hidden={settings.bodyScroll}
         redirect={(dy) => { if (!coverRef.current?.classList.contains("on")) return false; coverScrollBy(dy); return true; }} />
-      <Dials sections={sections} groups={groups} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} />
+      <Dials sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} />
       <Settings settings={settings} onChange={setSettings} />
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
     </>

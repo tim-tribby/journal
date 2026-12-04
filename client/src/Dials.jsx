@@ -1,78 +1,170 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { verseAtY, viewH } from "./interaction/dom.js";
 
 // Two quarter dials in the bottom corners, a map of what each swipe reveals
-// for the passage being read ("the current node": the section at 45% of the
+// for the passage being read ("the current node": the text at 45% of the
 // viewport height).
 //   bottom-left  (swipe left → right, the peek): its ancestors
-//                group · book · division
+//                sections of the group · groups of the book · books of the division
 //   bottom-right (swipe right → left, the breakout): its descendants
-//                verses · phrases · words
-// Each level is written along an arc. The closest relative sits on the outer
-// edge of the dial and the furthest toward the centre. Text that does not fit
-// an arc is cut off at the arc's end.
+//                verse numbers · phrases · words
+// Each level is a lane: a sequence written along a ring, clipped to the
+// quarter. The closest level is the outer lane and the furthest the inner.
+// The lanes turn as you scroll: the item being read sits on the marker (the
+// corner's diagonal), with the fraction read so far already past it.
 
 export const DIAL_R = 168;
 const BANDS = [[134, DIAL_R], [100, 134], [66, 100]];          // outer → inner
 const SIZES = [11.5, 11, 10.5];
 const COLORS = ["#e2e2e2", "#b9bebf", "#8f9596"];
+const WIN_BEFORE = 2, WIN_AFTER = 7;                            // items rendered around the current one (a ring holds only so much text)
 
 const phrasesOf = (text) => (text.match(/[^.;:!?,]+[.;:!?,]*/g) ?? [text]).map((t) => t.trim()).filter(Boolean);
+const wordsOf = (text) => text.split(/\s+/).filter(Boolean);
+const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 
-// arcs run clockwise so the glyphs face outward from the corner
-const arcLeft = (r) => `M 0 ${DIAL_R - r} A ${r} ${r} 0 0 1 ${r} ${DIAL_R}`;                 // corner (0, R): top → right
-const arcRight = (r) => `M ${DIAL_R - r} ${DIAL_R} A ${r} ${r} 0 0 1 ${DIAL_R} ${DIAL_R - r}`; // corner (R, R): left → top
+// a full ring starting at the top, running clockwise (so the glyphs face outward)
+const ring = (cx, cy, r) => `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx} ${cy + r} A ${r} ${r} 0 1 1 ${cx} ${cy - r}`;
 
-function Dial({ side, levels, labels }) {
-  const arc = side === "left" ? arcLeft : arcRight;
+// `lanes`: [{ items, cur, sep }] with `cur` the index (within items) of the item being read.
+// `api.current.turn(progress)`: progress[i] = cur + fraction read; sets each lane's rotation (no React work).
+function Dial({ side, lanes, api }) {
   const cx = side === "left" ? 0 : DIAL_R, cy = DIAL_R;
+  const markerDeg = side === "left" ? 45 : 315;               // the corner's diagonal, clockwise from the top
   const id = `dial-${side}`;
+  const gRefs = useRef([]), tRefs = useRef([]);
+  const geom = useRef([]);                                    // per lane: { r, starts: [arc length to each item], lens }
+  const last = useRef(null);
+  const turn = (progress) => {
+    last.current = progress;
+    lanes.forEach((ln, i) => {
+      const g = gRefs.current[i], m = geom.current[i]; if (!g || !m) return;
+      const p = progress[i] ?? ln.cur, k = Math.max(0, Math.min(m.starts.length - 1, Math.floor(p))), f = p - k;
+      const at = (m.starts[k] ?? 0) + f * (m.lens[k] ?? 0);                 // arc length of the reading point
+      const deg = markerDeg - (at / m.r) * (180 / Math.PI);
+      g.setAttribute("transform", `rotate(${deg.toFixed(3)} ${cx} ${cy})`);
+    });
+  };
+  if (api) api.current = { turn };
+  useLayoutEffect(() => {
+    geom.current = lanes.map((ln, i) => {
+      const t = tRefs.current[i], r = (BANDS[i][0] + BANDS[i][1]) / 2 - SIZES[i] * 0.36;
+      const starts = [], lens = []; let pos = 0, arc = 0;
+      ln.items.forEach((it, k) => {
+        const str = String(it), sep = k < ln.items.length - 1 ? ln.sep : "";
+        let L, S;
+        try { L = t.getSubStringLength(pos, str.length); S = sep ? t.getSubStringLength(pos + str.length, sep.length) : 0; }
+        catch { L = str.length * SIZES[i] * 0.5; S = sep.length * SIZES[i] * 0.3; }
+        starts.push(arc); lens.push(L);
+        arc += L + S; pos += str.length + sep.length;
+      });
+      return { r, starts, lens };
+    });
+    turn(last.current ?? lanes.map((ln) => ln.cur));
+  });
   return (
     <svg className={`dial dial-${side}`} width={DIAL_R} height={DIAL_R} viewBox={`0 0 ${DIAL_R} ${DIAL_R}`} aria-hidden="true">
       <defs>
-        {BANDS.map(([a, b], i) => <path key={i} id={`${id}-p${i}`} d={arc((a + b) / 2 - SIZES[i] * 0.36)} />)}
+        <clipPath id={`${id}-clip`}><circle cx={cx} cy={cy} r={DIAL_R - 1} /></clipPath>
+        {BANDS.map(([a, b], i) => <path key={i} id={`${id}-p${i}`} d={ring(cx, cy, (a + b) / 2 - SIZES[i] * 0.36)} />)}
       </defs>
       <circle cx={cx} cy={cy} r={DIAL_R} className="dial-disc" />
-      {BANDS.map(([a], i) => <path key={i} d={arc(a)} className="dial-ring" />)}
-      <path d={arc(DIAL_R - 0.5)} className="dial-rim" />
-      {levels.map((text, i) => (
-        <text key={i} className="dial-text" fontSize={SIZES[i]} fill={COLORS[i]}>
-          <textPath href={`#${id}-p${i}`} startOffset="6">{labels?.[i] ? <tspan className="dial-label">{labels[i]} </tspan> : null}{text}</textPath>
-        </text>
-      ))}
+      {BANDS.map(([a], i) => <circle key={i} cx={cx} cy={cy} r={a} className="dial-ring" />)}
+      <circle cx={cx} cy={cy} r={DIAL_R - 0.5} className="dial-rim" />
+      <line className="dial-marker" x1={cx + Math.sin(markerDeg * Math.PI / 180) * BANDS[2][0]} y1={cy - Math.cos(markerDeg * Math.PI / 180) * BANDS[2][0]}
+        x2={cx + Math.sin(markerDeg * Math.PI / 180) * DIAL_R} y2={cy - Math.cos(markerDeg * Math.PI / 180) * DIAL_R} />
+      <g clipPath={`url(#${id}-clip)`}>
+        {lanes.map((ln, i) => (
+          <g key={i} ref={(el) => { gRefs.current[i] = el; }}>
+            <text ref={(el) => { tRefs.current[i] = el; }} className="dial-text" fontSize={SIZES[i]} fill={COLORS[i]}>
+              <textPath href={`#${id}-p${i}`}>
+                {ln.items.map((it, k) => <tspan key={k} className={k === ln.cur ? "cur" : undefined}>{String(it)}{k < ln.items.length - 1 ? ln.sep : ""}</tspan>)}
+              </textPath>
+            </text>
+          </g>
+        ))}
+      </g>
     </svg>
   );
 }
 
+// a window of a sequence around index k: { items, cur (k within the window), base (absolute index of items[0]) }
+const windowOf = (all, k) => { const base = Math.max(0, k - WIN_BEFORE); return { items: all.slice(base, Math.min(all.length, k + WIN_AFTER + 1)), cur: k - base, base }; };
+const sectionName = (s) => s.heading ?? (s.num ? `Chapter ${s.num}` : `${s.chapter}:${s.verses[0]?.verse ?? 1}`);
+
 // `showRight`: the breakout (right → left) exists only in "Scroll on body" mode, and the trackpad sits in that corner otherwise.
-export default function Dials({ sections, groups, mainRef, scrollRef, hidden = false, showRight = true }) {
-  const [index, setIndex] = useState(null);
+export default function Dials({ sections, groups, books, mainRef, scrollRef, hidden = false, showRight = true }) {
+  const [node, setNode] = useState(null);         // { index, vi, ph, w }: the section, verse, phrase and word being read (changes re-render the lanes)
+  const leftApi = useRef(null), rightApi = useRef(null);
+  const model = useRef(null);                     // derived lists for the current node, used per frame
+
   useEffect(() => {
     let raf = 0;
     const compute = () => {
       raf = 0;
-      const m = mainRef.current; if (!m) return;
-      const v = verseAtY(m, viewH() * 0.45);
-      const i = Number(v?.closest(".section")?.dataset.index);
-      if (Number.isInteger(i)) setIndex((old) => (old === i ? old : i));
+      const m = mainRef.current; if (!m || !books) return;
+      const refY = viewH() * 0.45;
+      const v = verseAtY(m, refY); const secEl = v?.closest(".section");
+      const index = Number(secEl?.dataset.index); if (!Number.isInteger(index)) return;
+      const s = sections[index]; if (!s) return;
+      const vi = Math.max(0, s.verses.findIndex((x) => x.ref === v.dataset.ref));
+      const vr = v.getBoundingClientRect(), sr = secEl.getBoundingClientRect();
+      const fracV = clamp01((refY - vr.top) / Math.max(1, vr.height)), fracS = clamp01((refY - sr.top) / Math.max(1, sr.height));
+      // progress per lane, as absolute (index + fraction) within each full sequence
+      const g = groups[s.gidx];
+      const gSecs = g ? g.end - g.start + 1 : 1, gi = g ? index - g.start : 0;
+      const bookGroups = groups.filter((x) => x.bookId === s.bookId), gb = Math.max(0, bookGroups.findIndex((x) => x === g));
+      const divName = g?.division?.name ?? "Other";
+      const divBooks = books.filter((b) => (b.division?.name ?? "Other") === divName), bd = Math.max(0, divBooks.findIndex((b) => b.id === s.bookId));
+      const pSec = gi + fracS, pGroup = gb + pSec / gSecs, pBook = bd + pGroup / Math.max(1, bookGroups.length);
+      const nPh = s.verses.map((x) => phrasesOf(x.text).length), nW = s.verses.map((x) => wordsOf(x.text).length);
+      const cum = (arr, k) => arr.slice(0, k).reduce((a, b) => a + b, 0);
+      const pV = vi + fracV, pPh = cum(nPh, vi) + fracV * nPh[vi], pW = cum(nW, vi) + fracV * nW[vi];
+      const ph = cum(nPh, vi) + Math.min(nPh[vi] - 1, Math.floor(fracV * nPh[vi])), w = cum(nW, vi) + Math.min(nW[vi] - 1, Math.floor(fracV * nW[vi]));
+      model.current = { index, vi, left: [pSec, pGroup, pBook], right: [pV, pPh, pW] };
+      setNode((old) => (old && old.index === index && old.vi === vi && old.ph === ph && old.w === w ? old : { index, vi, ph, w }));
+      applyTurn();
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(compute); };
     scrollRef.current.onScrollDials = schedule;
     schedule();
     return () => { scrollRef.current.onScrollDials = null; cancelAnimationFrame(raf); };
-  }, [sections]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sections, books]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const s = index != null ? sections[index] : null;
-  if (!s || hidden) return null;
-  const g = groups[s.gidx];
-  const ancestors = [g?.name ?? s.groupName ?? "", s.bookName, g?.division?.name ?? "Other"];
-  const verses = s.verses.map((v) => v.verse).join("  ");
-  const phrases = s.verses.flatMap((v) => phrasesOf(v.text)).join("  ·  ");
-  const words = s.verses.map((v) => v.text).join(" ").split(/\s+/).join(" ");
+  // the lanes are windows of the full sequences; progress is translated into each window
+  const lanesFor = (node) => {
+    const s = sections[node.index], g = groups[s.gidx];
+    const secs = g ? sections.slice(g.start, g.end + 1).map(sectionName) : [sectionName(s)];
+    const bookGroups = groups.filter((x) => x.bookId === s.bookId), gb = Math.max(0, bookGroups.findIndex((x) => x === g));
+    const divName = g?.division?.name ?? "Other";
+    const divBooks = (books ?? []).filter((b) => (b.division?.name ?? "Other") === divName), bd = Math.max(0, divBooks.findIndex((b) => b.id === s.bookId));
+    const phrases = s.verses.flatMap((x) => phrasesOf(x.text)), words = s.verses.flatMap((x) => wordsOf(x.text));
+    const left = [
+      { ...windowOf(secs, g ? node.index - g.start : 0), sep: "  ·  " },
+      { ...windowOf(bookGroups.map((x) => x.name), gb), sep: "  ·  " },
+      { ...windowOf(divBooks.map((b) => b.name), bd), sep: "  ·  " },
+    ];
+    const right = [
+      { ...windowOf(s.verses.map((x) => x.verse), node.vi), sep: "   " },
+      { ...windowOf(phrases, node.ph), sep: "  ·  " },
+      { ...windowOf(words, node.w), sep: "  " },
+    ];
+    return { left, right };
+  };
+  const lanes = useRef(null);
+  if (node) lanes.current = lanesFor(node);
+  const applyTurn = () => {
+    const m = model.current, L = lanes.current; if (!m || !L) return;
+    leftApi.current?.turn(L.left.map((ln, i) => m.left[i] - ln.base));
+    rightApi.current?.turn(L.right.map((ln, i) => m.right[i] - ln.base));
+  };
+  useLayoutEffect(() => { applyTurn(); });
+
+  if (!node || hidden || !lanes.current) return null;
   return (
     <>
-      <Dial side="left" levels={ancestors} />
-      {showRight && <Dial side="right" levels={[verses, phrases, words]} />}
+      <Dial side="left" lanes={lanes.current.left} api={leftApi} />
+      {showRight && <Dial side="right" lanes={lanes.current.right} api={rightApi} />}
     </>
   );
 }
