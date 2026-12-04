@@ -19,7 +19,7 @@ export const DIAL_R = 168;
 const BANDS = [[134, DIAL_R], [100, 134], [66, 100]];          // outer → inner
 const SIZES = [11.5, 11, 10.5];
 const COLORS = ["#e2e2e2", "#b9bebf", "#8f9596"];
-const WIN_BEFORE = 2, WIN_AFTER = 7;                            // items rendered around the current one (a ring holds only so much text)
+const WIN_BEFORE = 6, WIN_AFTER = 10;                           // items rendered around the current one: enough to fill the quarter on both sides of the marker
 
 const phrasesOf = (text) => (text.match(/[^.;:!?,]+[.;:!?,]*/g) ?? [text]).map((t) => t.trim()).filter(Boolean);
 const wordsOf = (text) => text.split(/\s+/).filter(Boolean);
