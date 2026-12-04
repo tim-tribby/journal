@@ -465,4 +465,5 @@ main.body-scroll { cursor: grab; }
 .dial-ring { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 1; }
 .dial-rim { fill: none; stroke: rgba(255, 255, 255, 0.14); stroke-width: 1; }
 .dial-text { letter-spacing: 0.01em; white-space: pre; }
+.dial-vnum { fill: #9aa0a1; font-size: 0.72em; baseline-shift: super; }
 .dial-label { fill: #7f8586; font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase; }
