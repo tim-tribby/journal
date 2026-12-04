@@ -462,6 +462,7 @@ main.body-scroll { cursor: grab; }
 .dial-left { left: 0; }
 .dial-right { right: 0; }
 .dial-disc { fill: #2b3031; }
+.dial-measure { visibility: hidden; pointer-events: none; }
 .dial-marker { stroke: rgba(255, 233, 184, 0.35); stroke-width: 1; }
 .dial-text .cur { fill: #ffe9b8; }
 .dial-ring { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 1; }

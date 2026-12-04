@@ -27,28 +27,32 @@ const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const ring = (cx, cy, r) => `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx} ${cy + r} A ${r} ${r} 0 1 1 ${cx} ${cy - r}`;
 
 // `lanes`: [{ items, cur, sep }] with `cur` the index (within items) of the item being read.
-// `api.current.turn(progress)`: progress[i] = cur + fraction read; sets each lane's rotation (no React work).
+// `api.current.turn(progress)`: progress[i] = cur + fraction read; slides each lane along its ring (no React work).
+// The text is positioned by its start offset along the ring (negative offsets are fine: glyphs before the ring's
+// start are simply not drawn), so the item being read always sits on the marker whatever the window holds.
+// Lengths are measured on a hidden straight copy: glyphs that fall off a ring measure wrong on the ring itself.
+const laneR = (i) => (BANDS[i][0] + BANDS[i][1]) / 2 - SIZES[i] * 0.36;
 function Dial({ side, lanes, api }) {
   const cx = side === "left" ? 0 : DIAL_R, cy = DIAL_R;
   const markerDeg = side === "left" ? 45 : 315;               // the corner's diagonal, clockwise from the top
   const id = `dial-${side}`;
-  const gRefs = useRef([]), tRefs = useRef([]);
+  const tpRefs = useRef([]), mRefs = useRef([]);
   const geom = useRef([]);                                    // per lane: { r, starts: [arc length to each item], lens }
   const last = useRef(null);
   const turn = (progress) => {
     last.current = progress;
     lanes.forEach((ln, i) => {
-      const g = gRefs.current[i], m = geom.current[i]; if (!g || !m) return;
+      const tp = tpRefs.current[i], m = geom.current[i]; if (!tp || !m) return;
       const p = progress[i] ?? ln.cur, k = Math.max(0, Math.min(m.starts.length - 1, Math.floor(p))), f = p - k;
-      const at = (m.starts[k] ?? 0) + f * (m.lens[k] ?? 0);                 // arc length of the reading point
-      const deg = markerDeg - (at / m.r) * (180 / Math.PI);
-      g.setAttribute("transform", `rotate(${deg.toFixed(3)} ${cx} ${cy})`);
+      const at = (m.starts[k] ?? 0) + f * (m.lens[k] ?? 0);                 // arc length of the reading point, from the text's start
+      const markerArc = (markerDeg / 360) * 2 * Math.PI * m.r;
+      tp.setAttribute("startOffset", (markerArc - at).toFixed(2));
     });
   };
   if (api) api.current = { turn };
   useLayoutEffect(() => {
     geom.current = lanes.map((ln, i) => {
-      const t = tRefs.current[i], r = (BANDS[i][0] + BANDS[i][1]) / 2 - SIZES[i] * 0.36;
+      const t = mRefs.current[i], r = laneR(i);
       const starts = [], lens = []; let pos = 0, arc = 0;
       ln.items.forEach((it, k) => {
         const str = String(it), sep = k < ln.items.length - 1 ? ln.sep : "";
@@ -62,11 +66,12 @@ function Dial({ side, lanes, api }) {
     });
     turn(last.current ?? lanes.map((ln) => ln.cur));
   });
+  const spans = (ln) => ln.items.map((it, k) => <tspan key={k} className={k === ln.cur ? "cur" : undefined}>{String(it)}{k < ln.items.length - 1 ? ln.sep : ""}</tspan>);
   return (
     <svg className={`dial dial-${side}`} width={DIAL_R} height={DIAL_R} viewBox={`0 0 ${DIAL_R} ${DIAL_R}`} aria-hidden="true">
       <defs>
         <clipPath id={`${id}-clip`}><circle cx={cx} cy={cy} r={DIAL_R - 1} /></clipPath>
-        {BANDS.map(([a, b], i) => <path key={i} id={`${id}-p${i}`} d={ring(cx, cy, (a + b) / 2 - SIZES[i] * 0.36)} />)}
+        {BANDS.map((_, i) => <path key={i} id={`${id}-p${i}`} d={ring(cx, cy, laneR(i))} />)}
       </defs>
       <circle cx={cx} cy={cy} r={DIAL_R} className="dial-disc" />
       {BANDS.map(([a], i) => <circle key={i} cx={cx} cy={cy} r={a} className="dial-ring" />)}
@@ -75,15 +80,14 @@ function Dial({ side, lanes, api }) {
         x2={cx + Math.sin(markerDeg * Math.PI / 180) * DIAL_R} y2={cy - Math.cos(markerDeg * Math.PI / 180) * DIAL_R} />
       <g clipPath={`url(#${id}-clip)`}>
         {lanes.map((ln, i) => (
-          <g key={i} ref={(el) => { gRefs.current[i] = el; }}>
-            <text ref={(el) => { tRefs.current[i] = el; }} className="dial-text" fontSize={SIZES[i]} fill={COLORS[i]}>
-              <textPath href={`#${id}-p${i}`}>
-                {ln.items.map((it, k) => <tspan key={k} className={k === ln.cur ? "cur" : undefined}>{String(it)}{k < ln.items.length - 1 ? ln.sep : ""}</tspan>)}
-              </textPath>
-            </text>
-          </g>
+          <text key={i} className="dial-text" fontSize={SIZES[i]} fill={COLORS[i]}>
+            <textPath ref={(el) => { tpRefs.current[i] = el; }} href={`#${id}-p${i}`}>{spans(ln)}</textPath>
+          </text>
         ))}
       </g>
+      {lanes.map((ln, i) => (
+        <text key={`m${i}`} ref={(el) => { mRefs.current[i] = el; }} className="dial-text dial-measure" fontSize={SIZES[i]} x={-4000} y={-4000}>{spans(ln)}</text>
+      ))}
     </svg>
   );
 }
@@ -107,9 +111,14 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
       const v = verseAtY(m, refY); const secEl = v?.closest(".section");
       const index = Number(secEl?.dataset.index); if (!Number.isInteger(index)) return;
       const s = sections[index]; if (!s) return;
-      const vi = Math.max(0, s.verses.findIndex((x) => x.ref === v.dataset.ref));
-      const vr = v.getBoundingClientRect(), sr = secEl.getBoundingClientRect();
-      const fracV = clamp01((refY - vr.top) / Math.max(1, vr.height)), fracS = clamp01((refY - sr.top) / Math.max(1, sr.height));
+      // progress within the verse runs from its first line's top to the next verse's first line's top: verses share
+      // lines, so their own boxes overlap by a line and a fraction taken from them jumps at every line boundary
+      const sr = secEl.getBoundingClientRect();
+      const tops = [...secEl.querySelectorAll(".verse")].map((el) => el.getClientRects()[0]?.top ?? Infinity);
+      let vi = 0; for (let k = 0; k < tops.length; k++) if (tops[k] <= refY) vi = k;
+      vi = Math.min(vi, s.verses.length - 1);
+      const vTop = tops[vi] ?? sr.top, vNext = tops[vi + 1] ?? sr.bottom;
+      const fracV = clamp01((refY - vTop) / Math.max(1, vNext - vTop)), fracS = clamp01((refY - sr.top) / Math.max(1, sr.height));
       // progress per lane, as absolute (index + fraction) within each full sequence
       const g = groups[s.gidx];
       const gSecs = g ? g.end - g.start + 1 : 1, gi = g ? index - g.start : 0;
