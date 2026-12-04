@@ -139,7 +139,7 @@ const Section = memo(function Section({ s, i, parts, holeRef, holeOffset, holeNo
         {s.verses.map((v) => (
           <Fragment key={v.verse}>
           <span className="verse" id={`v-${v.ref}`} data-ref={v.ref}>
-            {showNumbers && <sup data-ch={s.firstOfChapter && v === s.verses[0] ? s.chapter : undefined}>{v.verse}</sup>}
+            {showNumbers && <sup>{v.verse}</sup>}
             <VerseBody
               text={v.text}
               parts={parts?.[v.ref] ?? null}

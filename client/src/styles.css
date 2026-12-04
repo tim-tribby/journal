@@ -19,10 +19,8 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
 .section p { margin: 0; text-align: left; }
 .verse sup { font-family: "Inter", system-ui, sans-serif; font-size: 10px; color: #9aa0a1; margin-right: 4px; transition: color 1.1s ease; }
 .section h2 { transition: color 1.1s ease; }
-/* while the strip's chapter row is pressed or dragged, the chapter and verse numbers in the text stand out (and verse 1 says its chapter) */
+/* while the strip's chapter row is pressed or dragged, the chapter and verse numbers in the text stand out */
 .section.lit-chapters .verse sup, .section.lit-chapters h2 { color: #ffe9b8; transition-duration: 0.15s; }
-.verse sup[data-ch]::before { content: attr(data-ch) ":"; display: inline-block; max-width: 0; opacity: 0; overflow: hidden; vertical-align: top; transition: max-width 0.5s ease, opacity 0.5s ease; }
-.section.lit-chapters .verse sup[data-ch]::before { max-width: 3em; opacity: 1; transition-duration: 0.25s; }
 .status { color: #9aa0a1; padding: 80px 20px; }
 @media (max-width: 560px) {
   body { font-size: 17px; }
