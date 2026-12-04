@@ -310,6 +310,7 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
   const rightApi = useRef(null);
   const shape = useRef({ t: 0, press: 0, zoom: 1 }); // t: 0 = dial in the corner, 1 = strip across the bottom; zoom: the strip's size (kept while the dial is hidden)
   const model = useRef(null);                     // derived lists for the current node, used per frame
+  const litOn = useRef(false), litRefresh = useRef(null);
   const atlas = useMemo(() => (books ? buildAtlas(books) : null), [books]);
 
   useEffect(() => {
@@ -341,6 +342,7 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
       model.current = { index, vi, right: [ch + fracCh, pGroup, pBook] };
       setNode((old) => (old && old.index === index && old.ch === ch ? old : { index, vi, ch }));
       applyTurn();
+      if (litOn.current) litRefresh.current?.();
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(compute); };
     scrollRef.current.onScrollDials = schedule;
@@ -374,13 +376,28 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
     return target - before;
   };
   const animated = useRef(false);
-  // the chapter and verse numbers in the text light up while the chapter row is held, and fade back a moment after
-  const litTimer = useRef(0);
-  const lit = (on) => {
-    const m = mainRef.current; if (!m) return;
-    clearTimeout(litTimer.current);
-    if (on) m.classList.add("lit-chapters"); else litTimer.current = setTimeout(() => m.classList.remove("lit-chapters"), 500);
+  // the chapter and verse numbers in the text light up while the chapter row is held, and fade back a moment after.
+  // Only the sections on screen are lit (the class goes on them, not on the page: there are tens of thousands of
+  // verse numbers, and starting a transition on every one of them freezes the page); the set follows the scroll.
+  const litTimer = useRef(0), litSet = useRef(new Set());
+  const refreshLit = () => {
+    const m = mainRef.current; if (!m || !litOn.current) return;
+    const vh = viewH(), lo = -vh * 0.5, hi = vh * 1.5, want = new Set();
+    const mid = verseAtY(m, vh * 0.45)?.closest(".section"); if (!mid) return;
+    const inView = (el) => { const r = el.getBoundingClientRect(); return r.bottom > lo && r.top < hi; };
+    for (let el = mid; el && (el === mid || inView(el)); el = el.previousElementSibling) if (el.classList.contains("section")) want.add(el);
+    for (let el = mid.nextElementSibling; el && inView(el); el = el.nextElementSibling) if (el.classList.contains("section")) want.add(el);
+    for (const el of litSet.current) if (!want.has(el)) el.classList.remove("lit-chapters");
+    for (const el of want) el.classList.add("lit-chapters");
+    litSet.current = want;
   };
+  const lit = (on) => {
+    clearTimeout(litTimer.current);
+    litOn.current = on;
+    if (on) refreshLit();
+    else litTimer.current = setTimeout(() => { for (const el of litSet.current) el.classList.remove("lit-chapters"); litSet.current = new Set(); }, 500);
+  };
+  litRefresh.current = refreshLit;
   const tap = (lane, index) => { animated.current = true; try { seek(lane, index); } finally { animated.current = false; } };   // the start of the item
   const seekSection = (index, fracS) => {                      // the inverse of compute's fracS
     const el = mainRef.current?.querySelector(`.section[data-index="${index}"]`); if (!el) return 0;
