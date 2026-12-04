@@ -457,11 +457,10 @@ main.body-scroll { cursor: grab; }
 .bk-phrase.row.later { margin-top: 10px; padding-left: 18px; }
 .bk-tok { display: inline-block; border-radius: 6px; line-height: 1.45; padding: 0 5px; margin: 3px 3px 3px 0; background: rgba(255, 255, 255, 0.06); }
 
-/* ---- corner dials: what each swipe reveals for the passage being read ---- */
-.dial { position: absolute; bottom: 0; z-index: 15; pointer-events: none; overflow: visible; font: inherit; }
-.dial-left { left: 0; }
-.dial-right { right: 0; }
-.dial-disc { fill: #2b3031; }
+/* ---- the dial: where the passage being read sits (chapter · group · book). Tap: opens into a strip. Pull its top edge down: closes. ---- */
+.dial { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; z-index: 15; pointer-events: none; overflow: hidden; font: inherit; display: block; }
+.dial-disc { fill: #2b3031; pointer-events: none; cursor: pointer; touch-action: none; }   /* pointer-events is set per shape by the component */
+.dial-strip-hit { fill: transparent; pointer-events: none; cursor: grab; touch-action: none; }
 .dial-marker { stroke: rgba(255, 233, 184, 0.35); stroke-width: 1; }
 .dial-text .cur { fill: #ffe9b8; }
 .dial-ring { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 1; }

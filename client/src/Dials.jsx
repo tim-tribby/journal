@@ -19,44 +19,99 @@ const WIN_BEFORE = 6, WIN_AFTER = 10;                           // items rendere
 
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 
-// a full ring starting at the top, running clockwise (so the glyphs face outward)
-const ring = (cx, cy, r) => `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx} ${cy + r} A ${r} ${r} 0 1 1 ${cx} ${cy - r}`;
 
 // `lanes`: [{ items, cur, sep }] with `cur` the index (within items) of the item being read.
-// `api.current.turn(progress)`: progress[i] = cur + fraction read; slides each lane along its ring (no React work).
-// The text is positioned by its start offset along the ring (negative offsets are fine: glyphs before the ring's
+// `api.current.turn(progress)`: progress[i] = cur + fraction read; slides each lane along its path (no React work).
+// The text is positioned by its start offset along the path (negative offsets are fine: glyphs before the path's
 // start are simply not drawn), so the item being read always sits on the marker whatever the window holds.
-// Lengths are measured with a canvas in the same font: glyphs that fall off a ring measure wrong on the ring
+// Lengths are measured with a canvas in the same font: glyphs that fall off a path measure wrong on the path
 // itself, and hidden SVG text measures unreliably across browsers.
+//
+// Shape. The dial opens into a strip across the bottom of the screen (tap it) and closes again (pull its top edge
+// down). One number `t` runs from 0 (dial) to 1 (strip); every curve is a circle tangent to its strip line at the
+// right edge, with radius r / (1 − t)²: at t = 0 that is the ring around the corner, as t grows the ring flattens
+// and its left end sweeps out to the left edge, and at t = 1 it is the line. Nothing is a special case: the lanes,
+// the band edges, the disc and the marker are all drawn from the same formula, so a drag can hold any `t`.
 const laneR = (i) => (BANDS[i][0] + BANDS[i][1]) / 2 - SIZES[i] * 0.36;
+const DROP = BANDS[2][0];                                     // the strip has no hub: the inner band edge comes down to the bottom
+const RHO_MAX = 40000;                                        // past this the arc is a line to the eye (sag under 1px across a phone)
+const PRESS = 0.06;                                           // how much the dial shrinks under the finger
+const PULL = 170;                                             // finger travel that closes the strip completely
+const TAP_SLOP = 10;
 let ctx = null;
 const measurer = (family, size) => { ctx ??= document.createElement("canvas").getContext("2d"); ctx.font = `${size}px ${family}`; return (str) => ctx.measureText(str).width; };
-function Dial({ side, lanes, api }) {
-  const cx = side === "left" ? 0 : DIAL_R, cy = DIAL_R;
-  const markerDeg = side === "left" ? 45 : 315;               // the corner's diagonal, clockwise from the top
-  const id = `dial-${side}`;
-  const svgRef = useRef(null), tpRefs = useRef([]);
-  const geom = useRef([]);                                    // per lane: { r, starts: [arc length to each item], lens, seps }
+const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+
+// the curve for dial-radius `r` at shape `t` (W: width; R: height; sc: press scale): tangent to y = R − s at x = W
+function curve(r, t, W, R, sc) {
+  const s = (r - DROP * t) * sc, y = R - s;
+  const rho = t >= 1 ? Infinity : Math.min(RHO_MAX, s / ((1 - t) * (1 - t)));
+  const cx = W, cy = y + rho;
+  const P = (a) => (rho === Infinity ? [W + a, y] : [cx + rho * Math.sin(a / rho), cy - rho * Math.cos(a / rho)]);   // point at arc length a clockwise from the tangent point
+  // a path running clockwise from arc length −L0 to +L1 (L0 + L1 < the circumference)
+  const path = (L0, L1) => {
+    if (rho === Infinity) return `M ${W - L0} ${y} L ${W + L1} ${y}`;
+    const [x0, y0] = P(-L0), [xm, ym] = P((L1 - L0) / 2), [x1, y1] = P(L1);
+    return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${rho.toFixed(2)} ${rho.toFixed(2)} 0 0 1 ${xm.toFixed(2)} ${ym.toFixed(2)} A ${rho.toFixed(2)} ${rho.toFixed(2)} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+  };
+  return { s, y, rho, P, path, circ: rho === Infinity ? Infinity : 2 * Math.PI * rho };
+}
+
+function Dial({ lanes, api, shape }) {
+  const svgRef = useRef(null), tpRefs = useRef([]), pathRefs = useRef([]), ringRefs = useRef([]);
+  const discRef = useRef(null), rimRef = useRef(null), markerRef = useRef(null), stripHitRef = useRef(null);
+  const geom = useRef([]);                                    // per lane: { starts: [arc length to each item], lens, seps }
+  const laneArc = useRef([]);                                 // per lane: { L0, d }: path start and marker, as arc lengths before the tangent point
   const last = useRef(null);
+  const size = useRef({ W: DIAL_R, R: DIAL_R });
+  const drag = useRef(null);
+
   const turn = (progress) => {
     last.current = progress;
     lanes.forEach((ln, i) => {
-      const tp = tpRefs.current[i], m = geom.current[i]; if (!tp || !m) return;
+      const tp = tpRefs.current[i], m = geom.current[i], arc = laneArc.current[i]; if (!tp || !m || !arc) return;
       const p = progress[i] ?? ln.cur, k = Math.max(0, Math.min(m.starts.length - 1, Math.floor(p))), f = p - k;
       // the reading point runs from the middle of the space before the item to the middle of the space after it,
       // so it crosses from one item to the next without a jump (the separator is never skipped)
       const sepW = m.seps[k] ?? m.seps[k - 1] ?? 0;
       const from = (m.starts[k] ?? 0) - (m.seps[k - 1] ?? sepW) / 2, to = (m.starts[k] ?? 0) + (m.lens[k] ?? 0) + sepW / 2;
       const at = from + f * (to - from);                                       // arc length of the reading point, from the text's start
-      const markerArc = (markerDeg / 360) * 2 * Math.PI * m.r;
-      tp.setAttribute("startOffset", (markerArc - at).toFixed(2));
+      tp.setAttribute("startOffset", (arc.L0 - arc.d - at).toFixed(2));
     });
   };
+
+  // draw every curve for the current shape, then put the text back on the marker
+  const layout = () => {
+    const { W, R } = size.current, { t, press } = shape.current;
+    const sc = 1 - PRESS * press * (1 - t), xm = W / 2;
+    const marker = (c) => (1 - t) * (Math.PI / 4) * c.s + t * (W - xm);        // arc length from the tangent point back to the marker
+    lanes.forEach((_, i) => {
+      const c = curve(laneR(i), t, W, R, sc), d = marker(c);
+      const L1 = Math.min(W - xm + 600, c.circ * 0.4), L0 = Math.min(d + 1400, c.circ * 0.98 - L1);
+      pathRefs.current[i]?.setAttribute("d", c.path(L0, L1));
+      laneArc.current[i] = { L0, d };
+    });
+    BANDS.forEach(([a], i) => { const c = curve(a, t, W, R, sc); ringRefs.current[i]?.setAttribute("d", c.path(Math.min(W + 50, c.circ * 0.45), 1)); });
+    const rim = curve(DIAL_R - 0.5, t, W, R, sc);
+    rimRef.current?.setAttribute("d", rim.path(Math.min(W + 50, rim.circ * 0.45), 1));
+    // the disc: under the outer curve, down to the bottom, out to the left edge
+    const disc = curve(DIAL_R, t, W, R, sc);
+    const reach = disc.rho === Infinity ? W + 2 : Math.min(disc.rho * Math.acos(Math.max(-1, 1 - disc.s / disc.rho)), disc.rho * Math.asin(Math.min(1, (W + 2) / disc.rho)));
+    const [x0, y0] = disc.P(-reach);
+    discRef.current?.setAttribute("d", `${disc.path(reach, 0)} L ${W + 2} ${disc.y} L ${W + 2} ${R + 2} L ${x0.toFixed(2)} ${R + 2} Z`);
+    markerRef.current?.setAttribute("points", [BANDS[2][0], BANDS[1][0], BANDS[0][0], DIAL_R].map((r) => { const c = curve(r, t, W, R, sc); return c.P(-marker(c)).map((v) => v.toFixed(2)).join(","); }).join(" "));
+    stripHitRef.current?.setAttribute("y", (disc.y - 18).toFixed(2));
+    // only the shape's own handle takes touches (the rest of the screen scrolls the page as usual); a drag keeps its capture
+    if (!drag.current) { if (discRef.current) discRef.current.style.pointerEvents = t < 0.5 ? "auto" : "none"; if (stripHitRef.current) stripHitRef.current.style.pointerEvents = t > 0.5 ? "auto" : "none"; }
+    if (svgRef.current) svgRef.current.dataset.t = t.toFixed(3);
+    if (last.current) turn(last.current);
+  };
   if (api) api.current = { turn };
+
   useLayoutEffect(() => {
     const family = svgRef.current ? getComputedStyle(svgRef.current).fontFamily : "serif";
     geom.current = lanes.map((ln, i) => {
-      const w = measurer(family, SIZES[i]), r = laneR(i);
+      const w = measurer(family, SIZES[i]);
       const starts = [], lens = [], seps = []; let arc = 0;
       ln.items.forEach((it, k) => {
         const str = String(it);
@@ -64,28 +119,79 @@ function Dial({ side, lanes, api }) {
         starts.push(arc); lens.push(L); seps.push(S);
         arc += L + (k < ln.items.length - 1 ? S : 0);
       });
-      return { r, starts, lens, seps };
+      return { starts, lens, seps };
     });
+    layout();
   });   // the parent applies the turn right after (its layout effect runs after this one)
+
+  // the svg spans the screen's width; its coordinates are pixels
+  useLayoutEffect(() => {
+    const svg = svgRef.current; if (!svg) return;
+    const fit = () => { const W = Math.max(DIAL_R, svg.clientWidth || svg.parentElement?.clientWidth || window.innerWidth); size.current = { W, R: DIAL_R }; svg.setAttribute("viewBox", `0 0 ${W} ${DIAL_R}`); layout(); };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ---- shape animation and gestures ----
+  const anim = useRef(0);
+  const animate = (to, ms) => {
+    cancelAnimationFrame(anim.current);
+    const from = { ...shape.current }, t0 = performance.now();
+    const step = (now) => {
+      const x = Math.min(1, (now - t0) / ms), e = easeOut(x);
+      shape.current = { t: from.t + (to.t - from.t) * e, press: from.press + (to.press - from.press) * e };
+      layout();
+      if (x < 1) anim.current = requestAnimationFrame(step);
+    };
+    anim.current = requestAnimationFrame(step);
+  };
+  useEffect(() => () => cancelAnimationFrame(anim.current), []);
+  const down = (e, kind) => {
+    e.preventDefault();
+    cancelAnimationFrame(anim.current);
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    drag.current = { kind, id: e.pointerId, x: e.clientX, y: e.clientY, t0: shape.current.t, moved: false, vy: 0, ly: e.clientY, lt: performance.now() };
+    if (kind === "dial") animate({ t: shape.current.t, press: 1 }, 120);
+  };
+  const move = (e) => {
+    const g = drag.current; if (!g || g.id !== e.pointerId) return;
+    const dy = e.clientY - g.y, now = performance.now();
+    if (now > g.lt) { g.vy = 0.6 * g.vy + 0.4 * ((e.clientY - g.ly) / (now - g.lt)); g.ly = e.clientY; g.lt = now; }
+    if (!g.moved && Math.hypot(e.clientX - g.x, dy) > TAP_SLOP) { g.moved = true; if (g.kind === "dial") animate({ t: shape.current.t, press: 0 }, 150); }
+    if (g.kind === "strip") {                                  // the top edge follows the finger: pulled all the way down it is the dial again
+      cancelAnimationFrame(anim.current);
+      shape.current = { t: clamp01(g.t0 - dy / PULL), press: 0 };
+      layout();
+    }
+  };
+  const up = (e, cancelled) => {
+    const g = drag.current; if (!g || g.id !== e.pointerId) return;
+    drag.current = null;
+    if (g.kind === "dial") {
+      if (!g.moved && !cancelled) animate({ t: 1, press: 0 }, 420); else animate({ t: shape.current.t, press: 0 }, 150);
+    } else {
+      const t = shape.current.t, closing = !cancelled && (t < 0.5 || (g.vy > 0.4 && t < 0.92));
+      animate({ t: closing ? 0 : 1, press: 0 }, 160 + 260 * Math.abs((closing ? 0 : 1) - t));
+    }
+  };
+  const handlers = (kind) => ({ onPointerDown: (e) => down(e, kind), onPointerMove: move, onPointerUp: (e) => up(e, false), onPointerCancel: (e) => up(e, true) });
+
   const spans = (ln) => ln.items.map((it, k) => <tspan key={k} className={k === ln.cur ? "cur" : undefined}>{String(it)}{k < ln.items.length - 1 ? ln.sep : ""}</tspan>);
+  const id = "dial";
   return (
-    <svg ref={svgRef} className={`dial dial-${side}`} width={DIAL_R} height={DIAL_R} viewBox={`0 0 ${DIAL_R} ${DIAL_R}`} aria-hidden="true">
-      <defs>
-        <clipPath id={`${id}-clip`}><circle cx={cx} cy={cy} r={DIAL_R - 1} /></clipPath>
-        {BANDS.map((_, i) => <path key={i} id={`${id}-p${i}`} d={ring(cx, cy, laneR(i))} />)}
-      </defs>
-      <circle cx={cx} cy={cy} r={DIAL_R} className="dial-disc" />
-      {BANDS.map(([a], i) => <circle key={i} cx={cx} cy={cy} r={a} className="dial-ring" />)}
-      <circle cx={cx} cy={cy} r={DIAL_R - 0.5} className="dial-rim" />
-      <line className="dial-marker" x1={cx + Math.sin(markerDeg * Math.PI / 180) * BANDS[2][0]} y1={cy - Math.cos(markerDeg * Math.PI / 180) * BANDS[2][0]}
-        x2={cx + Math.sin(markerDeg * Math.PI / 180) * DIAL_R} y2={cy - Math.cos(markerDeg * Math.PI / 180) * DIAL_R} />
-      <g clipPath={`url(#${id}-clip)`}>
-        {lanes.map((ln, i) => (
-          <text key={i} className="dial-text" fontSize={SIZES[i]} fill={COLORS[i]}>
-            <textPath ref={(el) => { tpRefs.current[i] = el; }} href={`#${id}-p${i}`}>{spans(ln)}</textPath>
-          </text>
-        ))}
-      </g>
+    <svg ref={svgRef} className="dial" height={DIAL_R} viewBox={`0 0 ${DIAL_R} ${DIAL_R}`} preserveAspectRatio="none" aria-hidden="true">
+      <defs>{BANDS.map((_, i) => <path key={i} id={`${id}-p${i}`} ref={(el) => { pathRefs.current[i] = el; }} />)}</defs>
+      <path ref={discRef} className="dial-disc" {...handlers("dial")} />
+      {BANDS.map((_, i) => <path key={i} ref={(el) => { ringRefs.current[i] = el; }} className="dial-ring" />)}
+      <path ref={rimRef} className="dial-rim" />
+      <polyline ref={markerRef} className="dial-marker" fill="none" />
+      {lanes.map((ln, i) => (
+        <text key={i} className="dial-text" fontSize={SIZES[i]} fill={COLORS[i]}>
+          <textPath ref={(el) => { tpRefs.current[i] = el; }} href={`#${id}-p${i}`}>{spans(ln)}</textPath>
+        </text>
+      ))}
+      <rect ref={stripHitRef} className="dial-strip-hit" x="0" width="100%" height="48" {...handlers("strip")} />
     </svg>
   );
 }
@@ -123,6 +229,7 @@ const locate = (runs, pos, total) => {
 export default function Dials({ sections, groups, books, mainRef, scrollRef, hidden = false, showRight = true }) {
   const [node, setNode] = useState(null);         // { index, vi, ch }: the section, verse and chapter being read (changes re-render the lanes)
   const rightApi = useRef(null);
+  const shape = useRef({ t: 0, press: 0 });          // 0 = dial in the corner, 1 = strip across the bottom (kept while the dial is hidden)
   const model = useRef(null);                     // derived lists for the current node, used per frame
   const atlas = useMemo(() => (books ? buildAtlas(books) : null), [books]);
 
@@ -182,5 +289,5 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
   useLayoutEffect(() => { applyTurn(); });
 
   if (!node || hidden || !lanes.current || !atlas) return null;
-  return showRight ? <Dial side="right" lanes={lanes.current.right} api={rightApi} /> : null;
+  return showRight ? <Dial lanes={lanes.current.right} api={rightApi} shape={shape} /> : null;
 }
