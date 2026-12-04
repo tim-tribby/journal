@@ -102,7 +102,7 @@ function buildAtlas(books) {
     const dname = b.division?.name ?? "Other", last = divisions[divisions.length - 1];
     if (!last || last.name !== dname) divisions.push({ name: dname, start: n, books: [b.id] }); else last.books.push(b.id);
     for (const c of b.chapters) {
-      chapters.push({ name: `Chapter ${c.chapter}`, start: n });
+      chapters.push({ name: String(c.chapter), start: n });
       c.verses.forEach((v, vi) => {
         if (v.heading || (passages.length === 0) || (c === b.chapters[0] && vi === 0)) passages.push({ name: v.heading ?? `${b.name} ${c.chapter}`, start: n });
         at.set(`${b.id}-${c.chapter}-${v.verse}`, n++);
@@ -167,7 +167,7 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
     const s = sections[node.index];
     const bi = Math.max(0, (books ?? []).findIndex((b) => b.id === s.bookId));
     const right = [
-      { ...windowOf(atlas.chapters.map((c) => c.name), node.ch), sep: "  ·  " },
+      { ...windowOf(atlas.chapters.map((c) => c.name), node.ch), sep: "   " },
       { ...windowOf(groups.map((x) => x.name), s.gidx), sep: "  ·  " },
       { ...windowOf((books ?? []).map((b) => b.name), bi), sep: "  ·  " },
     ];
