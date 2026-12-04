@@ -310,7 +310,7 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
   const rightApi = useRef(null);
   const shape = useRef({ t: 0, press: 0, zoom: 1 }); // t: 0 = dial in the corner, 1 = strip across the bottom; zoom: the strip's size (kept while the dial is hidden)
   const model = useRef(null);                     // derived lists for the current node, used per frame
-  const litOn = useRef(false), litRefresh = useRef(null);
+  const litOn = useRef(false), litFading = useRef(false), litRefresh = useRef(null);
   const atlas = useMemo(() => (books ? buildAtlas(books) : null), [books]);
 
   useEffect(() => {
@@ -391,13 +391,16 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
     for (const el of want) el.classList.add("lit-chapters");
     litSet.current = want;
   };
+  // after release the light stays on while the page is still moving (a glide to a tapped chapter, a fling), following
+  // it to wherever it lands, and goes out half a second after the last movement
+  const litOff = () => { for (const el of litSet.current) el.classList.remove("lit-chapters"); litSet.current = new Set(); litOn.current = false; litFading.current = false; };
+  const armOff = () => { clearTimeout(litTimer.current); litTimer.current = setTimeout(litOff, 500); };
   const lit = (on) => {
     clearTimeout(litTimer.current);
-    litOn.current = on;
-    if (on) refreshLit();
-    else litTimer.current = setTimeout(() => { for (const el of litSet.current) el.classList.remove("lit-chapters"); litSet.current = new Set(); }, 500);
+    litOn.current = true;
+    if (on) { litFading.current = false; refreshLit(); } else { litFading.current = true; armOff(); }
   };
-  litRefresh.current = refreshLit;
+  litRefresh.current = () => { refreshLit(); if (litFading.current) armOff(); };
   const tap = (lane, index) => { animated.current = true; try { seek(lane, index); } finally { animated.current = false; } };   // the start of the item
   const seekSection = (index, fracS) => {                      // the inverse of compute's fracS
     const el = mainRef.current?.querySelector(`.section[data-index="${index}"]`); if (!el) return 0;
