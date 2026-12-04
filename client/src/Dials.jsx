@@ -38,6 +38,7 @@ const RHO_MAX = 40000;                                        // past this the a
 const PRESS = 0.06;                                           // how much the dial shrinks under the finger
 const PULL = 170;                                             // finger travel that closes the strip completely
 const ZOOM_PX = 150, ZOOM_MAX = 2.6;                          // finger travel per unit of strip zoom, and the largest strip
+const GAP = 22;                                               // extra room between items per unit of zoom (they read as buttons once the strip is enlarged)
 const TAP_SLOP = 10;
 let ctx = null;
 const measurer = (family, size) => { ctx ??= document.createElement("canvas").getContext("2d"); ctx.font = `${size}px ${family}`; return (str) => ctx.measureText(str).width; };
@@ -62,6 +63,8 @@ function Dial({ lanes, api, shape }) {
   const svgRef = useRef(null), tpRefs = useRef([]), pathRefs = useRef([]), ringRefs = useRef([]);
   const discRef = useRef(null), rimRef = useRef(null), markerRef = useRef(null), stripHitRef = useRef(null), rootRef = useRef(null);
   const geom = useRef([]);                                    // per lane: { starts: [arc length to each item], lens, seps }
+  const itemRefs = useRef([]);                                // per lane: the items' tspans (the extra gap goes on them as dx)
+  const gap = useRef(0);                                      // extra arc length before every item after the first (before scaling)
   const laneArc = useRef([]);                                 // per lane: { L0, d }: path start and marker, as arc lengths before the tangent point
   const last = useRef(null);
   const size = useRef({ W: DIAL_R, R: DIAL_R });
@@ -74,8 +77,9 @@ function Dial({ lanes, api, shape }) {
       const p = progress[i] ?? ln.cur, k = Math.max(0, Math.min(m.starts.length - 1, Math.floor(p))), f = p - k;
       // the reading point runs from the middle of the space before the item to the middle of the space after it,
       // so it crosses from one item to the next without a jump (the separator is never skipped)
-      const sepW = m.seps[k] ?? m.seps[k - 1] ?? 0;
-      const from = (m.starts[k] ?? 0) - (m.seps[k - 1] ?? sepW) / 2, to = (m.starts[k] ?? 0) + (m.lens[k] ?? 0) + sepW / 2;
+      const G = gap.current, pos = (m.starts[k] ?? 0) + G * k;
+      const sepW = (m.seps[k] ?? m.seps[k - 1] ?? 0) + G;
+      const from = pos - ((m.seps[k - 1] ?? sepW - G) + G) / 2, to = pos + (m.lens[k] ?? 0) + sepW / 2;
       const at = from + f * (to - from);                                       // arc length of the reading point, from the text's start
       tp.setAttribute("startOffset", (arc.L0 - arc.d - at).toFixed(2));
     });
@@ -87,6 +91,9 @@ function Dial({ lanes, api, shape }) {
     const sc = 1 - PRESS * press * (1 - t), xm = W / 2;
     // the strip's zoom scales the whole drawing about the marker's foot; it fades out as the strip bends into the dial
     const k = 1 + (zoom - 1) * t, Hs = R * k;
+    gap.current = GAP * (zoom - 1) * t;
+    itemRefs.current.forEach((row) => row.forEach((el, j) => { if (el && j) el.setAttribute("dx", gap.current.toFixed(2)); }));
+    svgRef.current?.style.setProperty("--sep-opacity", String(Math.max(0, 1 - (zoom - 1) * t * 1.6)));   // the dots fade as the gaps open
     if (svgRef.current) { svgRef.current.setAttribute("height", Hs.toFixed(2)); svgRef.current.setAttribute("viewBox", `0 0 ${W} ${Hs.toFixed(2)}`); }
     rootRef.current?.setAttribute("transform", `translate(${xm} ${Hs.toFixed(3)}) scale(${k.toFixed(4)}) translate(${-xm} ${-R})`);
     const marker = (c) => (1 - t) * (Math.PI / 4) * c.s + t * (W - xm);        // arc length from the tangent point back to the marker
@@ -184,7 +191,12 @@ function Dial({ lanes, api, shape }) {
   };
   const handlers = (kind) => ({ onPointerDown: (e) => down(e, kind), onPointerMove: move, onPointerUp: (e) => up(e, false), onPointerCancel: (e) => up(e, true) });
 
-  const spans = (ln) => ln.items.map((it, k) => <tspan key={k} className={k === ln.cur ? "cur" : undefined}>{String(it)}{k < ln.items.length - 1 ? ln.sep : ""}</tspan>);
+  const spans = (ln, i) => { itemRefs.current[i] = []; return ln.items.map((it, k) => (
+    <tspan key={k}>
+      <tspan ref={(el) => { itemRefs.current[i][k] = el; }} className={k === ln.cur ? "cur" : undefined}>{String(it)}</tspan>
+      {k < ln.items.length - 1 && <tspan className="sep">{ln.sep}</tspan>}
+    </tspan>
+  )); };
   const id = "dial";
   return (
     <svg ref={svgRef} className="dial" height={DIAL_R} viewBox={`0 0 ${DIAL_R} ${DIAL_R}`} preserveAspectRatio="none" aria-hidden="true">
@@ -196,7 +208,7 @@ function Dial({ lanes, api, shape }) {
       <polyline ref={markerRef} className="dial-marker" fill="none" />
       {lanes.map((ln, i) => (
         <text key={i} className="dial-text" fontSize={SIZES[i]} fill={COLORS[i]}>
-          <textPath ref={(el) => { tpRefs.current[i] = el; }} href={`#${id}-p${i}`}>{spans(ln)}</textPath>
+          <textPath ref={(el) => { tpRefs.current[i] = el; }} href={`#${id}-p${i}`}>{spans(ln, i)}</textPath>
         </text>
       ))}
       <rect ref={stripHitRef} className="dial-strip-hit" x="-2000" width="6000" height="48" {...handlers("strip")} />

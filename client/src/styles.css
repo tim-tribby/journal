@@ -466,4 +466,5 @@ main.body-scroll { cursor: grab; }
 .dial-ring { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 1; }
 .dial-rim { fill: none; stroke: rgba(255, 255, 255, 0.14); stroke-width: 1; }
 .dial-text { white-space: pre; }
+.dial-text .sep { opacity: var(--sep-opacity, 1); }
 .dial-label { fill: #7f8586; font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase; }
