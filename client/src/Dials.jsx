@@ -63,7 +63,7 @@ function curve(r, t, W, R, sc, spread = 0) {
 
 function Dial({ lanes, api, shape, onSeek, onFling }) {
   const svgRef = useRef(null), tpRefs = useRef([]), pathRefs = useRef([]), ringRefs = useRef([]);
-  const discRef = useRef(null), rimRef = useRef(null), markerRef = useRef(null), stripHitRef = useRef(null), rootRef = useRef(null);
+  const discRef = useRef(null), rimRef = useRef(null), markerRef = useRef(null), stripHitRef = useRef(null), rowHitRefs = useRef([]), rootRef = useRef(null);
   const geom = useRef([]);                                    // per lane: { starts: [arc length to each item], lens, seps }
   const itemRefs = useRef([]);                                // per lane: the items' tspans (the extra gap goes on them as dx)
   const gap = useRef(0);                                      // extra arc length before every item after the first (before scaling)
@@ -134,8 +134,13 @@ function Dial({ lanes, api, shape, onSeek, onFling }) {
     markerRef.current?.setAttribute("points", [BANDS[2][0], BANDS[1][0], BANDS[0][0], DIAL_R].map((r) => { const c = curveAt(r); return c.P(-marker(c)).map((v) => v.toFixed(2)).join(","); }).join(" "));
     const row0 = curveAt(BANDS[0][0]);
     stripHitRef.current?.setAttribute("y", (disc.y - 18).toFixed(2)); stripHitRef.current?.setAttribute("height", (row0.y - disc.y + 18).toFixed(2));
+    [1, 2].forEach((i) => { const el = rowHitRefs.current[i]; if (!el) return; const a = curveAt(BANDS[i][1]).y, b = curveAt(BANDS[i][0]).y; el.setAttribute("y", a.toFixed(2)); el.setAttribute("height", (b - a).toFixed(2)); });
     // only the shape's own handle takes touches (the rest of the screen scrolls the page as usual); a drag keeps its capture
-    if (!drag.current) { if (discRef.current) discRef.current.style.pointerEvents = t < 0.5 ? "auto" : "none"; if (stripHitRef.current) stripHitRef.current.style.pointerEvents = t > 0.5 ? "auto" : "none"; }
+    if (!drag.current) {
+      if (discRef.current) discRef.current.style.pointerEvents = t < 0.5 ? "auto" : "none";
+      if (stripHitRef.current) stripHitRef.current.style.pointerEvents = t > 0.5 ? "auto" : "none";
+      [1, 2].forEach((i) => { const el = rowHitRefs.current[i]; if (el) el.style.pointerEvents = t >= 1 ? "auto" : "none"; });
+    }
     if (svgRef.current) svgRef.current.dataset.t = t.toFixed(3);
     if (last.current) turn(last.current);
   };
@@ -180,11 +185,11 @@ function Dial({ lanes, api, shape, onSeek, onFling }) {
     anim.current = requestAnimationFrame(step);
   };
   useEffect(() => () => cancelAnimationFrame(anim.current), []);
-  const down = (e, kind) => {
+  const down = (e, kind, row = 0) => {
     e.preventDefault();
     cancelAnimationFrame(anim.current);
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    drag.current = { kind, id: e.pointerId, x: e.clientX, y: e.clientY, t0: shape.current.t, z0: shape.current.zoom, moved: false, vy: 0, ly: e.clientY, lt: performance.now(), lx: e.clientX, vx: 0, ratio: 0 };
+    drag.current = { kind, row, id: e.pointerId, x: e.clientX, y: e.clientY, t0: shape.current.t, z0: shape.current.zoom, moved: false, vy: 0, ly: e.clientY, lt: performance.now(), lx: e.clientX, vx: 0, ratio: 0 };
     if (kind === "dial") animate({ t: shape.current.t, press: 1 }, 120);
   };
   const move = (e) => {
@@ -196,14 +201,14 @@ function Dial({ lanes, api, shape, onSeek, onFling }) {
     if (!g.moved && Math.hypot(dx, dy) > TAP_SLOP) {
       g.moved = true;
       if (g.kind === "dial") animate({ t: shape.current.t, press: 0 }, 150);
-      // on the strip's top row a sideways drag scrolls the chapters (and the page with them); up or down resizes the strip
-      if (g.kind === "strip" && shape.current.t >= 1 && Math.abs(dx) > Math.abs(dy) && onSeek) { g.kind = "lane"; g.P = (lanes[0]?.base ?? 0) + (last.current?.[0] ?? lanes[0]?.cur ?? 0); return; }
+      // on a strip row a sideways drag scrolls that row (and the page with it); up or down resizes the strip
+      if (g.kind === "strip" && shape.current.t >= 1 && Math.abs(dx) > Math.abs(dy) && onSeek) { const r = g.row; g.kind = "lane"; g.P = (lanes[r]?.base ?? 0) + (last.current?.[r] ?? lanes[r]?.cur ?? 0); return; }
     }
     if (g.kind === "lane") {                                   // the text follows the finger: the reading point moves the other way along the lane
-      const k = 1 + (shape.current.zoom - 1) * shape.current.t, base = lanes[0]?.base ?? 0;
-      const local = progressAt(0, arcOf(0, g.P - base) - stepX / k);
+      const r = g.row, k = 1 + (shape.current.zoom - 1) * shape.current.t, base = lanes[r]?.base ?? 0;
+      const local = progressAt(r, arcOf(r, g.P - base) - stepX / k);
       g.P = base + local;
-      const moved = onSeek(g.P);
+      const moved = onSeek(r, g.P);
       if (stepX) g.ratio = 0.5 * g.ratio + 0.5 * Math.abs(moved / (stepX / k));
       return;
     }
@@ -228,7 +233,7 @@ function Dial({ lanes, api, shape, onSeek, onFling }) {
       animate({ t: closing ? 0 : 1, press: 0 }, 160 + 260 * Math.abs((closing ? 0 : 1) - t));
     }
   };
-  const handlers = (kind) => ({ onPointerDown: (e) => down(e, kind), onPointerMove: move, onPointerUp: (e) => up(e, false), onPointerCancel: (e) => up(e, true) });
+  const handlers = (kind, row = 0) => ({ onPointerDown: (e) => down(e, kind, row), onPointerMove: move, onPointerUp: (e) => up(e, false), onPointerCancel: (e) => up(e, true) });
 
   const spans = (ln, i) => { itemRefs.current[i] = []; return ln.items.map((it, k) => (
     <tspan key={k}>
@@ -250,7 +255,8 @@ function Dial({ lanes, api, shape, onSeek, onFling }) {
           <textPath ref={(el) => { tpRefs.current[i] = el; }} href={`#${id}-p${i}`}>{spans(ln, i)}</textPath>
         </text>
       ))}
-      <rect ref={stripHitRef} className="dial-strip-hit" x="-2000" width="6000" height="48" {...handlers("strip")} />
+      <rect ref={stripHitRef} className="dial-strip-hit" x="-2000" width="6000" height="48" {...handlers("strip", 0)} />
+      {[1, 2].map((i) => <rect key={i} ref={(el) => { rowHitRefs.current[i] = el; }} className="dial-strip-hit" x="-2000" width="6000" height="34" {...handlers("strip", i)} />)}
       </g>
     </svg>
   );
@@ -342,18 +348,33 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
   };
   const lanes = useRef(null);
   if (node && atlas) lanes.current = lanesFor(node);
-  // scroll the page so that chapter progress P (chapter index + fraction, in verses) is at the reading point; returns the pixels moved
-  const seek = (P) => {
-    const A = atlas; if (!A || !scrollRef.current.scrollTo) return 0;
+  // scroll the page so that lane `i`'s progress P (item index + fraction) is at the reading point; returns the pixels moved
+  const scrollSo = (yAtRef) => { const before = scrollRef.current.y; scrollRef.current.scrollTo(before + yAtRef - viewH() * 0.45); return scrollRef.current.y - before; };
+  const seekSection = (index, fracS) => {                      // the inverse of compute's fracS
+    const el = mainRef.current?.querySelector(`.section[data-index="${index}"]`); if (!el) return 0;
+    const r = el.getBoundingClientRect(); return scrollSo(r.top + clamp01(fracS) * r.height);
+  };
+  const seekGroup = (P) => {
+    const gi = Math.max(0, Math.min(groups.length - 1, Math.floor(P))), g = groups[gi], n = g.end - g.start + 1, u = (P - gi) * n;
+    return seekSection(g.start + Math.min(n - 1, Math.floor(u)), u - Math.floor(u));
+  };
+  const seek = (lane, P) => {
+    if (!scrollRef.current.scrollTo) return 0;
+    if (lane === 1) return seekGroup(P);
+    if (lane === 2) {
+      const bi = Math.max(0, Math.min(books.length - 1, Math.floor(P))), bg = groups.map((g, i) => [g, i]).filter(([g]) => g.bookId === books[bi].id);
+      if (!bg.length) return 0;
+      const u = (P - bi) * bg.length, j = Math.min(bg.length - 1, Math.floor(u));
+      return seekGroup(bg[j][1] + (u - Math.floor(u)));
+    }
+    const A = atlas; if (!A) return 0;
     const ch = Math.max(0, Math.min(A.chapters.length - 1, Math.floor(P))), start = A.chapters[ch].start, end = A.chapters[ch + 1]?.start ?? A.total;
     const pos = Math.min(A.total - 0.001, start + (P - ch) * (end - start)), vi = Math.floor(pos), fv = pos - vi;
     const el = document.getElementById(`v-${A.refs[vi]}`); if (!el) return 0;
     const top = el.getClientRects()[0]?.top ?? el.getBoundingClientRect().top;
     const nextEl = document.getElementById(`v-${A.refs[vi + 1]}`), sameSection = nextEl && nextEl.closest(".section") === el.closest(".section");
     const next = sameSection ? (nextEl.getClientRects()[0]?.top ?? top) : el.closest(".section").getBoundingClientRect().bottom;
-    const before = scrollRef.current.y;
-    scrollRef.current.scrollTo(before + top + fv * (next - top) - viewH() * 0.45);
-    return scrollRef.current.y - before;
+    return scrollSo(top + fv * (next - top));
   };
   const fling = (v) => { if (Number.isFinite(v)) scrollRef.current.fling?.(v); };
   const applyTurn = () => {
