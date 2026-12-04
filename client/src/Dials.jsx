@@ -7,7 +7,7 @@ import { verseAtY, viewH } from "./interaction/dom.js";
 //   bottom-left  (swipe left → right, the peek): its ancestors
 //                group · book · division
 //   bottom-right (swipe right → left, the breakout): its descendants
-//                verses (numbered text) · phrases · words
+//                verses · phrases · words
 // Each level is written along an arc. The closest relative sits on the outer
 // edge of the dial and the furthest toward the centre. Text that does not fit
 // an arc is cut off at the arc's end.
@@ -37,7 +37,7 @@ function Dial({ side, levels, labels }) {
       <path d={arc(DIAL_R - 0.5)} className="dial-rim" />
       {levels.map((text, i) => (
         <text key={i} className="dial-text" fontSize={SIZES[i]} fill={COLORS[i]}>
-          <textPath href={`#${id}-p${i}`} startOffset="6">{labels?.[i] ? <tspan className="dial-label">{labels[i]} </tspan> : null}{Array.isArray(text) ? text.map((t, k) => t.num != null ? <tspan key={k}><tspan className="dial-vnum">{t.num}</tspan>{t.text} </tspan> : t) : text}</textPath>
+          <textPath href={`#${id}-p${i}`} startOffset="6">{labels?.[i] ? <tspan className="dial-label">{labels[i]} </tspan> : null}{text}</textPath>
         </text>
       ))}
     </svg>
@@ -66,7 +66,7 @@ export default function Dials({ sections, groups, mainRef, scrollRef, hidden = f
   if (!s || hidden) return null;
   const g = groups[s.gidx];
   const ancestors = [g?.name ?? s.groupName ?? "", s.bookName, g?.division?.name ?? "Other"];
-  const verses = s.verses.map((v) => ({ num: v.verse, text: v.text }));   // the verses themselves, each led by its number
+  const verses = s.verses.map((v) => v.verse).join("  ");
   const phrases = s.verses.flatMap((v) => phrasesOf(v.text)).join("  ·  ");
   const words = s.verses.map((v) => v.text).join(" ").split(/\s+/).join(" ");
   return (
