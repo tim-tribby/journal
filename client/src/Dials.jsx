@@ -42,14 +42,18 @@ function Dial({ side, lanes, api }) {
   const markerDeg = side === "left" ? 45 : 315;               // the corner's diagonal, clockwise from the top
   const id = `dial-${side}`;
   const svgRef = useRef(null), tpRefs = useRef([]);
-  const geom = useRef([]);                                    // per lane: { r, starts: [arc length to each item], lens }
+  const geom = useRef([]);                                    // per lane: { r, starts: [arc length to each item], lens, seps }
   const last = useRef(null);
   const turn = (progress) => {
     last.current = progress;
     lanes.forEach((ln, i) => {
       const tp = tpRefs.current[i], m = geom.current[i]; if (!tp || !m) return;
       const p = progress[i] ?? ln.cur, k = Math.max(0, Math.min(m.starts.length - 1, Math.floor(p))), f = p - k;
-      const at = (m.starts[k] ?? 0) + f * (m.lens[k] ?? 0);                 // arc length of the reading point, from the text's start
+      // the reading point runs from the middle of the space before the item to the middle of the space after it,
+      // so it crosses from one item to the next without a jump (the separator is never skipped)
+      const sepW = m.seps[k] ?? m.seps[k - 1] ?? 0;
+      const from = (m.starts[k] ?? 0) - (m.seps[k - 1] ?? sepW) / 2, to = (m.starts[k] ?? 0) + (m.lens[k] ?? 0) + sepW / 2;
+      const at = from + f * (to - from);                                       // arc length of the reading point, from the text's start
       const markerArc = (markerDeg / 360) * 2 * Math.PI * m.r;
       tp.setAttribute("startOffset", (markerArc - at).toFixed(2));
     });
@@ -59,14 +63,14 @@ function Dial({ side, lanes, api }) {
     const family = svgRef.current ? getComputedStyle(svgRef.current).fontFamily : "serif";
     geom.current = lanes.map((ln, i) => {
       const w = measurer(family, SIZES[i]), r = laneR(i);
-      const starts = [], lens = []; let arc = 0;
+      const starts = [], lens = [], seps = []; let arc = 0;
       ln.items.forEach((it, k) => {
-        const str = String(it), sep = k < ln.items.length - 1 ? ln.sep : "";
-        const L = w(str), S = sep ? w(sep) : 0;
-        starts.push(arc); lens.push(L);
-        arc += L + S;
+        const str = String(it);
+        const L = w(str), S = w(ln.sep);
+        starts.push(arc); lens.push(L); seps.push(S);
+        arc += L + (k < ln.items.length - 1 ? S : 0);
       });
-      return { r, starts, lens };
+      return { r, starts, lens, seps };
     });
   });   // the parent applies the turn right after (its layout effect runs after this one)
   const spans = (ln) => ln.items.map((it, k) => <tspan key={k} className={k === ln.cur ? "cur" : undefined}>{String(it)}{k < ln.items.length - 1 ? ln.sep : ""}</tspan>);
