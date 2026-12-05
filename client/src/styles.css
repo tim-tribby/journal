@@ -514,6 +514,15 @@ main.body-scroll { cursor: grab; }
 .steps-crumb:active { background: rgba(255, 255, 255, 0.08); }
 .steps-crumb + .steps-crumb::before, .steps-path b::before { content: "›"; color: #5f6667; margin-right: 6px; }
 .steps-path b { color: #ffe9b8; font-weight: 600; padding-left: 4px; }
+.steps-close { margin-left: auto; align-self: center; background: none; border: 0; color: #8f9596; font-size: 20px; line-height: 1; padding: 0 6px; cursor: pointer; }
+.steps-open {
+  position: absolute; z-index: 15; right: max(14px, env(safe-area-inset-right)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 4px);
+  width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0;
+  background: rgba(43, 48, 49, 0.9); border: 1px solid rgba(255, 255, 255, 0.12); color: #b9bebf; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.steps-open:active { background: rgba(255, 233, 184, 0.14); color: #ffe9b8; }
+.keys.beside-pad ~ .steps-open, .trackpad:not(.hidden) ~ .steps-open { right: 92px; }
 .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .steps-grid .key { max-width: none; width: auto; height: 54px; gap: 3px; }
 .steps-grid .key small { opacity: 1; height: auto; font-size: 11px; color: #c9ccc8; }

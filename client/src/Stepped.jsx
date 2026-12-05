@@ -8,6 +8,9 @@ import { useCurrentSection, useDivisions } from "./Keypad.jsx";
 // chapter. Each level is a grid of big keys with icons and names. Nothing is
 // lit to mark where you are reading: a key only lights under the finger. The
 // line above is the path so far: tap a step of it to go back to that level.
+// The pad stays out of the way: a small keypad button in the bottom-right
+// corner opens it, and it closes by itself once a chapter has been sent (or
+// with its × button).
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -16,10 +19,18 @@ export default function Stepped({ sections, groups, books, mainRef, scrollRef, h
   const cur = useCurrentSection(sections, mainRef, scrollRef);   // only to know there is a page to stand on
   const [pick, setPick] = useState({ level: "div", div: null, book: null });   // the path chosen so far (names / ids) and the level on show
   const [typed, setTyped] = useState(0);                     // the chapter number being typed, 0 while none is
+  const [open, setOpen] = useState(false);
   useEffect(() => { setTyped(0); }, [pick.level, pick.book]);
 
   const s = sections[cur];
   if (hidden || !s || !books) return null;
+  if (!open) return (
+    <button type="button" className="steps-open" aria-label="Keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => setOpen(true)}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+        {[0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => <circle key={`${r}${c}`} cx={6 + c * 6} cy={5 + r * 5.5} r="1.7" />))}<circle cx="12" cy="21" r="1.7" />
+      </svg>
+    </button>
+  );
   const div = divisions.find((d) => d.name === pick.div) ?? null;
   const book = books.find((b) => b.id === pick.book) ?? null;
   const level = pick.level === "div" || (pick.level !== "div" && !div) ? "div" : (pick.level === "chapter" || pick.level === "group") && !book ? "book" : pick.level;
@@ -42,7 +53,7 @@ export default function Stepped({ sections, groups, books, mainRef, scrollRef, h
     } else {
       if (showGroups && groups[s.gidx]?.bookId === book.id) crumbs.push({ label: groups[s.gidx].name, go: () => setPick({ ...pick, level: "group" }) });
       const maxCh = book.chapters.length;
-      const send = (n) => { setTyped(0); if (n > 0) onChapter?.(book.id, clamp(n, 1, maxCh)); };
+      const send = (n) => { setTyped(0); if (n > 0) { onChapter?.(book.id, clamp(n, 1, maxCh)); setOpen(false); } };   // arrived: the pad goes away
       const type = (d) => { const n = typed * 10 + d; if (n === 0) return; if (n * 10 > maxCh) send(n); else setTyped(n); };
       const digit = (d) => ({ key: d, label: String(d), big: true, go: () => type(d) });
       keys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(digit);
@@ -55,6 +66,7 @@ export default function Stepped({ sections, groups, books, mainRef, scrollRef, h
       <div className="steps-path">
         {crumbs.map((c, i) => <button key={i} type="button" className="steps-crumb" onClick={c.go}>{c.label}</button>)}
         {title && <b className="typing">{title}</b>}
+        <button type="button" className="steps-close" aria-label="Close" onClick={() => setOpen(false)}>×</button>
       </div>
       <div className={`steps-grid steps-${level}`}>
         {keys.map((k) => (
