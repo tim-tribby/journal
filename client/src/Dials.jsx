@@ -72,22 +72,54 @@ function Dial({ lanes, api, shape, onSeek, onFling, onTap, onLit }) {
   const size = useRef({ W: DIAL_R, R: DIAL_R });
   const drag = useRef(null);
 
+  const axis = useRef(null);                                  // the shared scale of the lanes that move together (see buildAxis)
+  const pad = (i) => ((geom.current[i]?.seps[0] ?? 0) + gap.current) / 2;   // the item boundary sits in the middle of the space before the item
+
   const turn = (progress) => {
     last.current = progress;
     lanes.forEach((ln, i) => {
       const tp = tpRefs.current[i], m = geom.current[i], arc = laneArc.current[i]; if (!tp || !m || !arc) return;
-      const p = progress[i] ?? ln.cur, k = Math.max(0, Math.min(m.starts.length - 1, Math.floor(p))), f = p - k;
-      // the reading point runs from the middle of the space before the item to the middle of the space after it,
-      // so it crosses from one item to the next without a jump (the separator is never skipped)
-      const G = gap.current, pos = (m.starts[k] ?? 0) + G * k;
-      const sepW = (m.seps[k] ?? m.seps[k - 1] ?? 0) + G;
-      const from = pos - ((m.seps[k - 1] ?? sepW - G) + G) / 2, to = pos + (m.lens[k] ?? 0) + sepW / 2;
-      const at = from + f * (to - from);                                       // arc length of the reading point, from the text's start
-      tp.setAttribute("startOffset", (arc.L0 - arc.d - at).toFixed(2));
+      const p = progress[i] ?? ln.cur;
+      tp.setAttribute("startOffset", (arc.L0 - arc.d - arcOf(i, p)).toFixed(2));
     });
   };
 
-  // the reading point's arc length (from the text's start) for a window-local progress p on lane i, and the inverse
+  // Lanes marked `axis` share one scale: every item is placed by its position in the verse run, through one
+  // function X(pos) common to those lanes, so they all move at the same speed as the page scrolls. X is piecewise
+  // linear between the items' starts; its slope on each stretch is raised just enough that every item of every such
+  // lane has room for its text (so the chapters get spread out under a long group name, and a group name gets
+  // room after it when its chapters need more).
+  const buildAxis = () => {
+    const G = gap.current, idx = lanes.map((ln, i) => (ln.axis && geom.current[i] ? i : -1)).filter((i) => i >= 0);
+    if (!idx.length) { axis.current = null; return; }
+    const B = [...new Set(idx.flatMap((i) => [...lanes[i].pos, lanes[i].end]))].sort((x, y) => x - y);
+    const n = B.length - 1; if (n < 1) { axis.current = null; return; }
+    const L = B.slice(0, n).map((x, j) => B[j + 1] - x), d = L.map(() => 0.5);
+    const cons = idx.flatMap((i) => lanes[i].pos.map((s0, k) => {
+      const e = lanes[i].pos[k + 1] ?? lanes[i].end, js = [];
+      for (let j = 0; j < n; j++) if (B[j] >= s0 && B[j + 1] <= e) js.push(j);
+      return { js, need: geom.current[i].lens[k] + (geom.current[i].seps[k] ?? geom.current[i].seps[0] ?? 0) + G };
+    }));
+    for (let pass = 0; pass < 40; pass++) {
+      let changed = false;
+      for (const c of cons) {
+        if (!c.js.length) continue;
+        const sum = c.js.reduce((a, j) => a + d[j] * L[j], 0);
+        if (sum < c.need - 0.01) { const f = c.need / sum; for (const j of c.js) d[j] *= f; changed = true; }
+      }
+      if (!changed) break;
+    }
+    const cum = [0]; for (let j = 0; j < n; j++) cum.push(cum[j] + d[j] * L[j]);
+    const X = (pos) => { if (pos <= B[0]) return cum[0] + d[0] * (pos - B[0]); let j = 0; while (j < n - 1 && B[j + 1] <= pos) j++; return cum[j] + d[j] * (pos - B[j]); };
+    const inv = (a) => { let j = 0; while (j < n - 1 && cum[j + 1] <= a) j++; return Math.max(B[0], Math.min(B[n], B[j] + (a - cum[j]) / d[j])); };
+    const origin = {}; idx.forEach((i) => { origin[i] = X(lanes[i].pos[0]); });
+    axis.current = { X, inv, origin };
+    // the items' places along their text (dx takes up whatever room the axis gave beyond the text itself)
+    idx.forEach((i) => { const m = geom.current[i]; m.starts = lanes[i].pos.map((ps) => X(ps) - origin[i]); });
+  };
+
+  // the reading point's arc length (from the text's start) for lane i at progress p, and the inverse (clamped)
+  // p is a verse position on an axis lane, and item index + fraction on the others
   const segs = (i) => {
     const m = geom.current[i], G = gap.current, n = m?.starts.length ?? 0, out = [];
     for (let k = 0; k < n; k++) {
@@ -96,8 +128,12 @@ function Dial({ lanes, api, shape, onSeek, onFling, onTap, onLit }) {
     }
     return out;
   };
-  const arcOf = (i, p) => { const S = segs(i); if (!S.length) return 0; const k = Math.max(0, Math.min(S.length - 1, Math.floor(p))); return S[k].from + (p - k) * (S[k].to - S[k].from); };
-  const progressAt = (i, arc) => {                             // clamped to the window's items
+  const arcOf = (i, p) => {
+    if (lanes[i]?.axis) { const A = axis.current; return A ? A.X(p) - A.origin[i] - pad(i) : 0; }
+    const S = segs(i); if (!S.length) return 0; const k = Math.max(0, Math.min(S.length - 1, Math.floor(p))); return S[k].from + (p - k) * (S[k].to - S[k].from);
+  };
+  const progressAt = (i, arc) => {
+    if (lanes[i]?.axis) { const A = axis.current; return A ? A.inv(arc + A.origin[i] + pad(i)) : 0; }
     const S = segs(i); if (!S.length) return 0;
     if (arc <= S[0].from) return 0;
     for (let k = 0; k < S.length; k++) if (arc <= S[k].to) return k + (arc - S[k].from) / (S[k].to - S[k].from);
@@ -112,7 +148,13 @@ function Dial({ lanes, api, shape, onSeek, onFling, onTap, onLit }) {
     // the strip's zoom scales the whole drawing about the marker's foot; it fades out as the strip bends into the dial
     const k = 1 + (zoom - 1) * t, Hs = R * k;
     gap.current = GAP * (zoom - 1) * t;
-    itemRefs.current.forEach((row) => row.forEach((el, j) => { if (el && j) el.setAttribute("dx", gap.current.toFixed(2)); }));
+    buildAxis();
+    itemRefs.current.forEach((row, i) => row.forEach((el, j) => {
+      if (!el || !j) return;
+      const m = geom.current[i];
+      const dx = lanes[i]?.axis && m ? m.starts[j] - (m.starts[j - 1] + m.lens[j - 1] + (m.seps[j - 1] ?? 0)) : gap.current;
+      el.setAttribute("dx", Math.max(0, dx).toFixed(2));
+    }));
     svgRef.current?.style.setProperty("--sep-opacity", String(Math.max(0, 1 - (zoom - 1) * t * 1.6)));   // the dots fade as the gaps open
     if (svgRef.current) { svgRef.current.setAttribute("height", Hs.toFixed(2)); svgRef.current.setAttribute("viewBox", `0 0 ${W} ${Hs.toFixed(2)}`); }
     rootRef.current?.setAttribute("transform", `translate(${xm} ${Hs.toFixed(3)}) scale(${k.toFixed(4)}) translate(${-xm} ${-R})`);
@@ -203,10 +245,10 @@ function Dial({ lanes, api, shape, onSeek, onFling, onTap, onLit }) {
       g.moved = true;
       if (g.kind === "dial") animate({ t: shape.current.t, press: 0 }, 150);
       // on a strip row a sideways drag scrolls that row (and the page with it); up or down resizes the strip
-      if (g.kind === "strip" && shape.current.t >= 1 && Math.abs(dx) > Math.abs(dy) && onSeek) { const r = g.row; g.kind = "lane"; g.P = (lanes[r]?.base ?? 0) + (last.current?.[r] ?? lanes[r]?.cur ?? 0); return; }
+      if (g.kind === "strip" && shape.current.t >= 1 && Math.abs(dx) > Math.abs(dy) && onSeek) { const r = g.row; g.kind = "lane"; g.P = (lanes[r]?.axis ? 0 : lanes[r]?.base ?? 0) + (last.current?.[r] ?? lanes[r]?.cur ?? 0); return; }
     }
     if (g.kind === "lane") {                                   // the text follows the finger: the reading point moves the other way along the lane
-      const r = g.row, k = 1 + (shape.current.zoom - 1) * shape.current.t, base = lanes[r]?.base ?? 0;
+      const r = g.row, k = 1 + (shape.current.zoom - 1) * shape.current.t, base = lanes[r]?.axis ? 0 : lanes[r]?.base ?? 0;
       const local = progressAt(r, arcOf(r, g.P - base) - stepX / k);
       g.P = base + local;
       const moved = onSeek(r, g.P);
@@ -234,9 +276,9 @@ function Dial({ lanes, api, shape, onSeek, onFling, onTap, onLit }) {
         const k = shape.current.zoom, xm = W / 2, left = svgRef.current?.getBoundingClientRect().left ?? 0;
         const xb = xm + (e.clientX - left - xm) / k;                                     // in the unscaled drawing
         const a = (arc.L0 - (W - xb)) - parseFloat(tp.getAttribute("startOffset") || "0");   // arc length along the text
-        const G = gap.current; let hit = -1, best = Infinity;
+        const G = lanes[r]?.axis ? 0 : gap.current; let hit = -1, best = Infinity;
         m.starts.forEach((st, j) => { const s0 = st + G * j, s1 = s0 + m.lens[j]; const dd = a < s0 ? s0 - a : a > s1 ? a - s1 : 0; if (dd < best) { best = dd; hit = j; } });
-        if (hit >= 0 && best < 24) onTap(r, (lanes[r]?.base ?? 0) + hit);
+        if (hit >= 0 && best < 24) onTap(r, lanes[r]?.axis ? lanes[r].pos[hit] : (lanes[r]?.base ?? 0) + hit);
       }
     } else if (g.kind === "lane") {
       // coast on, in page pixels, unless the finger had stopped before lifting
@@ -339,7 +381,8 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
       // the chapter lane reads its place from the verse run: the verse being read plus the fraction read of it
       const pos = atlas.at.get(s.verses[vi].ref) ?? 0;
       const [ch, fracCh] = locate(atlas.chapters, pos + fracV, atlas.total);
-      model.current = { index, vi, right: [ch + fracCh, pGroup, pBook] };
+      const posV = pos + fracV;                                 // the chapter and group lanes share one scale, in verses
+      model.current = { index, vi, right: [posV, posV, pBook] };
       setNode((old) => (old && old.index === index && old.ch === ch ? old : { index, vi, ch }));
       applyTurn();
       if (litOn.current) litRefresh.current?.();
@@ -354,9 +397,11 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
   const lanesFor = (node) => {
     const s = sections[node.index];
     const bi = Math.max(0, (books ?? []).findIndex((b) => b.id === s.bookId));
+    const gStart = (g) => (g ? atlas.at.get(sections[g.start].verses[0].ref) ?? atlas.total : atlas.total);
+    const wc = windowOf(atlas.chapters.map((c) => c.name), node.ch), wg = windowOf(groups.map((x) => x.name), s.gidx);
     const right = [
-      { ...windowOf(atlas.chapters.map((c) => c.name), node.ch), sep: "   " },
-      { ...windowOf(groups.map((x) => x.name), s.gidx), sep: "  ·  " },
+      { ...wc, sep: "   ", axis: true, pos: atlas.chapters.slice(wc.base, wc.base + wc.items.length).map((c) => c.start), end: atlas.chapters[wc.base + wc.items.length]?.start ?? atlas.total },
+      { ...wg, sep: "  ·  ", axis: true, pos: groups.slice(wg.base, wg.base + wg.items.length).map(gStart), end: gStart(groups[wg.base + wg.items.length]) },
       { ...windowOf((books ?? []).map((b) => b.name), bi), sep: "  ·  " },
     ];
     return { right };
@@ -410,9 +455,8 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
     const gi = Math.max(0, Math.min(groups.length - 1, Math.floor(P))), g = groups[gi], n = g.end - g.start + 1, u = (P - gi) * n;
     return seekSection(g.start + Math.min(n - 1, Math.floor(u)), u - Math.floor(u));
   };
-  const seek = (lane, P) => {
+  const seek = (lane, P) => {                                  // P: a verse position for the chapter and group lanes, book index + fraction for the books
     if (!scrollRef.current.scrollTo) return 0;
-    if (lane === 1) return seekGroup(P);
     if (lane === 2) {
       const bi = Math.max(0, Math.min(books.length - 1, Math.floor(P))), bg = groups.map((g, i) => [g, i]).filter(([g]) => g.bookId === books[bi].id);
       if (!bg.length) return 0;
@@ -420,8 +464,7 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
       return seekGroup(bg[j][1] + (u - Math.floor(u)));
     }
     const A = atlas; if (!A) return 0;
-    const ch = Math.max(0, Math.min(A.chapters.length - 1, Math.floor(P))), start = A.chapters[ch].start, end = A.chapters[ch + 1]?.start ?? A.total;
-    const pos = Math.min(A.total - 0.001, start + (P - ch) * (end - start)), vi = Math.floor(pos), fv = pos - vi;
+    const pos = Math.max(0, Math.min(A.total - 0.001, P)), vi = Math.floor(pos), fv = pos - vi;
     const el = document.getElementById(`v-${A.refs[vi]}`); if (!el) return 0;
     const top = el.getClientRects()[0]?.top ?? el.getBoundingClientRect().top;
     const nextEl = document.getElementById(`v-${A.refs[vi + 1]}`), sameSection = nextEl && nextEl.closest(".section") === el.closest(".section");
@@ -431,7 +474,7 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
   const fling = (v) => { if (Number.isFinite(v)) scrollRef.current.fling?.(v); };
   const applyTurn = () => {
     const m = model.current, L = lanes.current; if (!m || !L) return;
-    rightApi.current?.turn(L.right.map((ln, i) => m.right[i] - ln.base));
+    rightApi.current?.turn(L.right.map((ln, i) => m.right[i] - (ln.axis ? 0 : ln.base)));
   };
   useLayoutEffect(() => { applyTurn(); });
 
