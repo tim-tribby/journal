@@ -38,7 +38,7 @@ const RHO_MAX = 40000;                                        // past this the a
 const PRESS = 0.06;                                           // how much the dial shrinks under the finger
 const PULL = 170;                                             // finger travel that closes the strip completely
 const ZOOM_PX = 150, ZOOM_MAX = 2.6;                          // finger travel per unit of strip zoom, and the largest strip
-const GAP = 22;                                               // extra room between items per unit of zoom (they read as buttons once the strip is enlarged)
+const GAP = 14;                                               // extra room between items per unit of zoom (they read as buttons once the strip is enlarged)
 const SPREAD = 0.35;                                          // extra height per row per unit of zoom (so a drag along one row is clearly on that row)
 const TAP_SLOP = 10;
 let ctx = null;
@@ -402,13 +402,13 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
     const gStart = (g) => (g ? atlas.at.get(sections[g.start].verses[0].ref) ?? atlas.total : atlas.total);
     const wc = windowOf(atlas.chapters.map((c) => c.name), node.ch), wg = windowOf(groups.map((x) => x.name), s.gidx);
     const right = lockLanes ? [
-      { ...wc, sep: "   ", axis: true, pos: atlas.chapters.slice(wc.base, wc.base + wc.items.length).map((c) => c.start), end: atlas.chapters[wc.base + wc.items.length]?.start ?? atlas.total },
-      { ...wg, sep: "  ·  ", axis: true, pos: groups.slice(wg.base, wg.base + wg.items.length).map(gStart), end: gStart(groups[wg.base + wg.items.length]) },
-      { ...windowOf((books ?? []).map((b) => b.name), bi), sep: "  ·  " },
+      { ...wc, sep: "  ", axis: true, pos: atlas.chapters.slice(wc.base, wc.base + wc.items.length).map((c) => c.start), end: atlas.chapters[wc.base + wc.items.length]?.start ?? atlas.total },
+      { ...wg, sep: " · ", axis: true, pos: groups.slice(wg.base, wg.base + wg.items.length).map(gStart), end: gStart(groups[wg.base + wg.items.length]) },
+      { ...windowOf((books ?? []).map((b) => b.name), bi), sep: " · " },
     ] : [
-      { ...wc, sep: "   " },
-      { ...wg, sep: "  ·  " },
-      { ...windowOf((books ?? []).map((b) => b.name), bi), sep: "  ·  " },
+      { ...wc, sep: "  " },
+      { ...wg, sep: " · " },
+      { ...windowOf((books ?? []).map((b) => b.name), bi), sep: " · " },
     ];
     return { right };
   };
