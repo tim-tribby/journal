@@ -504,7 +504,7 @@ export default function App() {
     const h = el?.closest?.(".section > h1, .section > h2, .section > h3");
     if (h && main().contains(h)) return { index: Number(h.closest(".section").dataset.index), pinned: false, book: h.tagName === "H1" };
     const pinned = scrollRef.current.pinned;
-    for (const k of ["h3", "h2", "h1"]) {
+    for (const k of settings.tapsToKeypad ? ["h3", "h2", "group", "h1", "division"] : ["h3", "h2", "h1"]) {   // with the keypad toggle, every pinned line is a target
       const slot = pinned?.[k];
       if (slot && pt.y >= slot.top - 4 && pt.y <= slot.top + slot.height + 4) return { index: slot.index, pinned: true, book: k === "h1" };
     }
@@ -819,7 +819,7 @@ export default function App() {
     onFreeTap: (pt, target) => {
       if (peek) return exitPeek();
       const hh = headingHit(pt, target);
-      if (hh) openGridFor(hh, pt);
+      if (hh && !openKeysFor(sections[hh.index]?.bookId)) openGridFor(hh, pt);
     },
     onFreeScroll: (dy) => { scrollRef.current.stop?.(); scrollRef.current.scrollBy?.(dy); },
     onFreeScrollEnd: (v) => scrollRef.current.fling?.(v),
