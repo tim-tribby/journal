@@ -10,7 +10,7 @@ import { useCurrentSection, useDivisions } from "./Keypad.jsx";
 // line above is the path so far: tap a step of it to go back to that level.
 // The pad stays out of the way: a small keypad button in the bottom-right
 // corner opens it, and it closes by itself once a chapter has been sent (or
-// with its × button).
+// with its × button); after an arrival it starts again from the divisions.
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -53,7 +53,7 @@ export default function Stepped({ sections, groups, books, mainRef, scrollRef, h
     } else {
       if (showGroups && groups[s.gidx]?.bookId === book.id) crumbs.push({ label: groups[s.gidx].name, go: () => setPick({ ...pick, level: "group" }) });
       const maxCh = book.chapters.length;
-      const send = (n) => { setTyped(0); if (n > 0) { onChapter?.(book.id, clamp(n, 1, maxCh)); setOpen(false); } };   // arrived: the pad goes away
+      const send = (n) => { setTyped(0); if (n > 0) { onChapter?.(book.id, clamp(n, 1, maxCh)); setOpen(false); setPick({ level: "div", div: null, book: null }); } };   // arrived: the pad goes away and starts over from the Bible next time
       const type = (d) => { const n = typed * 10 + d; if (n === 0) return; if (n * 10 > maxCh) send(n); else setTyped(n); };
       const digit = (d) => ({ key: d, label: String(d), big: true, go: () => type(d) });
       keys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(digit);
