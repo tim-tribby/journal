@@ -347,7 +347,9 @@ const locate = (runs, pos, total) => {
 };
 
 // `showRight`: the breakout (right → left) exists only in "Scroll on body" mode, and the trackpad sits in that corner otherwise.
-export default function Dials({ sections, groups, books, mainRef, scrollRef, hidden = false, showRight = true }) {
+// `lockLanes`: the chapter and group lanes share one scale and move together (off: each lane moves at its own pace)
+export default function Dials({ sections, groups, books, mainRef, scrollRef, hidden = false, showRight = true, lockLanes = false }) {
+  const lock = useRef(lockLanes); lock.current = lockLanes;
   const [node, setNode] = useState(null);         // { index, vi, ch }: the section, verse and chapter being read (changes re-render the lanes)
   const rightApi = useRef(null);
   const shape = useRef({ t: 0, press: 0, zoom: 1 }); // t: 0 = dial in the corner, 1 = strip across the bottom; zoom: the strip's size (kept while the dial is hidden)
@@ -381,8 +383,8 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
       // the chapter lane reads its place from the verse run: the verse being read plus the fraction read of it
       const pos = atlas.at.get(s.verses[vi].ref) ?? 0;
       const [ch, fracCh] = locate(atlas.chapters, pos + fracV, atlas.total);
-      const posV = pos + fracV;                                 // the chapter and group lanes share one scale, in verses
-      model.current = { index, vi, right: [posV, posV, pBook] };
+      const posV = pos + fracV;                                 // locked: the chapter and group lanes share one scale, in verses
+      model.current = { index, vi, right: lock.current ? [posV, posV, pBook] : [ch + fracCh, pGroup, pBook] };
       setNode((old) => (old && old.index === index && old.ch === ch ? old : { index, vi, ch }));
       applyTurn();
       if (litOn.current) litRefresh.current?.();
@@ -399,9 +401,13 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
     const bi = Math.max(0, (books ?? []).findIndex((b) => b.id === s.bookId));
     const gStart = (g) => (g ? atlas.at.get(sections[g.start].verses[0].ref) ?? atlas.total : atlas.total);
     const wc = windowOf(atlas.chapters.map((c) => c.name), node.ch), wg = windowOf(groups.map((x) => x.name), s.gidx);
-    const right = [
+    const right = lockLanes ? [
       { ...wc, sep: "   ", axis: true, pos: atlas.chapters.slice(wc.base, wc.base + wc.items.length).map((c) => c.start), end: atlas.chapters[wc.base + wc.items.length]?.start ?? atlas.total },
       { ...wg, sep: "  ·  ", axis: true, pos: groups.slice(wg.base, wg.base + wg.items.length).map(gStart), end: gStart(groups[wg.base + wg.items.length]) },
+      { ...windowOf((books ?? []).map((b) => b.name), bi), sep: "  ·  " },
+    ] : [
+      { ...wc, sep: "   " },
+      { ...wg, sep: "  ·  " },
       { ...windowOf((books ?? []).map((b) => b.name), bi), sep: "  ·  " },
     ];
     return { right };
@@ -455,8 +461,9 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
     const gi = Math.max(0, Math.min(groups.length - 1, Math.floor(P))), g = groups[gi], n = g.end - g.start + 1, u = (P - gi) * n;
     return seekSection(g.start + Math.min(n - 1, Math.floor(u)), u - Math.floor(u));
   };
-  const seek = (lane, P) => {                                  // P: a verse position for the chapter and group lanes, book index + fraction for the books
+  const seek = (lane, P) => {                                  // P: item index + fraction; a verse position for the chapter and group lanes when locked
     if (!scrollRef.current.scrollTo) return 0;
+    if (lane === 1 && !lock.current) return seekGroup(P);
     if (lane === 2) {
       const bi = Math.max(0, Math.min(books.length - 1, Math.floor(P))), bg = groups.map((g, i) => [g, i]).filter(([g]) => g.bookId === books[bi].id);
       if (!bg.length) return 0;
@@ -464,7 +471,9 @@ export default function Dials({ sections, groups, books, mainRef, scrollRef, hid
       return seekGroup(bg[j][1] + (u - Math.floor(u)));
     }
     const A = atlas; if (!A) return 0;
-    const pos = Math.max(0, Math.min(A.total - 0.001, P)), vi = Math.floor(pos), fv = pos - vi;
+    let posP = P;
+    if (!lock.current) { const ch = Math.max(0, Math.min(A.chapters.length - 1, Math.floor(P))), start = A.chapters[ch].start, end = A.chapters[ch + 1]?.start ?? A.total; posP = start + (P - ch) * (end - start); }
+    const pos = Math.max(0, Math.min(A.total - 0.001, posP)), vi = Math.floor(pos), fv = pos - vi;
     const el = document.getElementById(`v-${A.refs[vi]}`); if (!el) return 0;
     const top = el.getClientRects()[0]?.top ?? el.getBoundingClientRect().top;
     const nextEl = document.getElementById(`v-${A.refs[vi + 1]}`), sameSection = nextEl && nextEl.closest(".section") === el.closest(".section");
