@@ -316,10 +316,10 @@ main.peeking { opacity: 0; }
 .peek-book.current { color: #d6d8d8; }
 .peek-book.lit { color: #ffe9b8; }
 
-/* ---- settings: tiny gear in the corner, small sheet of toggles ---- */
+/* ---- settings: tiny gear in the top-left corner (the bottom belongs to the keypad), small sheet of toggles ---- */
 .settings-gear {
   position: absolute; z-index: 40;
-  right: max(14px, env(safe-area-inset-right)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 4px); /* keep the bottom 20px clear */
+  left: max(10px, env(safe-area-inset-left)); top: calc(env(safe-area-inset-top, 0px) + 10px);
   width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #7f8586;
   cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color 0.2s, background 0.2s, transform 0.3s;
@@ -328,8 +328,8 @@ main.peeking { opacity: 0; }
 .settings-scrim { position: absolute; inset: 0; z-index: 39; }
 .settings-sheet {
   position: absolute; z-index: 41;
-  right: max(14px, env(safe-area-inset-right)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 44px);
-  width: min(300px, calc(100vw - 28px)); padding: 14px 16px 10px; box-sizing: border-box;
+  left: max(10px, env(safe-area-inset-left)); top: calc(env(safe-area-inset-top, 0px) + 46px);
+  width: min(300px, calc(100vw - 28px)); max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 70px); overflow-y: auto; padding: 14px 16px 10px; box-sizing: border-box;
   background: rgba(43, 48, 49, 0.92); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
   font-family: "Inter", system-ui, sans-serif; color: #e2e2e2;
@@ -475,7 +475,7 @@ main.body-scroll { cursor: grab; }
 /* ---- the keypad: rows of buttons along the bottom (chapter digits · groups · books · divisions); the lit ones are where you are ---- */
 .keys {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 15;
-  padding: 4px 46px calc(max(20px, env(safe-area-inset-bottom)) - 2px) 8px; box-sizing: border-box;
+  padding: 4px 8px calc(max(20px, env(safe-area-inset-bottom)) - 2px) 8px; box-sizing: border-box;
   background: #2b3031; border-top: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
   font-family: "Inter", system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
