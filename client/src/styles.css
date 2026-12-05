@@ -484,7 +484,7 @@ main.body-scroll { cursor: grab; }
 .keys-where span { overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
 .keys-where i { font-style: normal; color: #5f6667; }
 .keys-where b { color: #ffe9b8; font-weight: 600; }
-.keys-row { display: flex; gap: 1px; overflow-x: auto; scrollbar-width: none; padding: 1px 0; touch-action: pan-x; }
+.keys-row { display: flex; justify-content: space-evenly; gap: 1px; overflow-x: auto; scrollbar-width: none; padding: 1px 0; touch-action: pan-x; }
 .keys-row::-webkit-scrollbar { display: none; }
 .key {
   flex: none; width: 28px; height: 26px; border-radius: 7px; border: 0; padding: 0;
