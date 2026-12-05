@@ -508,7 +508,11 @@ main.body-scroll { cursor: grab; }
 .keys-divisions .key.cur, .keys-books .key.cur, .keys-groups .key.cur { color: #ffe9b8; }
 
 /* ---- the stepped keypad: one level at a time, a grid of big keys like a phone's 12-key pad ---- */
-.steps { touch-action: auto; padding-top: 6px; }
+.steps { touch-action: auto; padding-top: 6px; animation: steps-in 0.28s cubic-bezier(.2,.8,.2,1); }
+.steps.leaving { animation: steps-out 0.22s cubic-bezier(.4,0,.8,.4) forwards; pointer-events: none; }
+@keyframes steps-in { from { transform: translateY(100%); opacity: 0.6; } to { transform: none; opacity: 1; } }
+@keyframes steps-out { from { transform: none; opacity: 1; } to { transform: translateY(100%); opacity: 0.6; } }
+@keyframes steps-level { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .steps-path { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 0; padding: 0 2px 6px; font-size: 12px; color: #8f9596; }
 .steps-crumb { background: none; border: 0; padding: 2px 4px; color: #a3a9aa; font: 500 12px/1.2 "Inter", system-ui, sans-serif; cursor: pointer; border-radius: 5px; }
 .steps-crumb:active { background: rgba(255, 255, 255, 0.08); }
@@ -523,6 +527,9 @@ main.body-scroll { cursor: grab; }
 }
 .steps-open:active { background: rgba(255, 233, 184, 0.14); color: #ffe9b8; }
 .keys.beside-pad ~ .steps-open, .trackpad:not(.hidden) ~ .steps-open { right: 92px; }
+.steps-open { animation: steps-pop 0.25s cubic-bezier(.2,.8,.2,1); }
+@keyframes steps-pop { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.steps-grid { animation: steps-level 0.2s ease-out; }
 .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .steps-grid .key { max-width: none; width: auto; height: 54px; gap: 3px; }
 .steps-grid .key small { opacity: 1; height: auto; font-size: 11px; color: #c9ccc8; }
