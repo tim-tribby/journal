@@ -4,7 +4,13 @@ import { useEffect, useState } from "react";
 // sheet of toggles. Settings persist in localStorage under "gospels.settings".
 
 const KEY = "gospels.settings";
-const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false };
+const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons" };
+
+export const BOTTOM_VIEWS = [
+  { id: "buttons", name: "Buttons", hint: "Rows of buttons: chapter digits, sections, books and divisions. The lit ones are where you are." },
+  { id: "dial", name: "Dial", hint: "A quarter dial in the corner that opens into a strip (with Scroll on body)." },
+  { id: "none", name: "Hidden", hint: "Nothing along the bottom." },
+];
 
 export const BOOK_LAYOUTS = [
   { id: "flow", name: "Flowing names", hint: "Names wrap under each division." },
@@ -70,6 +76,15 @@ export default function Settings({ settings, onChange }) {
           </label>
           <label className="settings-row">
             <span>
+              <b>Bottom view</b>
+              <small>{BOTTOM_VIEWS.find((l) => l.id === settings.bottomView)?.hint}</small>
+            </span>
+            <select className="select" value={settings.bottomView} onChange={(e) => set("bottomView", e.target.value)}>
+              {BOTTOM_VIEWS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+          </label>
+          {settings.bottomView === "dial" && <label className="settings-row">
+            <span>
               <b>Dial lanes in step</b>
               <small>{settings.dialLock ? "Chapters and group names share one scale and move together." : "Each dial lane moves at its own pace."}</small>
             </span>
@@ -77,7 +92,7 @@ export default function Settings({ settings, onChange }) {
               onClick={() => toggle("dialLock")}>
               <i />
             </button>
-          </label>
+          </label>}
           <label className="settings-row">
             <span>
               <b>Skip the tiles</b>

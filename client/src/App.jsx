@@ -3,6 +3,7 @@ import { fetchGospels } from "./api.js";
 import { Icon, iconFor } from "./icons.jsx";
 import Trackpad from "./Trackpad.jsx";
 import Dials from "./Dials.jsx";
+import Keypad from "./Keypad.jsx";
 import Overlay from "./Overlay.jsx";
 import Hints from "./Hints.jsx";
 import NavRail from "./NavRail.jsx";
@@ -476,6 +477,13 @@ export default function App() {
       requestAnimationFrame(() => focusVerse(el));
     });
   };
+  const jumpSection = (index) => {
+    setNav(null); setFocus(null); setHole(null);
+    requestAnimationFrame(() => {
+      const el = mainRef.current?.querySelector(`.section[data-index="${index}"]`);
+      if (el) scrollToEl(el);
+    });
+  };
   const jumpChapter = (bookId, chapter) => {
     setNav(null); setFocus(null); setHole(null);
     requestAnimationFrame(() => {
@@ -925,7 +933,8 @@ export default function App() {
       <Sticky mainRef={mainRef} scrollRef={scrollRef} measureKey={`${sections.length}:${hole ? hole.ref + hole.offset : ""}`} hidden={!!peek && !peek.leaving} />
       <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} hidden={settings.bodyScroll}
         redirect={(dy) => { if (!coverRef.current?.classList.contains("on")) return false; coverScrollBy(dy); return true; }} />
-      <Dials sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} lockLanes={!!settings.dialLock} />
+      {settings.bottomView === "dial" && <Dials sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} lockLanes={!!settings.dialLock} />}
+      {settings.bottomView === "buttons" && <Keypad sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} onSection={jumpSection} onChapter={jumpChapter} />}
       <Settings settings={settings} onChange={setSettings} />
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
     </>

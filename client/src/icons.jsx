@@ -42,7 +42,31 @@ const P = {
   wheat: "M12 21V9M12 9c-3 0-5-2-5-5 3 0 5 2 5 5zM12 9c3 0 5-2 5-5-3 0-5 2-5 5zM12 15c-3 0-5-2-5-5 3 0 5 2 5 5zM12 15c3 0 5-2 5-5-3 0-5 2-5 5z",
   scales: "M12 3v18M5 21h14M12 6l-6 2 3 6a3 3 0 0 0 6 0l-3-6zM12 6l6 2-3 6a3 3 0 0 1-6 0l3-6",
   tent: "M3 20L12 4l9 16H3zM12 20v-7l-3 7",
+  wall: "M3 6h18v12H3zM3 10h18M3 14h18M8 6v4M14 6v4M11 10v4M17 10v4M5 10v4M8 14v4M14 14v4",
+  ring: "M12 21a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM9 7l3-4 3 4",
+  sun: "M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  lion: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM10 11h.01M14 11h.01M12 13v1l-1 1M12 14l1 1",
+  whale: "M3 13c2-4 6-6 11-6 3 0 5 1 7 3l-3 1 3 3c-2 2-4 3-7 3-5 0-9-1-11-4zM8 10h.01M3 13c-1 2 0 4 2 5",
+  chain: "M9 15l6-6M8 16l-2 2a3 3 0 0 1-4-4l3-3a3 3 0 0 1 4 0M16 8l2-2a3 3 0 0 1 4 4l-3 3a3 3 0 0 1-4 0",
+  trumpet: "M3 10v4h4l10 5V5L7 10zM17 9a4 4 0 0 1 0 6M7 10v4",
 };
+
+// One icon per book of the Bible (by id), for the button rows.
+const BOOK_ICONS = {
+  genesis: "tree", exodus: "wave", leviticus: "altar", numbers: "tent", deuteronomy: "tablets",
+  joshua: "sword", judges: "scales", ruth: "wheat", "1samuel": "lamp", "2samuel": "crown", "1kings": "temple", "2kings": "fire",
+  "1chronicles": "people", "2chronicles": "book", ezra: "scroll", nehemiah: "wall", esther: "ring",
+  job: "rain", psalms: "music", proverbs: "scales", ecclesiastes: "sun", songofsolomon: "heart",
+  isaiah: "dove", jeremiah: "water", lamentations: "tomb", ezekiel: "eye", daniel: "lion",
+  hosea: "heart", joel: "rain", amos: "scales", obadiah: "mountain", jonah: "whale", micah: "sheep", nahum: "sword", habakkuk: "question",
+  zephaniah: "fire", haggai: "temple", zechariah: "lamp", malachi: "sunrise",
+  matthew: "crown", mark: "lion", luke: "baby", john: "lamp", acts: "fire",
+  romans: "scales", "1corinthians": "cup", "2corinthians": "hands", galatians: "chain", ephesians: "shield", philippians: "star", colossians: "crown",
+  "1thessalonians": "sunrise", "2thessalonians": "fire", "1timothy": "temple", "2timothy": "sword", titus: "home", philemon: "door",
+  hebrews: "altar", james: "seed", "1peter": "sheep", "2peter": "eye", "1john": "heart", "2john": "home", "3john": "hands", jude: "shield",
+  revelation: "trumpet",
+};
+export const bookIcon = (id) => BOOK_ICONS[id] ?? "book";
 
 const RULES = [
   // ---- whole-Bible themes (checked first) ----
