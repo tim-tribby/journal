@@ -506,3 +506,18 @@ main.body-scroll { cursor: grab; }
 .key.cur { color: #ffe9b8; background: rgba(255, 233, 184, 0.22); }
 .keys-divisions .key, .keys-books .key, .keys-groups .key { color: #b9bebf; }
 .keys-divisions .key.cur, .keys-books .key.cur, .keys-groups .key.cur { color: #ffe9b8; }
+
+/* ---- the stepped keypad: one level at a time, a grid of big keys like a phone's 12-key pad ---- */
+.steps { touch-action: auto; padding-top: 6px; }
+.steps-path { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 0; padding: 0 2px 6px; font-size: 12px; color: #8f9596; }
+.steps-crumb { background: none; border: 0; padding: 2px 4px; color: #a3a9aa; font: 500 12px/1.2 "Inter", system-ui, sans-serif; cursor: pointer; border-radius: 5px; }
+.steps-crumb:active { background: rgba(255, 255, 255, 0.08); }
+.steps-crumb + .steps-crumb::before, .steps-path b::before { content: "›"; color: #5f6667; margin-right: 6px; }
+.steps-path b { color: #ffe9b8; font-weight: 600; padding-left: 4px; }
+.steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.steps-grid .key { max-width: none; width: auto; height: 54px; gap: 3px; }
+.steps-grid .key small { opacity: 1; height: auto; font-size: 11px; color: #c9ccc8; }
+.steps-grid .key.cur small { color: #ffe9b8; }
+.steps-grid .key.big small { font: 500 22px/1 "Inter", system-ui, sans-serif; }
+.steps-grid .key.dim { background: rgba(255, 255, 255, 0.05); }
+.steps-grid .key.dim small { color: #7f8586; }

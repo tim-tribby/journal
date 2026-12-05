@@ -16,13 +16,44 @@ import { Icon, iconFor, bookIcon } from "./icons.jsx";
 // down to shrink it. A tap on the grip flips between the two sizes.
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const TYPE_MS = 900;
+const TYPE_MS = 900;                                         // the pause after a digit that sends the number as typed
 const PULL = 150;                                            // finger travel that takes the keypad from small to big
 const TAP_SLOP = 8;
-const easeOut = (x) => 1 - Math.pow(1 - x, 3);                                         // the pause after a digit that sends the number as typed
+const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+
+// the index of the section being read (the text at 45% of the viewport height), kept up to date as the page scrolls
+export function useCurrentSection(sections, mainRef, scrollRef) {
+  const [cur, setCur] = useState(-1);
+  useEffect(() => {
+    let raf = 0;
+    const compute = () => {
+      raf = 0;
+      const m = mainRef.current; if (!m) return;
+      const v = verseAtY(m, viewH() * 0.45); const secEl = v?.closest(".section");
+      const index = Number(secEl?.dataset.index); if (!Number.isInteger(index)) return;
+      setCur((old) => (old === index ? old : index));
+    };
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(compute); };
+    scrollRef.current.onScrollKeys = schedule;
+    schedule();
+    return () => { scrollRef.current.onScrollKeys = null; cancelAnimationFrame(raf); };
+  }, [sections]); // eslint-disable-line react-hooks/exhaustive-deps
+  return cur;
+}
+// the divisions in order, each with its books; and each book's first section
+export function useDivisions(books, sections) {
+  return useMemo(() => {
+    const divisions = [], bookStart = new Map();
+    for (const b of books ?? []) {
+      const name = b.division?.name ?? "Other", last = divisions[divisions.length - 1];
+      if (!last || last.name !== name) divisions.push({ name, icon: b.division?.icon ?? "book", books: [b] }); else last.books.push(b);
+    }
+    sections.forEach((s, i) => { if (!bookStart.has(s.bookId)) bookStart.set(s.bookId, i); });
+    return { divisions, bookStart };
+  }, [books, sections]);
+}
 
 export default function Keypad({ sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter }) {
-  const [cur, setCur] = useState(-1);                        // index of the section being read (the text at 45% of the viewport height)
   const [typed, setTyped] = useState(0);                     // the chapter number being typed, 0 while none is
   const typing = useRef({ n: 0, timer: 0 });
   const rootRef = useRef(null);
@@ -54,31 +85,8 @@ export default function Keypad({ sections, groups, books, mainRef, scrollRef, hi
   useLayoutEffect(() => { apply(size.current); });
   useEffect(() => () => cancelAnimationFrame(anim.current), []);
 
-  // the divisions in order, each with its books; and each book's first section
-  const { divisions, bookStart } = useMemo(() => {
-    const divisions = [], bookStart = new Map();
-    for (const b of books ?? []) {
-      const name = b.division?.name ?? "Other", last = divisions[divisions.length - 1];
-      if (!last || last.name !== name) divisions.push({ name, icon: b.division?.icon ?? "book", books: [b] }); else last.books.push(b);
-    }
-    sections.forEach((s, i) => { if (!bookStart.has(s.bookId)) bookStart.set(s.bookId, i); });
-    return { divisions, bookStart };
-  }, [books, sections]);
-
-  useEffect(() => {
-    let raf = 0;
-    const compute = () => {
-      raf = 0;
-      const m = mainRef.current; if (!m) return;
-      const v = verseAtY(m, viewH() * 0.45); const secEl = v?.closest(".section");
-      const index = Number(secEl?.dataset.index); if (!Number.isInteger(index)) return;
-      setCur((old) => (old === index ? old : index));
-    };
-    const schedule = () => { if (!raf) raf = requestAnimationFrame(compute); };
-    scrollRef.current.onScrollKeys = schedule;
-    schedule();
-    return () => { scrollRef.current.onScrollKeys = null; cancelAnimationFrame(raf); };
-  }, [sections]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { divisions, bookStart } = useDivisions(books, sections);
+  const cur = useCurrentSection(sections, mainRef, scrollRef);
 
   // keep the lit button of every row in view
   useLayoutEffect(() => {
