@@ -484,6 +484,7 @@ main.body-scroll { cursor: grab; }
 .keys-where span { overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
 .keys-where i { font-style: normal; color: #5f6667; }
 .keys-where b { color: #ffe9b8; font-weight: 600; }
+.keys-where b.typing::after { content: "_"; opacity: 0.6; }
 .keys-row { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 4px; touch-action: pan-x; }
 .keys-row::-webkit-scrollbar { display: none; }
 /* key caps like a phone keyboard: they share the row's width (a few per row grow, but only so far), with a lip of shadow underneath */
