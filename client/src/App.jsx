@@ -934,7 +934,7 @@ export default function App() {
       <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} hidden={settings.bodyScroll}
         redirect={(dy) => { if (!coverRef.current?.classList.contains("on")) return false; coverScrollBy(dy); return true; }} />
       {settings.bottomView === "dial" && <Dials sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} lockLanes={!!settings.dialLock} />}
-      {settings.bottomView === "buttons" && <Keypad sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} onSection={jumpSection} onChapter={jumpChapter} />}
+      {settings.bottomView === "buttons" && <Keypad sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
       <Settings settings={settings} onChange={setSettings} />
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
     </>

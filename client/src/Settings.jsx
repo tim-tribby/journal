@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 // sheet of toggles. Settings persist in localStorage under "gospels.settings".
 
 const KEY = "gospels.settings";
-const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons" };
+const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons", keysGroups: false };
 
 export const BOTTOM_VIEWS = [
   { id: "buttons", name: "Buttons", hint: "Rows of buttons: chapter digits, sections, books and divisions. The lit ones are where you are." },
@@ -83,6 +83,16 @@ export default function Settings({ settings, onChange }) {
               {BOTTOM_VIEWS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select>
           </label>
+          {settings.bottomView === "buttons" && <label className="settings-row">
+            <span>
+              <b>Section groups on the keypad</b>
+              <small>{settings.keysGroups ? "A row of the current book's groups, between the books and the chapter digits." : "No groups row: books and chapter digits only."}</small>
+            </span>
+            <button type="button" role="switch" aria-checked={settings.keysGroups} className={`switch ${settings.keysGroups ? "on" : ""}`}
+              onClick={() => toggle("keysGroups")}>
+              <i />
+            </button>
+          </label>}
           {settings.bottomView === "dial" && <label className="settings-row">
             <span>
               <b>Dial lanes in step</b>

@@ -5,14 +5,14 @@ import { Icon, iconFor, bookIcon } from "./icons.jsx";
 // Rows of buttons along the bottom, a map of where the passage being read sits
 // and a way to go anywhere. From the bottom up: the divisions of the Bible,
 // the books of the current division, the groups (headed runs of sections) of
-// the current book, then the digits of the chapter number, most significant
+// the current book (off unless `showGroups`), then the digits of the chapter number, most significant
 // first (a third digit row appears for a book with more than 99 chapters).
 // Every row is icons apart from the digits; the buttons for where you are
 // are lit, and a line above the rows spells them out.
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export default function Keypad({ sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, onSection, onChapter }) {
+export default function Keypad({ sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter }) {
   const [cur, setCur] = useState(-1);                        // index of the section being read (the text at 45% of the viewport height)
   const rootRef = useRef(null);
 
@@ -70,14 +70,14 @@ export default function Keypad({ sections, groups, books, mainRef, scrollRef, hi
   // rows from the top down: the last digit first, then up the places, then groups, books, divisions
   const rows = [
     ...digitRows.slice().reverse(),
-    { key: "groups", items: bookGroups.map(([g, i]) => ({ key: g.key, icon: iconFor(g.name), title: g.name, cur: i === s.gidx, go: () => onSection?.(g.start) })) },
+    ...(showGroups ? [{ key: "groups", items: bookGroups.map(([g, i]) => ({ key: g.key, icon: iconFor(g.name), title: g.name, cur: i === s.gidx, go: () => onSection?.(g.start) })) }] : []),
     { key: "books", items: div.books.map((b) => ({ key: b.id, icon: bookIcon(b.id), title: b.name, cur: b === book, go: () => onSection?.(bookStart.get(b.id) ?? 0) })) },
     { key: "divisions", items: divisions.map((d) => ({ key: d.name, icon: d.icon, title: d.name, cur: d === div, go: () => onSection?.(bookStart.get(d.books[0].id) ?? 0) })) },
   ];
   return (
     <div ref={rootRef} className={`keys ${besidePad ? "beside-pad" : ""}`} onPointerDown={(e) => e.stopPropagation()}>
       <div className="keys-where">
-        <span>{div.name}</span><i>·</i><span>{book.name}</span>{group && <><i>·</i><span>{group.name}</span></>}<i>·</i><b>{chapter}</b>
+        <span>{div.name}</span><i>·</i><span>{book.name}</span>{showGroups && group && <><i>·</i><span>{group.name}</span></>}<i>·</i><b>{chapter}</b>
       </div>
       {rows.map((row) => (
         <div key={row.key} className={`keys-row keys-${row.key}`}>
