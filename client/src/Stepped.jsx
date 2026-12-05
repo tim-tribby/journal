@@ -5,7 +5,8 @@ import { useCurrentSection, useDivisions } from "./Keypad.jsx";
 // The keypad one level at a time, like a phone's 12-key pad: first the
 // divisions of the Bible, then the books of the one you picked, then (with the
 // groups toggle on) the groups of that book, then a number pad to type the
-// chapter. Each level is a grid of big keys with icons and names. Nothing is
+// chapter. Each level is a grid of big keys with icons and names, four rows
+// tall whatever it holds (a level with more than twelve keys goes four across). Nothing is
 // lit to mark where you are reading: a key only lights under the finger. The
 // line above is the path so far: tap a step of it to go back to that level.
 // The pad stays out of the way: a small keypad button in the bottom-right
@@ -72,7 +73,7 @@ export default function Stepped({ sections, groups, books, mainRef, scrollRef, h
         {title && <b className="typing">{title}</b>}
         <button type="button" className="steps-close" aria-label="Close" onClick={close}>×</button>
       </div>
-      <div key={level} className={`steps-grid steps-${level}`}>
+      <div key={level} className={`steps-grid steps-${level}`} style={keys.length > 12 ? { gridTemplateColumns: "repeat(4, 1fr)" } : undefined}>
         {keys.map((k) => (
           <button key={k.key} type="button" className={`key ${k.big ? "big" : ""} ${k.dim ? "dim" : ""}`} aria-label={k.label} onClick={k.go}>
             {k.icon && <Icon name={k.icon} />}<small>{k.label}</small>

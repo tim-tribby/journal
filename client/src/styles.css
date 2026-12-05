@@ -530,7 +530,7 @@ main.body-scroll { cursor: grab; }
 .steps-open { animation: steps-pop 0.15s cubic-bezier(.2,.8,.2,1); }
 @keyframes steps-pop { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
 .steps-grid { animation: steps-level 0.12s ease-out; }
-.steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-auto-rows: 54px; align-content: start; height: calc(4 * 54px + 3 * 6px); gap: 6px; }   /* always four rows tall */
 .steps-grid .key { max-width: none; width: auto; height: 54px; gap: 3px; }
 .steps-grid .key small { opacity: 1; height: auto; font-size: 11px; color: #c9ccc8; }
 .steps-grid .key.cur small { color: #ffe9b8; }
