@@ -11,8 +11,9 @@ import { Icon, iconFor, bookIcon } from "./icons.jsx";
 // last tap. Every row is icons apart from the digits; the buttons for where
 // you are are lit (the digits of the chapter), and a line above the rows
 // spells them out.
-// Drag the top edge up and the keypad grows: the keys widen, wrapping onto
-// more lines, and names appear under the icons. Drag it down to shrink it.
+// Drag anywhere on the keypad (a key included) up and it grows: the keys
+// widen, wrapping onto more lines, and names appear under the icons. Drag it
+// down to shrink it. A tap on the grip flips between the two sizes.
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const TYPE_MS = 900;
@@ -40,9 +41,16 @@ export default function Keypad({ sections, groups, books, mainRef, scrollRef, hi
     const step = (now) => { const x = Math.min(1, (now - t0) / ms); apply(from + (to - from) * easeOut(x)); if (x < 1) anim.current = requestAnimationFrame(step); };
     anim.current = requestAnimationFrame(step);
   };
-  const gripDown = (e) => { e.preventDefault(); cancelAnimationFrame(anim.current); e.currentTarget.setPointerCapture?.(e.pointerId); drag.current = { id: e.pointerId, y: e.clientY, t0: size.current, moved: false }; };
-  const gripMove = (e) => { const g = drag.current; if (!g || g.id !== e.pointerId) return; const dy = e.clientY - g.y; if (Math.abs(dy) > TAP_SLOP) g.moved = true; if (g.moved) apply(clamp(g.t0 - dy / PULL, 0, 1)); };
-  const gripUp = (e) => { const g = drag.current; if (!g || g.id !== e.pointerId) return; drag.current = null; animate(g.moved ? (size.current < 0.5 ? 0 : 1) : (g.t0 < 0.5 ? 1 : 0)); };
+  // the whole keypad is the handle: a vertical drag that starts on a key resizes instead of tapping it
+  const suppress = useRef(0);                                // clicks are swallowed until this time after a drag
+  const padDown = (e) => { cancelAnimationFrame(anim.current); e.currentTarget.setPointerCapture?.(e.pointerId); drag.current = { id: e.pointerId, y: e.clientY, t0: size.current, moved: false, grip: !!e.target.closest(".keys-grip") }; };
+  const padMove = (e) => { const g = drag.current; if (!g || g.id !== e.pointerId) return; const dy = e.clientY - g.y; if (Math.abs(dy) > TAP_SLOP) g.moved = true; if (g.moved) apply(clamp(g.t0 - dy / PULL, 0, 1)); };
+  const padUp = (e) => {
+    const g = drag.current; if (!g || g.id !== e.pointerId) return; drag.current = null;
+    if (g.moved) { suppress.current = performance.now() + 300; animate(size.current < 0.5 ? 0 : 1); }
+    else if (g.grip) animate(g.t0 < 0.5 ? 1 : 0);
+  };
+  const padClick = (e) => { if (performance.now() < suppress.current) { e.preventDefault(); e.stopPropagation(); } };
   useLayoutEffect(() => { apply(size.current); });
   useEffect(() => () => cancelAnimationFrame(anim.current), []);
 
@@ -111,8 +119,8 @@ export default function Keypad({ sections, groups, books, mainRef, scrollRef, hi
     { key: "divisions", items: divisions.map((d) => ({ key: d.name, icon: d.icon, title: d.name.replace(/^The /, ""), cur: d === div, go: () => onSection?.(bookStart.get(d.books[0].id) ?? 0) })) },
   ];
   return (
-    <div ref={rootRef} className={`keys ${besidePad ? "beside-pad" : ""}`} onPointerDown={(e) => e.stopPropagation()}>
-      <div className="keys-grip" onPointerDown={gripDown} onPointerMove={gripMove} onPointerUp={gripUp} onPointerCancel={gripUp}><i /></div>
+    <div ref={rootRef} className={`keys ${besidePad ? "beside-pad" : ""}`} onPointerDown={(e) => { e.stopPropagation(); padDown(e); }} onPointerMove={padMove} onPointerUp={padUp} onPointerCancel={padUp} onClickCapture={padClick}>
+      <div className="keys-grip"><i /></div>
       <div className="keys-where">
         <span>{div.name}</span><i>·</i><span>{book.name}</span>{showGroups && group && <><i>·</i><span>{group.name}</span></>}<i>·</i><b className={typed ? "typing" : undefined}>{typed || chapter}</b>
       </div>

@@ -478,6 +478,7 @@ main.body-scroll { cursor: grab; }
   padding: 4px 8px calc(max(20px, env(safe-area-inset-bottom)) - 2px) 8px; box-sizing: border-box;
   background: #2b3031; border-top: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.25);
   font-family: "Inter", system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  touch-action: none;   /* the whole keypad is a handle: drag it up to enlarge it */
 }
 .keys.beside-pad { padding-right: 84px; }
 .keys-where { display: flex; align-items: baseline; gap: 5px; padding: 1px 4px 3px; font-size: 11px; color: #8f9596; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -485,7 +486,7 @@ main.body-scroll { cursor: grab; }
 .keys-where i { font-style: normal; color: #5f6667; }
 .keys-where b { color: #ffe9b8; font-weight: 600; }
 .keys-where b.typing::after { content: "_"; opacity: 0.6; }
-.keys-grip { display: flex; justify-content: center; padding: 2px 0 1px; margin: -4px -8px 0; cursor: grab; touch-action: none; }
+.keys-grip { display: flex; justify-content: center; padding: 6px 0 3px; margin: -4px -8px 0; cursor: grab; }
 .keys-grip i { display: block; width: 36px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.22); }
 .keys-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 2px 0 4px; }
 /* key caps like a phone keyboard: they share the row's width, with a lip of shadow underneath. --kw/--kh (set by the
