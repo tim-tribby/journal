@@ -514,7 +514,7 @@ main.body-scroll { cursor: grab; }
 .keys-divisions .key.cur, .keys-books .key.cur, .keys-groups .key.cur { color: #ffe9b8; }
 
 /* ---- the stepped keypad: one level at a time, a grid of big keys like a phone's 12-key pad ---- */
-.steps { touch-action: auto; padding-top: 6px; animation: steps-in 0.16s cubic-bezier(.2,.8,.2,1); }
+.steps { touch-action: none; padding-top: 6px; animation: steps-in 0.16s cubic-bezier(.2,.8,.2,1); }
 .steps.leaving { animation: steps-out 0.12s cubic-bezier(.4,0,.8,.4) forwards; pointer-events: none; }
 @keyframes steps-in { from { transform: translateY(100%); opacity: 0.6; } to { transform: none; opacity: 1; } }
 @keyframes steps-out { from { transform: none; opacity: 1; } to { transform: translateY(100%); opacity: 0.6; } }

@@ -499,14 +499,16 @@ export default function App() {
 
   // A pointer-down / tap on a chapter or section heading, on the page or in
   // the pinned stack. Returns { index, pinned } or null.
+  // what a tap landed on: a heading in the body or a pinned line; `line` names its level (division / h1 / group / h2 / h3)
   const headingHit = (pt, target) => {
     const el = target?.nodeType === 1 ? target : target?.parentElement;
-    const h = el?.closest?.(".section > h1, .section > h2, .section > h3");
-    if (h && main().contains(h)) return { index: Number(h.closest(".section").dataset.index), pinned: false, book: h.tagName === "H1" };
+    const sel = settings.tapsToKeypad ? ".section > .division-label, .section > h1, .section > .group-label, .section > h2, .section > h3" : ".section > h1, .section > h2, .section > h3";
+    const h = el?.closest?.(sel);
+    if (h && main().contains(h)) return { index: Number(h.closest(".section").dataset.index), pinned: false, book: h.tagName === "H1", line: h.tagName === "H1" ? "h1" : h.tagName === "H2" ? "h2" : h.tagName === "H3" ? "h3" : h.classList.contains("group-label") ? "group" : "division" };
     const pinned = scrollRef.current.pinned;
     for (const k of settings.tapsToKeypad ? ["h3", "h2", "group", "h1", "division"] : ["h3", "h2", "h1"]) {   // with the keypad toggle, every pinned line is a target
       const slot = pinned?.[k];
-      if (slot && pt.y >= slot.top - 4 && pt.y <= slot.top + slot.height + 4) return { index: slot.index, pinned: true, book: k === "h1" };
+      if (slot && pt.y >= slot.top - 4 && pt.y <= slot.top + slot.height + 4) return { index: slot.index, pinned: true, book: k === "h1", line: k };
     }
     return null;
   };
@@ -647,10 +649,11 @@ export default function App() {
 
   // with "Taps open the keypad" on, a tap that would open the rail or the grid opens the keypad at that book instead
   const keysApi = useRef(null);
-  const openKeysFor = (bookId) => {
+  // `line`: which level to open at (the tapped line's: division → the divisions, h1 → the books, group → the groups, else the chapter pad)
+  const openKeysFor = (bookId, line = "h3") => {
     if (!settings.tapsToKeypad || settings.bottomView !== "buttons" || !keysApi.current) return false;
     setFocus(null); setHole(null); setNav(null);
-    keysApi.current.open(bookId);
+    keysApi.current.open(bookId, line === "division" ? "div" : line === "h1" ? "book" : line === "group" ? "group" : "chapter");
     return true;
   };
   const openNavAt = (y) => {
@@ -819,7 +822,7 @@ export default function App() {
     onFreeTap: (pt, target) => {
       if (peek) return exitPeek();
       const hh = headingHit(pt, target);
-      if (hh && !openKeysFor(sections[hh.index]?.bookId)) openGridFor(hh, pt);
+      if (hh && !openKeysFor(sections[hh.index]?.bookId, hh.line)) openGridFor(hh, pt);
     },
     onFreeScroll: (dy) => { scrollRef.current.stop?.(); scrollRef.current.scrollBy?.(dy); },
     onFreeScrollEnd: (v) => scrollRef.current.fling?.(v),
@@ -837,7 +840,7 @@ export default function App() {
         return meta ? focusSection(meta.el, pt.y) : reset();
       }
       const hh = headingHit(pt, target);
-      if (hh && (openKeysFor(sections[hh.index]?.bookId) || openGridFor(hh, pt))) return;
+      if (hh && (openKeysFor(sections[hh.index]?.bookId, hh.line) || openGridFor(hh, pt))) return;
       const sup = el.closest("sup");
       if (sup) return focusVerse(sup.closest(".verse"));
       const hit = wordAt(pt.x, pt.y);

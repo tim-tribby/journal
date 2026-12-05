@@ -11,7 +11,8 @@ import { useCurrentSection, useDivisions } from "./Keypad.jsx";
 // line above is the path so far: tap a step of it to go back to that level.
 // The pad stays out of the way: a small keypad button in the bottom-right
 // corner opens it, and it closes by itself once a chapter has been sent (or
-// with its × button); after an arrival it starts again from the divisions.
+// with its × button, or a swipe down); after an arrival it starts again from
+// the divisions.
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -23,12 +24,33 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);              // the pad is sliding away; it unmounts when the slide ends
   const close = () => { if (open) setLeaving(true); };
-  // opened from a tap on the page: straight to that book's chapters
-  if (api) api.current = { open: (bookId) => {
+  // opened from a tap on the page, at the tapped line's level: the divisions, that book's division, its groups, or its chapter pad
+  if (api) api.current = { open: (bookId, at = "chapter") => {
     const b = (books ?? []).find((x) => x.id === bookId), d = b && divisions.find((x) => x.books.includes(b));
-    setPick(d ? { level: showGroups ? "group" : "chapter", div: d.name, book: b.id } : { level: "div", div: null, book: null });
+    const level = !d || at === "div" ? "div" : at === "book" ? "book" : at === "group" && showGroups ? "group" : "chapter";
+    setPick(level === "div" ? { level, div: null, book: null } : { level, div: d.name, book: level === "book" ? null : b.id });
     setLeaving(false); setOpen(true);
   } };
+  // swipe the pad down to dismiss it: it follows the finger, and goes if let go far enough down
+  const rootRef = useRef(null), swipe = useRef(null), suppress = useRef(0);
+  const swipeDown = (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); swipe.current = { id: e.pointerId, y: e.clientY, x: e.clientX, dy: 0, moved: false, ly: e.clientY, lt: performance.now(), v: 0 }; };
+  const swipeMove = (e) => {
+    const g = swipe.current, el = rootRef.current; if (!g || g.id !== e.pointerId || !el) return;
+    const dy = e.clientY - g.y, dx = e.clientX - g.x, now = performance.now();
+    if (!g.moved) { if (Math.hypot(dx, dy) < 8) return; if (Math.abs(dx) > Math.abs(dy)) { swipe.current = null; return; } g.moved = true; }
+    if (now > g.lt) { g.v = 0.6 * g.v + 0.4 * ((e.clientY - g.ly) / (now - g.lt)); g.ly = e.clientY; g.lt = now; }
+    g.dy = Math.max(0, dy);
+    el.style.transition = "none"; el.style.transform = `translateY(${g.dy}px)`;
+  };
+  const swipeUp = (e, cancelled) => {
+    const g = swipe.current, el = rootRef.current; if (!g || g.id !== e.pointerId) return; swipe.current = null;
+    if (!g.moved || !el) return;
+    suppress.current = performance.now() + 300;
+    const go = !cancelled && (g.dy > 70 || (g.v > 0.5 && g.dy > 20));
+    el.style.transition = "transform 0.12s cubic-bezier(.4,0,.8,.4)";
+    el.style.transform = go ? "translateY(100%)" : "";
+    if (go) { el.style.pointerEvents = "none"; el.addEventListener("transitionend", () => gone(), { once: true }); }
+  };
   const gone = () => { setLeaving(false); setOpen(false); };
   useEffect(() => { setTyped(0); }, [pick.level, pick.book]);
 
@@ -72,7 +94,9 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
   }
   const title = level === "chapter" && typed ? `${typed}_` : null;
   return (
-    <div className={`keys steps ${besidePad ? "beside-pad" : ""} ${leaving ? "leaving" : ""}`} onPointerDown={(e) => e.stopPropagation()}
+    <div ref={rootRef} className={`keys steps ${besidePad ? "beside-pad" : ""} ${leaving ? "leaving" : ""}`}
+      onPointerDown={swipeDown} onPointerMove={swipeMove} onPointerUp={(e) => swipeUp(e, false)} onPointerCancel={(e) => swipeUp(e, true)}
+      onClickCapture={(e) => { if (performance.now() < suppress.current) { e.preventDefault(); e.stopPropagation(); } }}
       onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) gone(); }}>
       <div className="steps-path">
         {crumbs.map((c, i) => <button key={i} type="button" className="steps-crumb" onClick={c.go}>{c.label}</button>)}
