@@ -1,24 +1,26 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 
-// Sticky headings for a transform-scrolled page. Four levels stack under the
-// status bar: book (h1), group label, chapter (h2), section (h3). For each
+// Sticky headings for a transform-scrolled page. Five levels stack under the
+// status bar: division (the group of books), book (h1), group label, chapter (h2), section (h3). For each
 // level, the last heading that has scrolled up to its slot is pinned there
 // (a clone at the same size and x), and the next heading of the same or a
 // higher level pushes it up and out. Nothing is duplicated: the pinned
 // backdrop covers the originals beneath it.
 
 const LEVELS = [
+  { sel: ".division-label", cls: "sticky-division" },
   { sel: "h1", cls: "sticky-h1" },
   { sel: ".group-label", cls: "sticky-group" },
   { sel: "h2", cls: "sticky-h2" },
   { sel: "h3", cls: "sticky-h3" },
 ];
+const KEYS = ["division", "h1", "group", "h2", "h3"];
 const GAP = 6, PAD_TOP = 8, PAD_BOTTOM = 8;
 
 export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
   const rootRef = useRef(null);
   const slotRefs = useRef([]);
-  const model = useRef({ levels: [], current: [null, null, null, null], mainLeft: 0 });
+  const model = useRef({ levels: [], current: LEVELS.map(() => null), mainLeft: 0 });
 
   // Measure every heading's document position once per layout.
   const measure = () => {
@@ -39,7 +41,7 @@ export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
     const root = rootRef.current;
     const safeTop = root ? parseFloat(getComputedStyle(root).getPropertyValue("--sat")) || 0 : 0;
     const slots = {}; let t = safeTop + PAD_TOP;
-    ["h1", "group", "h2", "h3"].forEach((k, i) => { const h = model.current.levels[i][0]?.height ?? 0; slots[k] = t; if (h) t += h + GAP; });
+    KEYS.forEach((k, i) => { const h = model.current.levels[i][0]?.height ?? 0; slots[k] = t; if (h) t += h + GAP; });
     scrollRef.current.stickySlots = slots;
     update();
   };
@@ -112,7 +114,7 @@ export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
       const el = model.current.current[L];
       const items = model.current.levels[L];
       const it = el ? items.find((x) => x.el === el) : null;
-      if (it) { pinned[["h1", "group", "h2", "h3"][L]] = { el, top: slotY, height: it.height, left: it.left, index: Number(el.closest(".section")?.dataset.index) }; slotY += it.height + GAP; }
+      if (it) { pinned[KEYS[L]] = { el, top: slotY, height: it.height, left: it.left, index: Number(el.closest(".section")?.dataset.index) }; slotY += it.height + GAP; }
     });
     scrollRef.current.pinned = anyStuck ? { ...pinned, bottom: bottom + PAD_BOTTOM } : null;
   };

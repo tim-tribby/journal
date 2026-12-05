@@ -15,7 +15,7 @@ import { useCurrentSection, useDivisions } from "./Keypad.jsx";
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export default function Stepped({ sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter }) {
+export default function Stepped({ api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter }) {
   const { divisions, bookStart } = useDivisions(books, sections);
   const cur = useCurrentSection(sections, mainRef, scrollRef);   // only to know there is a page to stand on
   const [pick, setPick] = useState({ level: "div", div: null, book: null });   // the path chosen so far (names / ids) and the level on show
@@ -23,6 +23,12 @@ export default function Stepped({ sections, groups, books, mainRef, scrollRef, h
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);              // the pad is sliding away; it unmounts when the slide ends
   const close = () => { if (open) setLeaving(true); };
+  // opened from a tap on the page: straight to that book's chapters
+  if (api) api.current = { open: (bookId) => {
+    const b = (books ?? []).find((x) => x.id === bookId), d = b && divisions.find((x) => x.books.includes(b));
+    setPick(d ? { level: showGroups ? "group" : "chapter", div: d.name, book: b.id } : { level: "div", div: null, book: null });
+    setLeaving(false); setOpen(true);
+  } };
   const gone = () => { setLeaving(false); setOpen(false); };
   useEffect(() => { setTyped(0); }, [pick.level, pick.book]);
 

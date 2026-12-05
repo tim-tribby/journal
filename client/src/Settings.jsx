@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 // sheet of toggles. Settings persist in localStorage under "gospels.settings".
 
 const KEY = "gospels.settings";
-const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons", keysGroups: false, keysStepped: false };
+const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons", keysGroups: false, keysStepped: false, tapsToKeypad: false };
 
 export const BOTTOM_VIEWS = [
   { id: "buttons", name: "Buttons", hint: "Rows of buttons: chapter digits, sections, books and divisions. The lit ones are where you are." },
@@ -83,6 +83,16 @@ export default function Settings({ settings, onChange }) {
               {BOTTOM_VIEWS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select>
           </label>
+          {settings.bottomView === "buttons" && <label className="settings-row">
+            <span>
+              <b>Taps open the keypad</b>
+              <small>{settings.tapsToKeypad ? "A tap on a heading, the left edge or Go to… opens the keypad at that book." : "Headings open the tiles; the left edge and Go to… open the rail."}</small>
+            </span>
+            <button type="button" role="switch" aria-checked={settings.tapsToKeypad} className={`switch ${settings.tapsToKeypad ? "on" : ""}`}
+              onClick={() => toggle("tapsToKeypad")}>
+              <i />
+            </button>
+          </label>}
           {settings.bottomView === "buttons" && <label className="settings-row">
             <span>
               <b>One level at a time</b>

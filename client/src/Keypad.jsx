@@ -53,7 +53,7 @@ export function useDivisions(books, sections) {
   }, [books, sections]);
 }
 
-export default function Keypad({ sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter }) {
+export default function Keypad({ api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter }) {
   const [typed, setTyped] = useState(0);                     // the chapter number being typed, 0 while none is
   const typing = useRef({ n: 0, timer: 0 });
   const rootRef = useRef(null);
@@ -83,6 +83,7 @@ export default function Keypad({ sections, groups, books, mainRef, scrollRef, hi
   };
   const padClick = (e) => { if (performance.now() < suppress.current) { e.preventDefault(); e.stopPropagation(); } };
   useLayoutEffect(() => { apply(size.current); });
+  if (api) api.current = { open: () => animate(1) };       // opened from a tap on the page: the big size, with names
   useEffect(() => () => cancelAnimationFrame(anim.current), []);
 
   const { divisions, bookStart } = useDivisions(books, sections);

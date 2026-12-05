@@ -77,6 +77,7 @@ function flatten(books, byChapter = false) {
             key: `${b.id}-${c.chapter}-${v.verse}`,
             bookId: b.id, bookName: b.name, chapter: c.chapter,
             firstOfBook: ci === 0 && vi === 0, firstOfChapter: vi === 0,
+            firstOfDivision: ci === 0 && vi === 0 && !!b.division?.first, divisionName: b.division?.name ?? null,
             heading: byChapter ? null : v.heading ?? null, num: byChapter ? c.chapter : null,
             verses: [], refs: [], gidx: groups.length - 1,
             groupName: groups[groups.length - 1].name,
@@ -133,6 +134,7 @@ const Section = memo(function Section({ s, i, parts, holeRef, holeOffset, holeNo
       data-refs={s.refs.join(",")}
       id={s.firstOfChapter ? `${s.bookId}-${s.chapter}` : undefined}
     >
+      {s.firstOfDivision && <div className="division-label">{s.divisionName}</div>}
       {s.firstOfBook && <h1 id={s.bookId}>{s.bookName}</h1>}
       {s.firstOfGroup && <div className="group-label">{s.groupName}</div>}
       {s.firstOfChapter && byChapter && <h2>{s.chapter}</h2>}
@@ -208,7 +210,7 @@ export default function App() {
   // exactly into its pinned slot (book / group / chapter / section), so the
   // stack above it reads correctly on arrival. Slot tops mirror Sticky.jsx.
   const safeTop = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sat")) || 0;
-  const FALLBACK = { h1: 8, group: 58, h2: 76, h3: 94 };
+  const FALLBACK = { division: 8, h1: 30, group: 80, h2: 98, h3: 116 };
   const slotTop = (k) => scrollRef.current.stickySlots?.[k] ?? safeTop() + FALLBACK[k];
   const topPad = (el) => {
     // land the section's lowest heading a hair above its slot; everything above it pins
@@ -456,7 +458,7 @@ export default function App() {
         setFocus(null);
         break;
       case "nav":
-        setNav({ bookId: focus.bookId, chapter: focus.chapter });
+        if (!openKeysFor(focus.bookId)) setNav({ bookId: focus.bookId, chapter: focus.chapter });
         setFocus(null);
         break;
       case "erase":
@@ -643,6 +645,14 @@ export default function App() {
 
   // ---- gestures --------------------------------------------------------------
 
+  // with "Taps open the keypad" on, a tap that would open the rail or the grid opens the keypad at that book instead
+  const keysApi = useRef(null);
+  const openKeysFor = (bookId) => {
+    if (!settings.tapsToKeypad || settings.bottomView !== "buttons" || !keysApi.current) return false;
+    setFocus(null); setHole(null); setNav(null);
+    keysApi.current.open(bookId);
+    return true;
+  };
   const openNavAt = (y) => {
     const v = verseAtY(main(), y);
     const meta = sectionMeta(v) ?? { bookId: sections[0]?.bookId, chapter: 1 };
@@ -821,13 +831,13 @@ export default function App() {
       pendingPeek.current = null;
       if (peek) return exitPeek();
       if (spot) return setSpot(null);
-      if (pt.x < EDGE) return openNavAt(pt.y);
+      if (pt.x < EDGE) return openKeysFor(sectionMeta(verseAtY(main(), pt.y))?.bookId ?? sections[0]?.bookId) || openNavAt(pt.y);
       if (pt.x > window.innerWidth - EDGE) {
         const v = verseAtY(main(), pt.y); const meta = sectionMeta(v);
         return meta ? focusSection(meta.el, pt.y) : reset();
       }
       const hh = headingHit(pt, target);
-      if (hh && openGridFor(hh, pt)) return;
+      if (hh && (openKeysFor(sections[hh.index]?.bookId) || openGridFor(hh, pt))) return;
       const sup = el.closest("sup");
       if (sup) return focusVerse(sup.closest(".verse"));
       const hit = wordAt(pt.x, pt.y);
@@ -935,8 +945,8 @@ export default function App() {
       <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} hidden={settings.bodyScroll}
         redirect={(dy) => { if (!coverRef.current?.classList.contains("on")) return false; coverScrollBy(dy); return true; }} />
       {settings.bottomView === "dial" && <Dials sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} lockLanes={!!settings.dialLock} />}
-      {settings.bottomView === "buttons" && settings.keysStepped && <Stepped sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
-      {settings.bottomView === "buttons" && !settings.keysStepped && <Keypad sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
+      {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
+      {settings.bottomView === "buttons" && !settings.keysStepped && <Keypad api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
       <Settings settings={settings} onChange={setSettings} />
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
     </>
