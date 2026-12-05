@@ -484,16 +484,20 @@ main.body-scroll { cursor: grab; }
 .keys-where span { overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 0; }
 .keys-where i { font-style: normal; color: #5f6667; }
 .keys-where b { color: #ffe9b8; font-weight: 600; }
-.keys-row { display: flex; justify-content: space-evenly; gap: 1px; overflow-x: auto; scrollbar-width: none; padding: 1px 0; touch-action: pan-x; }
+.keys-row { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 4px; touch-action: pan-x; }
 .keys-row::-webkit-scrollbar { display: none; }
+/* key caps like a phone keyboard: they share the row's width (a few per row grow, but only so far), with a lip of shadow underneath */
 .key {
-  flex: none; width: 28px; height: 26px; border-radius: 7px; border: 0; padding: 0;
+  flex: 1 1 0; min-width: 24px; max-width: 64px; height: 40px; border-radius: 7px; border: 0; padding: 0;
   display: flex; align-items: center; justify-content: center;
-  background: transparent; color: #b9bebf; font: 600 12px/1 "Inter", system-ui, sans-serif; cursor: pointer;
+  background: rgba(255, 255, 255, 0.10); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); color: #d6d8d8;
+  font: 500 18px/1 "Inter", system-ui, sans-serif; cursor: pointer;
   transition: color 0.15s, background 0.15s;
 }
-.key .icon { width: 15px; height: 15px; }
-.key:active { background: rgba(255, 255, 255, 0.08); }
-.key.cur { color: #ffe9b8; background: rgba(255, 233, 184, 0.14); }
-.keys-divisions .key, .keys-books .key { color: #a3a9aa; }
+.key:first-child { margin-left: auto; }
+.key:last-child { margin-right: auto; }
+.key .icon { width: 19px; height: 19px; }
+.key:active { background: rgba(255, 255, 255, 0.22); }
+.key.cur { color: #ffe9b8; background: rgba(255, 233, 184, 0.22); }
+.keys-divisions .key, .keys-books .key, .keys-groups .key { color: #b9bebf; }
 .keys-divisions .key.cur, .keys-books .key.cur, .keys-groups .key.cur { color: #ffe9b8; }
