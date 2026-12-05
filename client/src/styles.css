@@ -485,18 +485,21 @@ main.body-scroll { cursor: grab; }
 .keys-where i { font-style: normal; color: #5f6667; }
 .keys-where b { color: #ffe9b8; font-weight: 600; }
 .keys-where b.typing::after { content: "_"; opacity: 0.6; }
-.keys-row { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 4px; touch-action: pan-x; }
-.keys-row::-webkit-scrollbar { display: none; }
-/* key caps like a phone keyboard: they share the row's width (a few per row grow, but only so far), with a lip of shadow underneath */
+.keys-grip { display: flex; justify-content: center; padding: 2px 0 1px; margin: -4px -8px 0; cursor: grab; touch-action: none; }
+.keys-grip i { display: block; width: 36px; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.22); }
+.keys-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 2px 0 4px; }
+/* key caps like a phone keyboard: they share the row's width, with a lip of shadow underneath. --kw/--kh (set by the
+   component) grow as the keypad is dragged up: wider keys wrap onto more lines and the names fade in under the icons */
 .key {
-  flex: 1 1 0; min-width: 24px; max-width: 64px; height: 40px; border-radius: 7px; border: 0; padding: 0;
-  display: flex; align-items: center; justify-content: center;
+  flex: 1 1 var(--kw, 24px); min-width: var(--kw, 24px); max-width: max(64px, calc(var(--kw, 24px) * 1.3)); height: var(--kh, 40px); border-radius: 7px; border: 0; padding: 0 3px; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; overflow: hidden;
   background: rgba(255, 255, 255, 0.10); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); color: #d6d8d8;
   font: 500 18px/1 "Inter", system-ui, sans-serif; cursor: pointer;
   transition: color 0.15s, background 0.15s;
 }
-.key:first-child { margin-left: auto; }
-.key:last-child { margin-right: auto; }
+.key small { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 9.5px/12px "Inter", system-ui, sans-serif; letter-spacing: 0.01em; color: #a3a9aa; opacity: var(--lab, 0); height: calc(var(--lab, 0) * 12px); }
+.key.cur small { color: #ffe9b8; }
+.keys-digits .key { flex-basis: 24px; min-width: 24px; max-width: 64px; }   /* the digits have no names: they stay on one line and only grow taller */
 .key .icon { width: 19px; height: 19px; }
 .key:active { background: rgba(255, 255, 255, 0.22); }
 .key.cur { color: #ffe9b8; background: rgba(255, 233, 184, 0.22); }

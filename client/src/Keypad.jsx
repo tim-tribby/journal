@@ -11,15 +11,40 @@ import { Icon, iconFor, bookIcon } from "./icons.jsx";
 // last tap. Every row is icons apart from the digits; the buttons for where
 // you are are lit (the digits of the chapter), and a line above the rows
 // spells them out.
+// Drag the top edge up and the keypad grows: the keys widen, wrapping onto
+// more lines, and names appear under the icons. Drag it down to shrink it.
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const TYPE_MS = 900;                                         // the pause after a digit that sends the number as typed
+const TYPE_MS = 900;
+const PULL = 150;                                            // finger travel that takes the keypad from small to big
+const TAP_SLOP = 8;
+const easeOut = (x) => 1 - Math.pow(1 - x, 3);                                         // the pause after a digit that sends the number as typed
 
 export default function Keypad({ sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter }) {
   const [cur, setCur] = useState(-1);                        // index of the section being read (the text at 45% of the viewport height)
   const [typed, setTyped] = useState(0);                     // the chapter number being typed, 0 while none is
   const typing = useRef({ n: 0, timer: 0 });
   const rootRef = useRef(null);
+  const size = useRef(0), drag = useRef(null), anim = useRef(0);   // size: 0 = small, 1 = big (keys wide enough for names)
+  const apply = (t) => {
+    size.current = t;
+    const el = rootRef.current; if (!el) return;
+    el.style.setProperty("--kw", `${24 + 38 * t}px`);
+    el.style.setProperty("--kh", `${40 + 16 * t}px`);
+    el.style.setProperty("--lab", String(clamp((t - 0.35) / 0.65, 0, 1)));
+    el.dataset.size = t.toFixed(2);
+  };
+  const animate = (to) => {
+    cancelAnimationFrame(anim.current);
+    const from = size.current, t0 = performance.now(), ms = 200 + 200 * Math.abs(to - from);
+    const step = (now) => { const x = Math.min(1, (now - t0) / ms); apply(from + (to - from) * easeOut(x)); if (x < 1) anim.current = requestAnimationFrame(step); };
+    anim.current = requestAnimationFrame(step);
+  };
+  const gripDown = (e) => { e.preventDefault(); cancelAnimationFrame(anim.current); e.currentTarget.setPointerCapture?.(e.pointerId); drag.current = { id: e.pointerId, y: e.clientY, t0: size.current, moved: false }; };
+  const gripMove = (e) => { const g = drag.current; if (!g || g.id !== e.pointerId) return; const dy = e.clientY - g.y; if (Math.abs(dy) > TAP_SLOP) g.moved = true; if (g.moved) apply(clamp(g.t0 - dy / PULL, 0, 1)); };
+  const gripUp = (e) => { const g = drag.current; if (!g || g.id !== e.pointerId) return; drag.current = null; animate(g.moved ? (size.current < 0.5 ? 0 : 1) : (g.t0 < 0.5 ? 1 : 0)); };
+  useLayoutEffect(() => { apply(size.current); });
+  useEffect(() => () => cancelAnimationFrame(anim.current), []);
 
   // the divisions in order, each with its books; and each book's first section
   const { divisions, bookStart } = useMemo(() => {
@@ -83,10 +108,11 @@ export default function Keypad({ sections, groups, books, mainRef, scrollRef, hi
     { key: "digits", items: Array.from({ length: 10 }, (_, d) => ({ key: d, label: String(d), cur: litDigits.has(d), go: () => type(d) })) },
     ...(showGroups ? [{ key: "groups", items: bookGroups.map(([g, i]) => ({ key: g.key, icon: iconFor(g.name), title: g.name, cur: i === s.gidx, go: () => onSection?.(g.start) })) }] : []),
     { key: "books", items: div.books.map((b) => ({ key: b.id, icon: bookIcon(b.id), title: b.name, cur: b === book, go: () => onSection?.(bookStart.get(b.id) ?? 0) })) },
-    { key: "divisions", items: divisions.map((d) => ({ key: d.name, icon: d.icon, title: d.name, cur: d === div, go: () => onSection?.(bookStart.get(d.books[0].id) ?? 0) })) },
+    { key: "divisions", items: divisions.map((d) => ({ key: d.name, icon: d.icon, title: d.name.replace(/^The /, ""), cur: d === div, go: () => onSection?.(bookStart.get(d.books[0].id) ?? 0) })) },
   ];
   return (
     <div ref={rootRef} className={`keys ${besidePad ? "beside-pad" : ""}`} onPointerDown={(e) => e.stopPropagation()}>
+      <div className="keys-grip" onPointerDown={gripDown} onPointerMove={gripMove} onPointerUp={gripUp} onPointerCancel={gripUp}><i /></div>
       <div className="keys-where">
         <span>{div.name}</span><i>·</i><span>{book.name}</span>{showGroups && group && <><i>·</i><span>{group.name}</span></>}<i>·</i><b className={typed ? "typing" : undefined}>{typed || chapter}</b>
       </div>
@@ -95,7 +121,7 @@ export default function Keypad({ sections, groups, books, mainRef, scrollRef, hi
           {row.items.map((it) => (
             <button key={it.key} type="button" className={`key ${it.cur ? "cur" : ""}`} title={it.title} aria-label={it.title ?? it.label} aria-pressed={it.cur}
               onClick={it.go}>
-              {it.icon ? <Icon name={it.icon} /> : it.label}
+              {it.icon ? <><Icon name={it.icon} /><small>{it.title}</small></> : it.label}
             </button>
           ))}
         </div>
