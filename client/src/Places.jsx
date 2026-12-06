@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 
 // A rail of places down the right edge: every chapter arrived at through the
-// 12-key pad, newest at the top, like tabs. Each is drawn by how long ago it
-// was entered: a circle within the hour, a rounded square with a dot in its
-// corner within the day, with a bar inside within the week, and with a
-// rounded square inside beyond that. Touch a place to go there; drag along
-// the rail and each place goes as the finger enters it.
+// 12-key pad, newest at the top, like tabs, in four lists by how long ago it
+// was entered. Each list is headed by its shape: a circle for the hour, a
+// rounded square with a dot in its corner for the day, with a bar inside for
+// the week, and with a rounded square inside for everything older. Touch a
+// place to go there; drag along the rail and each place goes as the finger
+// enters it.
 
 const KEY = "gospels.places";
 const MAX = 14;                                              // the rail shows this many at most
@@ -67,19 +68,20 @@ export default function Places({ places, onGo, hidden = false }) {
   const move = (e) => { if (touch.current?.id === e.pointerId) enter(under(e.clientX, e.clientY)); };
   const up = (e) => { if (touch.current?.id !== e.pointerId) return; touch.current = null; hide.current = setTimeout(() => setActive(null), 900); };
   if (hidden || !shown.length) return null;
-  let lastBucket = null;
+  const lists = ["hour", "day", "week", "month"].map((b) => ({ b, items: shown.filter((p) => bucketOf(p.at, now) === b) })).filter((l) => l.items.length);
   return (
     <div className="places" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      {shown.map((p) => {
-        const b = bucketOf(p.at, now), gap = lastBucket && lastBucket !== b; lastBucket = b;
-        const k = keyOf(p);
-        return (
-          <div key={k} data-key={k} className={`place ${b} ${gap ? "gap" : ""} ${active === k ? "active" : ""}`}>
-            <span className="place-name">{p.bookName} {p.chapter}</span>
-            <span className="place-icon"><Shape bucket={b} /><b className={p.chapter >= 100 ? "three" : undefined}>{p.chapter}</b></span>
-          </div>
-        );
-      })}
+      {lists.map(({ b, items }) => (
+        <div key={b} className={`places-list ${b}`}>
+          <div className="places-head" aria-label={b}><Shape bucket={b} /></div>
+          {items.map((p) => { const k = keyOf(p); return (
+            <div key={k} data-key={k} className={`place ${active === k ? "active" : ""}`}>
+              <span className="place-name">{p.bookName} {p.chapter}</span>
+              <span className="place-chip">{abbr(p.bookName)} {p.chapter}</span>
+            </div>
+          ); })}
+        </div>
+      ))}
     </div>
   );
 }

@@ -550,12 +550,11 @@ main.body-scroll { cursor: grab; }
   display: flex; flex-direction: column; align-items: flex-end; gap: 4px; overflow: hidden;
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
-.place { display: flex; align-items: center; gap: 6px; color: #7f8586; }
-.place.gap { margin-top: 10px; }
-.place-icon { position: relative; width: 26px; height: 26px; display: block; }
-.place-icon b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font: 600 8.5px/1 "Inter", system-ui, sans-serif; letter-spacing: -0.02em; color: #b9bebf; }
-.place-icon b.three { font-size: 7px; }
-.place.active { color: #ffe9b8; }
-.place.active .place-icon b { color: #ffe9b8; }
+.places-list { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.places-list + .places-list { margin-top: 12px; }
+.places-head { color: #8f9596; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; margin-bottom: 1px; }
+.place { display: flex; align-items: center; gap: 6px; }
+.place-chip { font: 500 11px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.01em; color: #a3a9aa; white-space: nowrap; padding: 5px 7px; border-radius: 7px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.07); }
+.place.active .place-chip { color: #ffe9b8; background: rgba(255, 233, 184, 0.14); border-color: rgba(255, 233, 184, 0.25); }
 .place-name { font: 500 12px/1 "Inter", system-ui, sans-serif; color: #ffe9b8; white-space: nowrap; padding: 4px 8px; border-radius: 6px; background: rgba(43, 48, 49, 0.95); border: 1px solid rgba(255, 255, 255, 0.1); opacity: 0; transform: translateX(6px); transition: opacity 0.15s, transform 0.15s; pointer-events: none; }
 .place.active .place-name { opacity: 1; transform: none; }
