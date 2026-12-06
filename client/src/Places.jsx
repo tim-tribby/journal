@@ -45,9 +45,10 @@ function Shape({ bucket }) {
       <rect x="2" y="2" width="22" height="22" rx="7" />
       <g fill="#2b3031">
         {bucket === "hour" && <circle cx="13" cy="13" r="5.5" />}
-        {bucket === "day" && <circle cx="8.5" cy="8.5" r="3.4" />}
-        {bucket === "week" && <rect x="6.5" y="7.5" width="13" height="7" rx="3.5" />}
-        {bucket === "month" && <rect x="7" y="7" width="12" height="12" rx="4" />}
+        {/* the marks keep the same 4px from the square's edges: the dot top-left, the bar top-left-right, the square all round */}
+        {bucket === "day" && <circle cx="9.4" cy="9.4" r="3.4" />}
+        {bucket === "week" && <rect x="6" y="6" width="14" height="7" rx="3.5" />}
+        {bucket === "month" && <rect x="6" y="6" width="14" height="14" rx="4.5" />}
       </g>
     </svg>
   );
