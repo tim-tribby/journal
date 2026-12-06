@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 
 // A rail of places down the right edge: every chapter arrived at through the
 // 12-key pad, newest at the top, like tabs, in four lists by how long ago it
-// was entered. Each list is headed by its shape: a circle for the hour, a
-// rounded square with a dot in its corner for the day, with a bar inside for
-// the week, and with a rounded square inside for everything older. Touch a
+// was entered. Each list is headed by its shape, a solid rounded square with a
+// mark cut out: a circle for the hour, a dot in the corner for the day, a bar
+// for the week, and a rounded square for everything older. Touch a
 // place to go there; drag along the rail and each place goes as the finger
 // enters it.
 
@@ -38,14 +38,17 @@ export const withPlace = (places, place) => [{ ...place, at: Date.now() }, ...pl
 const H = 3600e3, D = 24 * H, W = 7 * D;
 const bucketOf = (at, now) => { const age = now - at; return age < H ? "hour" : age < D ? "day" : age < W ? "week" : "month"; };
 
+// solid shapes: a filled rounded square with the bucket's mark cut out of it
 function Shape({ bucket }) {
-  const sq = <rect x="3" y="3" width="20" height="20" rx="6" />;
   return (
-    <svg viewBox="0 0 26 26" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-      {bucket === "hour" && <circle cx="13" cy="13" r="10" />}
-      {bucket === "day" && <>{sq}<circle cx="18.5" cy="7.5" r="2.2" fill="currentColor" stroke="none" /></>}
-      {bucket === "week" && <>{sq}<rect x="6" y="8.5" width="14" height="9" rx="1" /></>}
-      {bucket === "month" && <>{sq}<rect x="6.5" y="6.5" width="13" height="13" rx="4" /></>}
+    <svg viewBox="0 0 26 26" width="26" height="26" fill="currentColor" aria-hidden="true">
+      <rect x="2" y="2" width="22" height="22" rx="7" />
+      <g fill="#2b3031">
+        {bucket === "hour" && <circle cx="13" cy="13" r="5.5" />}
+        {bucket === "day" && <circle cx="18" cy="8" r="2.6" />}
+        {bucket === "week" && <rect x="6.5" y="9.5" width="13" height="7" rx="1" />}
+        {bucket === "month" && <rect x="7" y="7" width="12" height="12" rx="4" />}
+      </g>
     </svg>
   );
 }
