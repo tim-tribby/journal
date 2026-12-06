@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 // A rail of places down the right edge: every chapter arrived at through the
 // 12-key pad, newest at the top, like tabs, in four lists by how long ago it
 // was entered. Each list is headed by its shape, a solid rounded square with a
-// mark cut out: a circle for the hour, a dot in the corner for the day, a bar
+// mark cut out: a circle for the hour, a dot in the top-left corner for the day, a bar
 // for the week, and a rounded square for everything older. Touch a
 // place to go there; drag along the rail and each place goes as the finger
 // enters it.
@@ -45,8 +45,8 @@ function Shape({ bucket }) {
       <rect x="2" y="2" width="22" height="22" rx="7" />
       <g fill="#2b3031">
         {bucket === "hour" && <circle cx="13" cy="13" r="5.5" />}
-        {bucket === "day" && <circle cx="18" cy="8" r="2.6" />}
-        {bucket === "week" && <rect x="6.5" y="9.5" width="13" height="7" rx="1" />}
+        {bucket === "day" && <circle cx="8.5" cy="8.5" r="3.4" />}
+        {bucket === "week" && <rect x="6.5" y="7.5" width="13" height="7" rx="3.5" />}
         {bucket === "month" && <rect x="7" y="7" width="12" height="12" rx="4" />}
       </g>
     </svg>
