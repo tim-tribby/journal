@@ -9,7 +9,27 @@ import { useEffect, useRef, useState } from "react";
 
 const KEY = "gospels.places";
 const MAX = 14;                                              // the rail shows this many at most
-export const loadPlaces = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]"); } catch { return []; } };
+// a few sample places from earlier days, weeks and months are added once, so every bucket's shape can be seen before the rail has that much history
+const SAMPLED = "gospels.places.sampled";
+const SAMPLES = (now) => [
+  { bookId: "psalms", bookName: "Psalms", chapter: 23, at: now - 5 * 3600e3 },
+  { bookId: "john", bookName: "John", chapter: 3, at: now - 9 * 3600e3 },
+  { bookId: "genesis", bookName: "Genesis", chapter: 1, at: now - 2 * 86400e3 },
+  { bookId: "isaiah", bookName: "Isaiah", chapter: 53, at: now - 4 * 86400e3 },
+  { bookId: "romans", bookName: "Romans", chapter: 8, at: now - 12 * 86400e3 },
+  { bookId: "revelation", bookName: "Revelation", chapter: 21, at: now - 40 * 86400e3 },
+];
+export const loadPlaces = () => {
+  let places = []; try { places = JSON.parse(localStorage.getItem(KEY) ?? "[]"); } catch {}
+  try {
+    if (!localStorage.getItem(SAMPLED)) {
+      const now = Date.now();
+      places = [...places, ...SAMPLES(now).filter((x) => !places.some((p) => p.bookId === x.bookId && p.chapter === x.chapter))].sort((a, b) => b.at - a.at);
+      localStorage.setItem(SAMPLED, "1"); localStorage.setItem(KEY, JSON.stringify(places));
+    }
+  } catch {}
+  return places;
+};
 export const savePlaces = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch {} };
 // the same chapter again moves to the top with a fresh time
 export const withPlace = (places, place) => [{ ...place, at: Date.now() }, ...places.filter((p) => !(p.bookId === place.bookId && p.chapter === place.chapter))].slice(0, 40);
