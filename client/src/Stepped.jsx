@@ -16,7 +16,7 @@ import { useCurrentSection, useDivisions } from "./Keypad.jsx";
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export default function Stepped({ api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter }) {
+export default function Stepped({ api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter, onArrive }) {
   const { divisions, bookStart } = useDivisions(books, sections);
   const cur = useCurrentSection(sections, mainRef, scrollRef);   // only to know there is a page to stand on
   const [pick, setPick] = useState({ level: "div", div: null, book: null });   // the path chosen so far (names / ids) and the level on show
@@ -85,7 +85,7 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
     } else {
       if (showGroups && groups[s.gidx]?.bookId === book.id) crumbs.push({ label: groups[s.gidx].name, go: () => setPick({ ...pick, level: "group" }) });
       const maxCh = book.chapters.length;
-      const send = (n) => { setTyped(0); if (n > 0) { onChapter?.(book.id, clamp(n, 1, maxCh)); close(); setPick({ level: "div", div: null, book: null }); } };   // arrived: the pad goes away and starts over from the Bible next time
+      const send = (n) => { setTyped(0); if (n > 0) { onChapter?.(book.id, clamp(n, 1, maxCh)); onArrive?.(book.id, clamp(n, 1, maxCh)); close(); setPick({ level: "div", div: null, book: null }); } };   // arrived: the pad goes away and starts over from the Bible next time
       const type = (d) => { const n = typed * 10 + d; if (n === 0) return; if (n * 10 > maxCh) send(n); else setTyped(n); };
       const digit = (d) => ({ key: d, label: String(d), big: true, go: () => type(d) });
       keys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(digit);

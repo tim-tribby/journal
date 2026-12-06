@@ -1,0 +1,65 @@
+import { useEffect, useRef, useState } from "react";
+
+// A rail of places down the right edge: every chapter arrived at through the
+// 12-key pad, newest at the top, like tabs. Each is drawn by how long ago it
+// was entered: a circle within the hour, a rounded square with a dot in its
+// corner within the day, with a bar inside within the week, and with a
+// rounded square inside beyond that. Touch a place to go there; drag along
+// the rail and each place goes as the finger enters it.
+
+const KEY = "gospels.places";
+const MAX = 14;                                              // the rail shows this many at most
+export const loadPlaces = () => { try { return JSON.parse(localStorage.getItem(KEY) ?? "[]"); } catch { return []; } };
+export const savePlaces = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch {} };
+// the same chapter again moves to the top with a fresh time
+export const withPlace = (places, place) => [{ ...place, at: Date.now() }, ...places.filter((p) => !(p.bookId === place.bookId && p.chapter === place.chapter))].slice(0, 40);
+
+const H = 3600e3, D = 24 * H, W = 7 * D;
+const bucketOf = (at, now) => { const age = now - at; return age < H ? "hour" : age < D ? "day" : age < W ? "week" : "month"; };
+
+function Shape({ bucket }) {
+  const sq = <rect x="3" y="3" width="20" height="20" rx="6" />;
+  return (
+    <svg viewBox="0 0 26 26" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      {bucket === "hour" && <circle cx="13" cy="13" r="10" />}
+      {bucket === "day" && <>{sq}<circle cx="18.5" cy="7.5" r="2.2" fill="currentColor" stroke="none" /></>}
+      {bucket === "week" && <>{sq}<rect x="6" y="8.5" width="14" height="9" rx="1" /></>}
+      {bucket === "month" && <>{sq}<rect x="6.5" y="6.5" width="13" height="13" rx="4" /></>}
+    </svg>
+  );
+}
+const abbr = (name) => { const m = name.match(/^(\d\s)?(\S+)/); return `${m?.[1] ?? ""}${(m?.[2] ?? name).slice(0, 3)}`; };
+
+export default function Places({ places, onGo, hidden = false }) {
+  const [now, setNow] = useState(Date.now());
+  const [active, setActive] = useState(null);                // key of the place under the finger (its name shows beside it)
+  const touch = useRef(null), hide = useRef(0);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60e3); return () => clearInterval(t); }, []);
+  const shown = places.slice(0, MAX);
+  const keyOf = (p) => `${p.bookId}-${p.chapter}`;
+  const under = (x, y) => document.elementsFromPoint(x, y).find((el) => el.classList?.contains("place"))?.dataset.key ?? null;
+  const enter = (k) => {
+    const g = touch.current; if (!k || !g || g.last === k) return;
+    g.last = k; setActive(k);
+    const p = shown.find((x) => keyOf(x) === k); if (p) onGo?.(p);
+  };
+  const down = (e) => { e.stopPropagation(); e.preventDefault(); clearTimeout(hide.current); e.currentTarget.setPointerCapture?.(e.pointerId); touch.current = { id: e.pointerId, last: null }; enter(under(e.clientX, e.clientY)); };
+  const move = (e) => { if (touch.current?.id === e.pointerId) enter(under(e.clientX, e.clientY)); };
+  const up = (e) => { if (touch.current?.id !== e.pointerId) return; touch.current = null; hide.current = setTimeout(() => setActive(null), 900); };
+  if (hidden || !shown.length) return null;
+  let lastBucket = null;
+  return (
+    <div className="places" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      {shown.map((p) => {
+        const b = bucketOf(p.at, now), gap = lastBucket && lastBucket !== b; lastBucket = b;
+        const k = keyOf(p);
+        return (
+          <div key={k} data-key={k} className={`place ${b} ${gap ? "gap" : ""} ${active === k ? "active" : ""}`}>
+            <span className="place-name">{p.bookName} {p.chapter}</span>
+            <span className="place-icon"><Shape bucket={b} /><b className={p.chapter >= 100 ? "three" : undefined}>{p.chapter}</b></span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

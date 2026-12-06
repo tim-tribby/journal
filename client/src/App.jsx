@@ -5,6 +5,7 @@ import Trackpad from "./Trackpad.jsx";
 import Dials from "./Dials.jsx";
 import Keypad from "./Keypad.jsx";
 import Stepped from "./Stepped.jsx";
+import Places, { loadPlaces, savePlaces, withPlace } from "./Places.jsx";
 import Overlay from "./Overlay.jsx";
 import Hints from "./Hints.jsx";
 import NavRail from "./NavRail.jsx";
@@ -480,6 +481,13 @@ export default function App() {
       requestAnimationFrame(() => focusVerse(el));
     });
   };
+  // places arrived at through the 12-key pad, for the rail on the right
+  const [places, setPlaces] = useState(loadPlaces);
+  useEffect(() => { savePlaces(places); }, [places]);
+  const arrive = (bookId, chapter) => {
+    const b = books?.find((x) => x.id === bookId); if (!b) return;
+    setPlaces((ps) => withPlace(ps, { bookId, bookName: b.name, chapter }));
+  };
   const jumpSection = (index) => {
     setNav(null); setFocus(null); setHole(null);
     requestAnimationFrame(() => {
@@ -948,8 +956,9 @@ export default function App() {
       <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} hidden={settings.bodyScroll}
         redirect={(dy) => { if (!coverRef.current?.classList.contains("on")) return false; coverScrollBy(dy); return true; }} />
       {settings.bottomView === "dial" && <Dials sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} lockLanes={!!settings.dialLock} />}
-      {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
+      {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} onArrive={arrive} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
       {settings.bottomView === "buttons" && !settings.keysStepped && <Keypad api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
+      {settings.bottomView === "buttons" && settings.keysStepped && <Places places={places} onGo={(p) => jumpChapter(p.bookId, p.chapter)} hidden={!!nav || (!!peek && !peek.leaving)} />}
       <Settings settings={settings} onChange={setSettings} />
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
     </>
