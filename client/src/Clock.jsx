@@ -121,8 +121,11 @@ export default function Clock({ places, flash = null, events = [], books, mainRe
     <div className={`clock ${stack ? "stacked" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {RING && <svg className="clock-ring" viewBox={`0 0 ${BOX} ${BOX}`} width={BOX} height={BOX} aria-hidden="true">
         <defs><path id="clock-lane-ch" d={lanePath(CH_R)} /><path id="clock-lane-book" d={lanePath(BOOK_R)} /></defs>
-        <circle cx={cx} cy={cy} r={CH_R} className="clock-ring-band" />
-        <circle cx={cx} cy={cy} r={BOOK_R} className="clock-ring-band inner" />
+        {/* the lanes as solid discs, outer first, with a solid separator at each edge: outer border, between the lanes, and against the face */}
+        <circle cx={cx} cy={cy} r={CH_R + 11} className="clock-ring-band" />
+        <circle cx={cx} cy={cy} r={BOOK_R + 11} className="clock-ring-band inner" />
+        <circle cx={cx} cy={cy} r={BOOK_R - 11} className="clock-ring-band hub" />
+        {[CH_R + 11, BOOK_R + 11, BOOK_R - 11].map((r) => <circle key={r} cx={cx} cy={cy} r={r} className="clock-ring-sep" />)}
         {chSlots.map(({ n, off }) => (
           <text key={n} className={`clock-ring-ch ${n === at.chapter ? "cur" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => onChapter?.(at.bookId, n)}>
             <textPath href="#clock-lane-ch" startOffset={off.toFixed(1)} textAnchor="middle">{n}</textPath>
