@@ -495,8 +495,8 @@ export default function App() {
     setEvents((es) => [{ bookId, bookName: b.name, chapter, at: Date.now(), dur: 0 }, ...es].slice(0, 600));
   };
   // the clock's minutes. A rest is the same chapter under the middle of the screen for a few seconds; every second of a
-  // rest is credited to the chapter in the clock minute it falls in, and each minute's line stands for the chapter
-  // rested on longest within it: a new rest takes the minute as soon as it begins if the minute has no line yet, and
+  // rest is credited to the chapter in the clock minute the rest began in (a rest running on across minutes keeps its
+  // start tick and makes no more lines), and each minute's line stands for the longest rest begun within it: a new rest takes the minute as soon as it begins if the minute has no line yet, and
   // otherwise only once it has outlasted the line there. A line that is made or replaced is lit briefly.
   // (A rest of 20s is also an arrival for the places and the hours' log, with its reading time added on.)
   const [minutes, setMinutes] = useState(loadMinutes);
@@ -513,8 +513,9 @@ export default function App() {
       if (key !== r.done && now - r.since >= 20e3) { r.done = key; arrive(bookId, chapter); }
       else if (key === r.done) setEvents((es) => { const i = es.findIndex((e) => `${e.bookId}:${e.chapter}` === key); return i < 0 ? es : es.map((e, j) => (j === i ? { ...e, dur: (e.dur ?? 0) + TICK_MS } : e)); });
       // credit this second of rest to the minute, and see whether the chapter now holds it
-      const minute = Math.floor(now / 60e3), tally = r.tally.get(minute) ?? new Map(); r.tally.set(minute, tally);
-      const mine = tally.get(key) ?? { dur: 0, at: Math.max(r.since, minute * 60e3), bookId, bookName: b.name, chapter }; mine.dur += TICK_MS; tally.set(key, mine);
+      // the whole rest belongs to the minute it began in, however long it runs on: one line, at its start tick
+      const minute = Math.floor(r.since / 60e3), tally = r.tally.get(minute) ?? new Map(); r.tally.set(minute, tally);
+      const mine = tally.get(key) ?? { dur: 0, at: r.since, bookId, bookName: b.name, chapter }; mine.dur += TICK_MS; tally.set(key, mine);
       for (const m of r.tally.keys()) if (m < minute - 2) r.tally.delete(m);
       const ms = minutesRef.current, held = ms.find((x) => x.minute === minute);
       if (held && held.key === key) setMinutes(ms.map((x) => (x === held ? { ...x, dur: mine.dur } : x)));
