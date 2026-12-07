@@ -111,7 +111,7 @@ export default function Clock({ places, events = [], books, mainRef, scrollRef, 
             <textPath href="#clock-ring-path" startOffset={off.toFixed(1)} textAnchor="middle">{n}</textPath>
           </text>
         ))}
-      </svg>
+      </svg>}
       <div className="clock-stack">
         {list.map((p, i) => { const k = keyOf(p), t = new Date(p.at); return (
           <div key={k} data-key={k} className={`clock-item ${active === k ? "active" : ""}`} style={{ "--i": i }}>
