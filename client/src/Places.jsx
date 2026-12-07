@@ -31,6 +31,9 @@ export const loadPlaces = () => {
   } catch {}
   return places;
 };
+const EVENTS = "gospels.events";                              // every arrival, with the reading time that followed it
+export const loadEvents = () => { try { return JSON.parse(localStorage.getItem(EVENTS) ?? "[]"); } catch { return []; } };
+export const saveEvents = (e) => { try { localStorage.setItem(EVENTS, JSON.stringify(e)); } catch {} };
 export const savePlaces = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch {} };
 // the same chapter again moves to the top with a fresh time
 export const withPlace = (places, place) => [{ ...place, at: Date.now() }, ...places.filter((p) => !(p.bookId === place.bookId && p.chapter === place.chapter))].slice(0, 40);
