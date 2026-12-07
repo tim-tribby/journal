@@ -55,6 +55,7 @@ export default function Clock({ places, onGo, hidden = false }) {
           {recent.map((p) => { const m = new Date(p.at), deg = (m.getMinutes() + m.getSeconds() / 60) * 6; return (
             <g key={keyOf(p)} transform={`rotate(${deg} 22 22)`}><line x1="22" y1="1.5" x2="22" y2="5.5" className="clock-event" /></g>   /* a line in from the rim at the event's minute; it reaches further in under a finger */
           ); })}
+          {[[12, 0], [3, 90], [6, 180], [9, 270]].map(([n, a]) => <text key={n} x={22 + 9 * Math.sin((a * Math.PI) / 180)} y={22 - 9 * Math.cos((a * Math.PI) / 180)} className="clock-hour">{n}</text>)}   {/* the quarter hours, as far from the centre as the hour hand reaches */}
           <g className="clock-hands" stroke="currentColor">{hand(hr * 30, 9, 1.4)}{hand(min * 6, 14, 1)}</g>
           <circle cx="22" cy="22" r="1.1" fill="currentColor" />
         </svg>

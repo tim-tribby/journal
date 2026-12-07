@@ -572,8 +572,9 @@ main.body-scroll { cursor: grab; }
 .clock-face svg { width: 100%; height: 100%; }
 .clock-face { color: #c9ccc8; background: #363b3c; cursor: pointer; outline: 1px solid rgba(255, 255, 255, 0.07); outline-offset: 3px; }   /* a hair of a ring, a little off the face */
 .clock-event { stroke: #ffe9b8; stroke-width: 0.8; stroke-linecap: round; }
-.clock-stack { display: flex; flex-direction: column-reverse; align-items: flex-end; align-self: stretch; pointer-events: none; }   /* the lines sit flush with the right edge of the clock, at the screen's edge */
-.clock.stacked .clock-stack { pointer-events: auto; }
+.clock-hour { font: 500 3.6px "Inter", system-ui, sans-serif; fill: currentColor; text-anchor: middle; dominant-baseline: central; }
+.clock-stack { display: flex; flex-direction: column-reverse; align-items: flex-end; align-self: stretch; pointer-events: none; transition: transform 0.22s cubic-bezier(.2,.8,.2,1); }
+.clock.stacked .clock-stack { pointer-events: auto; transform: translateX(calc(12px - var(--size) / 2)); }   /* pressed, the lines slide left over the clock's centre, under the finger's path, clear of the edge */
 /* each event is a thin line that comes up out of the clock on a touch, the most recent first; it names itself under the finger */
 .clock-item { --pitch: 22px; display: flex; align-items: center; justify-content: flex-end; gap: 10px; height: var(--pitch); opacity: 0; transform: translateY(calc(var(--pitch) * (var(--i) + 1) + var(--size) / 2)); transition: transform 0.22s cubic-bezier(.2,.8,.2,1), opacity 0.15s; transition-delay: calc(var(--i) * 18ms); }
 .clock.stacked .clock-item { opacity: 1; transform: none; }
