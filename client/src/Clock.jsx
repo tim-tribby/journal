@@ -18,7 +18,7 @@ import { verseAtY, viewH } from "./interaction/dom.js";
 // to that chapter.
 
 const SLOT = 26;                                              // arc length per chapter number
-const RING_R = 73;                                            // the ring's centreline, from the clock's centre
+const RING_R = 66;                                            // the ring's centreline, from the clock's centre
 const BOX = 220;                                              // the SVG square the ring is drawn in, hung off the screen corner
 
 const H = 3600e3;

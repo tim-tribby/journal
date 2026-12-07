@@ -594,6 +594,6 @@ main.body-scroll { cursor: grab; }
 .clock-hitem .clock-when { color: #8c9a94; }
 /* the chapter ring around the clock: a square hung off the screen corner, so the ring clips at the right and bottom edges */
 .clock-ring { position: absolute; right: calc(0px - var(--gap)); bottom: calc(0px - var(--gap)); width: 220px; height: 220px; pointer-events: none; overflow: visible; }
-.clock-ring-band { fill: none; stroke: rgba(255, 255, 255, 0.045); stroke-width: 22px; }
+.clock-ring-band { fill: none; stroke: #303536; stroke-width: 22px; }
 .clock-ring-ch { font: 500 11px "Inter", system-ui, sans-serif; fill: #8f9596; pointer-events: bounding-box; cursor: pointer; dominant-baseline: central; }
 .clock-ring-ch.cur { fill: #ffe9b8; font-weight: 600; }
