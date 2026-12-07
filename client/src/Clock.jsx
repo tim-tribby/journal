@@ -17,6 +17,7 @@ import { verseAtY, viewH } from "./interaction/dom.js";
 // diagonal, with the fraction read so far already past it. Tap a number to go
 // to that chapter.
 
+const RING = false;                                           // the chapter ring is off for now; set true to bring it back
 const SLOT = 26;                                              // arc length per chapter number
 const RING_R = 66;                                            // the ring's centreline, from the clock's centre
 const BOX = 220;                                              // the SVG square the ring is drawn in, hung off the screen corner
@@ -45,6 +46,7 @@ export default function Clock({ places, events = [], books, mainRef, scrollRef, 
   // the chapter being read and how far through it, kept up with the scroll
   const [at, setAt] = useState(null);                         // { bookId, chapter, frac }
   useEffect(() => {
+    if (!RING) return;
     let raf = 0;
     const compute = () => {
       raf = 0; const m = mainRef?.current; if (!m) return;
@@ -101,7 +103,7 @@ export default function Clock({ places, events = [], books, mainRef, scrollRef, 
   if (at && nCh) for (let n = 1; n <= nCh; n++) { const off = mark + (n - at.chapter - at.frac) * SLOT; if (off > 0 && off < RING_R * Math.PI * 1.5) slots.push({ n, off }); }
   return (
     <div className={`clock ${stack ? "stacked" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
-      <svg className="clock-ring" viewBox={`0 0 ${BOX} ${BOX}`} width={BOX} height={BOX} aria-hidden="true">
+      {RING && <svg className="clock-ring" viewBox={`0 0 ${BOX} ${BOX}`} width={BOX} height={BOX} aria-hidden="true">
         <defs><path id="clock-ring-path" d={ringPath} /></defs>
         <circle cx={cx} cy={cy} r={RING_R} className="clock-ring-band" />
         {slots.map(({ n, off }) => (
