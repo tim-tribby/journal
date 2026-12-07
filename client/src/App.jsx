@@ -6,7 +6,7 @@ import Dials from "./Dials.jsx";
 import Keypad from "./Keypad.jsx";
 import Stepped from "./Stepped.jsx";
 import { loadPlaces, savePlaces, withPlace, loadEvents, saveEvents, loadMinutes, saveMinutes } from "./Places.jsx";
-const TICK_MS = 1000, REST_MS = 3000, REST_SLOP = 2, FLASH_MS = 1500;   // the clock's minutes: how often a rest is credited, how long a stop takes to count as a rest, how far the scroll may drift and still be the same rest, how long a new line is lit   // the strip itself is hidden for now; the events show on the clock
+const TICK_MS = 200, REST_MS = 400, REST_SLOP = 2, FLASH_MS = 1500;   // the clock's minutes: how often a rest is credited, how long a stop takes to count as a rest, how far the scroll may drift and still be the same rest, how long a new line is lit   // the strip itself is hidden for now; the events show on the clock
 import Clock from "./Clock.jsx";
 import Overlay from "./Overlay.jsx";
 import Hints from "./Hints.jsx";
@@ -494,7 +494,7 @@ export default function App() {
     setPlaces((ps) => withPlace(ps, { bookId, bookName: b.name, chapter }));
     setEvents((es) => [{ bookId, bookName: b.name, chapter, at: Date.now(), dur: 0 }, ...es].slice(0, 600));
   };
-  // the clock's minutes. A rest is the scroll standing still for a few seconds: its position is the scroll offset. Every
+  // the clock's minutes. A rest is the scroll standing still (for a beat, so a pause mid-swipe is not one): its position is the scroll offset. Every
   // second of a rest is credited to it in the clock minute the rest began in (a rest running on across minutes keeps its
   // start tick and makes no more lines), and each minute's line stands for the longest rest begun within it: a new rest
   // takes the minute as soon as it begins if the minute has no line yet, and otherwise only once it has outlasted the
@@ -507,7 +507,7 @@ export default function App() {
   useEffect(() => {
     const t = setInterval(() => {
       const now = Date.now(), r = rest.current, y = Math.round(scrollRef.current?.y ?? 0);
-      const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight * 0.45)?.closest(".section");
+      const el = (mainRef.current && domHelpers.verseAtY(mainRef.current, domHelpers.viewH() * 0.45)?.closest(".section")) ?? null;   // the nearest section to the middle, even when a heading or gap is there
       const bookId = el?.dataset.book, chapter = Number(el?.dataset.chapter), b = bookId && books?.find((x) => x.id === bookId);
       // the chapter rested on, for the places and the hours' log
       const ck = b ? `${bookId}:${chapter}` : null;

@@ -576,10 +576,10 @@ main.body-scroll { cursor: grab; }
 .clock-event.flash { animation: clock-flash 1.5s ease-out; }   /* a line just made or replaced lights for a moment */
 @keyframes clock-flash { 0%, 60% { stroke: #ffffff; stroke-width: 1.8; transform: scaleY(2.4); } 100% { stroke: #ffe9b8; stroke-width: 0.8; transform: none; } }   /* the mark on the face reaches in while its event is under the finger */
 .clock-hourmark { stroke: #8c9a94; stroke-width: 0.8; stroke-linecap: round; }   /* the hours in a duller, cooler tone than the minutes */
-.clock-stack { position: relative; z-index: 1; display: flex; flex-direction: column-reverse; align-items: flex-end; align-self: stretch; pointer-events: none; }   /* above the rings, so a label reads over them */   /* the lines sit flush with the right edge of the clock, at the screen's edge */
+.clock-stack { position: relative; z-index: 1; display: flex; flex-direction: column-reverse; align-items: flex-end; align-self: stretch; margin-bottom: 38px; pointer-events: none; }   /* the column starts clear of the rings' top at the screen edge; above them in stacking, so a label reads over them */   /* the lines sit flush with the right edge of the clock, at the screen's edge */
 .clock.stacked .clock-stack { pointer-events: auto; }
 /* each event is a thin line that comes up out of the clock on a touch, the most recent first; it names itself under the finger */
-.clock-item { --pitch: 22px; display: flex; align-items: center; justify-content: flex-end; gap: 10px; height: var(--pitch); opacity: 0; transform: translateY(calc(var(--pitch) * (var(--i) + 1) + var(--size) / 2)); transition: transform 0.22s cubic-bezier(.2,.8,.2,1), opacity 0.15s; transition-delay: calc(var(--i) * 18ms); }
+.clock-item { --pitch: 22px; display: flex; align-items: center; justify-content: flex-end; gap: 10px; height: var(--pitch); opacity: 0; transform: translateY(calc(var(--pitch) * (var(--i) + 1))); transition: transform 0.22s cubic-bezier(.2,.8,.2,1), opacity 0.15s; transition-delay: calc(var(--i) * 18ms); }
 .clock.stacked .clock-item { opacity: 1; transform: none; }
 .clock-line { display: block; width: 24px; height: 1px; background: #ffe9b8; border-radius: 1px; transition: width 0.12s; }
 .clock-item.active .clock-line { width: 36px; height: 2px; }
