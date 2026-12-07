@@ -71,8 +71,8 @@ export default function Places({ places, onGo, hidden = false }) {
   const down = (e) => { e.stopPropagation(); e.preventDefault(); clearTimeout(hide.current); e.currentTarget.setPointerCapture?.(e.pointerId); touch.current = { id: e.pointerId, last: null }; enter(under(e.clientX, e.clientY)); };
   const move = (e) => { if (touch.current?.id === e.pointerId) enter(under(e.clientX, e.clientY)); };
   const up = (e) => { if (touch.current?.id !== e.pointerId) return; touch.current = null; hide.current = setTimeout(() => setActive(null), 900); };
-  if (hidden || !shown.length) return null;
-  const lists = ["hour", "day", "week", "month"].map((b) => ({ b, items: shown.filter((p) => bucketOf(p.at, now) === b) })).filter((l) => l.items.length);
+  if (hidden) return null;
+  const lists = ["hour", "day", "week", "month"].map((b) => ({ b, items: shown.filter((p) => bucketOf(p.at, now) === b) }));
   return (
     <div className="places" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {lists.map(({ b, items }) => (
