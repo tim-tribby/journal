@@ -572,7 +572,7 @@ main.body-scroll { cursor: grab; }
 .clock-face svg { width: 100%; height: 100%; }
 .clock-face { color: #c9ccc8; background: #363b3c; cursor: pointer; outline: 1px solid rgba(255, 255, 255, 0.07); outline-offset: 3px; }   /* a hair of a ring, a little off the face */
 .clock-event { stroke: #ffe9b8; stroke-width: 0.8; stroke-linecap: round; }
-.clock-hourmark { stroke: #d9c48f; stroke-width: 1.4; stroke-linecap: round; }
+.clock-hourmark { stroke: #8c9a94; stroke-width: 0.8; stroke-linecap: round; }   /* the hours in a duller, cooler tone than the minutes */
 .clock-stack { display: flex; flex-direction: column-reverse; align-items: flex-end; align-self: stretch; pointer-events: none; }   /* the lines sit flush with the right edge of the clock, at the screen's edge */
 .clock.stacked .clock-stack { pointer-events: auto; }
 /* each event is a thin line that comes up out of the clock on a touch, the most recent first; it names itself under the finger */
@@ -588,6 +588,7 @@ main.body-scroll { cursor: grab; }
 .clock.stacked .clock-hours { pointer-events: auto; }
 .clock-hitem { --pitch: 22px; position: relative; width: var(--pitch); height: 24px; display: flex; align-items: center; justify-content: center; opacity: 0; transform: translateX(calc(var(--pitch) * (var(--i) + 1) + var(--size) / 2)); transition: transform 0.22s cubic-bezier(.2,.8,.2,1), opacity 0.15s; transition-delay: calc(var(--i) * 18ms); }
 .clock.stacked .clock-hitem { opacity: 1; transform: none; }
-.clock-vline { display: block; width: 1px; height: 24px; background: #d9c48f; border-radius: 1px; transition: height 0.12s; }
+.clock-vline { display: block; width: 1px; height: 24px; background: #8c9a94; border-radius: 1px; transition: height 0.12s; }
 .clock-hitem.active .clock-vline { height: 36px; width: 2px; }
-.clock-hitem .clock-label { position: absolute; bottom: calc(100% + 8px); right: 0; }
+.clock-hitem .clock-label { position: absolute; bottom: calc(100% + 8px); right: 0; color: #c3cdc7; }
+.clock-hitem .clock-when { color: #8c9a94; }
