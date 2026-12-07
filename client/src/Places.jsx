@@ -36,7 +36,7 @@ export const savePlaces = (p) => { try { localStorage.setItem(KEY, JSON.stringif
 export const withPlace = (places, place) => [{ ...place, at: Date.now() }, ...places.filter((p) => !(p.bookId === place.bookId && p.chapter === place.chapter))].slice(0, 40);
 
 const H = 3600e3, D = 24 * H, W = 7 * D;
-const bucketOf = (at, now) => { const age = now - at; return age < H ? "hour" : age < D ? "day" : age < W ? "week" : "month"; };
+export const bucketOf = (at, now) => { const age = now - at; return age < H ? "hour" : age < D ? "day" : age < W ? "week" : "month"; };
 
 // solid shapes: a filled rounded square with the bucket's mark cut out of it
 function Shape({ bucket }) {
