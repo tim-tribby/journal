@@ -602,7 +602,7 @@ main.body-scroll { cursor: grab; }
 .clock-ring-band.inner { stroke: #2e3435; }
 .clock-ring-hub { fill: #2e3435; pointer-events: auto; touch-action: none; }
 .clock-ring-edge { fill: none; stroke: #434a4c; stroke-width: 1px; pointer-events: none; }   /* a soft lighter rim, the only hard edge */
-.clock-face { opacity: calc(1 - var(--t, 0)); transform: scale(calc(1 - 0.15 * var(--t, 0))); }   /* the face fades as the strip opens */
+.clock-face { transform: scale(calc(1 - 0.06 * var(--press, 0))); }   /* the face shrinks a little with the rings under a finger; it stays at the far right when the strip is open */
 .clock.opening .clock-face { pointer-events: none; }
 .clock.opening .clock-stack { display: none; }
 .clock-ring-ch { font: 500 11.5px "Inter", system-ui, sans-serif; fill: #9aa09f; letter-spacing: 0.02em; pointer-events: none; }
