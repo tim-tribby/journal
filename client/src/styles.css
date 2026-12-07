@@ -571,11 +571,14 @@ main.body-scroll { cursor: grab; }
 .clock-face { width: var(--size); height: var(--size); border-radius: 50%; display: flex; }
 .clock-face svg { width: 100%; height: 100%; }
 .clock-face { color: #c9ccc8; background: #363b3c; cursor: pointer; outline: 1px solid rgba(255, 255, 255, 0.07); outline-offset: 3px; }   /* a hair of a ring, a little off the face */
-.clock-event { stroke: #ffe9b8; stroke-width: 0.8; stroke-linecap: round; transform-box: fill-box; transform-origin: center top; transition: transform 0.25s cubic-bezier(.2,.8,.2,1); }
-.clock.pressed .clock-event { transform: scaleY(3.5); }   /* under a finger the lines reach in toward the centre */
-.clock-stack { display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 6px; opacity: 0; transform: translateY(8px); transition: opacity 0.15s, transform 0.15s; pointer-events: none; }
-.clock.stacked .clock-stack { opacity: 1; transform: none; pointer-events: auto; }
-.clock-item { display: flex; align-items: baseline; gap: 8px; min-width: 44px; justify-content: flex-end; padding: 7px 10px; border-radius: 8px; background: #363b3c; border: 1px solid rgba(255, 255, 255, 0.09); font: 500 12px/1 "Inter", system-ui, sans-serif; color: #a3a9aa; white-space: nowrap; }
-.clock-when { font-size: 10px; color: #6b7273; font-variant-numeric: tabular-nums; }
-.clock-item.active { color: #ffe9b8; background: #4a4738; border-color: rgba(255, 233, 184, 0.3); }
-.clock-item.active .clock-when { color: #b9a97a; }
+.clock-event { stroke: #ffe9b8; stroke-width: 0.8; stroke-linecap: round; }
+.clock-stack { display: flex; flex-direction: column-reverse; align-items: flex-end; margin-right: calc(var(--size) / 2 - 20px); pointer-events: none; }
+.clock.stacked .clock-stack { pointer-events: auto; }
+/* each event is a thin line that comes up out of the clock on a touch, the most recent first; it names itself under the finger */
+.clock-item { --pitch: 22px; display: flex; align-items: center; justify-content: flex-end; gap: 10px; height: var(--pitch); opacity: 0; transform: translateY(calc(var(--pitch) * (var(--i) + 1) + var(--size) / 2)); transition: transform 0.22s cubic-bezier(.2,.8,.2,1), opacity 0.15s; transition-delay: calc(var(--i) * 18ms); }
+.clock.stacked .clock-item { opacity: 1; transform: none; }
+.clock-line { display: block; width: 40px; height: 1px; background: #ffe9b8; border-radius: 1px; transition: width 0.12s; }
+.clock-item.active .clock-line { width: 56px; height: 2px; }
+.clock-label { font: 500 12px/1 "Inter", system-ui, sans-serif; color: #ffe9b8; white-space: nowrap; padding: 4px 8px; border-radius: 6px; background: #2b3031; opacity: 0; transform: translateX(6px); transition: opacity 0.12s, transform 0.12s; }
+.clock-item.active .clock-label { opacity: 1; transform: none; }
+.clock-when { font-size: 10px; color: #b9a97a; font-variant-numeric: tabular-nums; margin-right: 2px; }

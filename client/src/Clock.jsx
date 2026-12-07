@@ -3,9 +3,10 @@ import { useEffect, useRef, useState } from "react";
 // A small clock in the bottom-right corner. Its face keeps the time, and the
 // events of the last hour are lines in from its rim at the minute they happened:
 // a chapter arrived at through the keypad, or one read for a while. Put a
-// finger on the clock's centre and draw it upward and the events rise above
-// it in a stack, the most recent nearest the finger; each one the finger
-// crosses becomes the page underneath. Lift to keep the one last crossed.
+// finger on the clock and the events come up out of it as a column of thin
+// lines, the most recent nearest the clock; draw the finger upward and each
+// line it crosses names itself and becomes the page underneath. Lift to keep
+// the one last crossed.
 
 const H = 3600e3;
 const keyOf = (p) => `${p.bookId}:${p.chapter}`;
@@ -14,8 +15,7 @@ const SHOWN = 12;
 export default function Clock({ places, onGo, hidden = false }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 10e3); return () => clearInterval(t); }, []);
-  const [stack, setStack] = useState(false);                  // the events are up above the clock
-  const [pressed, setPressed] = useState(false);              // a finger is on the clock: the event lines reach in
+  const [stack, setStack] = useState(false);                  // the events are up out of the clock
   const [active, setActive] = useState(null);                 // the event under the finger (or last crossed)
   const touch = useRef(null), hide = useRef(0);
   useEffect(() => () => clearTimeout(hide.current), []);
@@ -24,15 +24,14 @@ export default function Clock({ places, onGo, hidden = false }) {
   const enter = (k) => { if (!k || k === active) return; setActive(k); const p = places.find((x) => keyOf(x) === k); if (p) onGo?.(p); };
   const down = (e) => {
     e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); clearTimeout(hide.current);
-    touch.current = { id: e.pointerId, y: e.clientY, up: false }; setActive(null); setPressed(true);
+    touch.current = { id: e.pointerId }; setActive(null); setStack(true);
   };
   const move = (e) => {
     const t = touch.current; if (!t || t.id !== e.pointerId) return;
-    if (!t.up) { if (t.y - e.clientY < 10) return; t.up = true; setStack(true); }
     enter(under(e.clientX, e.clientY));
   };
   const up = (e) => {
-    const t = touch.current; if (!t || t.id !== e.pointerId) return; touch.current = null; setPressed(false);
+    const t = touch.current; if (!t || t.id !== e.pointerId) return; touch.current = null;
     hide.current = setTimeout(() => { setStack(false); setActive(null); }, 700);
   };
   if (hidden) return null;
@@ -42,12 +41,12 @@ export default function Clock({ places, onGo, hidden = false }) {
   const recent = places.filter((p) => now - p.at < H);
   const list = places.slice(0, SHOWN);
   return (
-    <div className={`clock ${stack ? "stacked" : ""} ${pressed ? "pressed" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+    <div className={`clock ${stack ? "stacked" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <div className="clock-stack">
-        {list.map((p) => { const k = keyOf(p), t = new Date(p.at); return (
-          <div key={k} data-key={k} className={`clock-item ${active === k ? "active" : ""}`}>
-            <span className="clock-when">{t.getHours() % 12 || 12}:{String(t.getMinutes()).padStart(2, "0")}</span>
-            <span className="clock-what">{p.bookName} {p.chapter}</span>
+        {list.map((p, i) => { const k = keyOf(p), t = new Date(p.at); return (
+          <div key={k} data-key={k} className={`clock-item ${active === k ? "active" : ""}`} style={{ "--i": i }}>
+            <span className="clock-label"><span className="clock-when">{t.getHours() % 12 || 12}:{String(t.getMinutes()).padStart(2, "0")}</span> {p.bookName} {p.chapter}</span>
+            <span className="clock-line" />
           </div>
         ); })}
       </div>
