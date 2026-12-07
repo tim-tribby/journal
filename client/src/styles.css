@@ -561,13 +561,16 @@ main.body-scroll { cursor: grab; }
 
 /* ---- clock: bottom-right; the last hour's events on its rim, and a stack of them above it under a finger drawn upward ---- */
 .clock {
-  position: absolute; z-index: 15; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 2px);
+  --size: 64px; --corner: 55px;   /* the face sits concentric with the iPhone's screen corner (55pt radius): inset by corner radius minus its own */
+  position: absolute; z-index: 15; right: calc(var(--corner) - var(--size) / 2); bottom: calc(var(--corner) - var(--size) / 2);
   display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .trackpad:not(.hidden) ~ .clock { right: 92px; }
 .keys.steps ~ .clock { display: none; }   /* the pad covers the corner while it is up */
-.clock-face { width: 44px; height: 44px; border-radius: 50%; color: #c9ccc8; background: rgba(43, 48, 49, 0.9); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); cursor: pointer; }
+.clock-face { width: var(--size); height: var(--size); border-radius: 50%; display: flex; }
+.clock-face svg { width: 100%; height: 100%; }
+.clock-face { color: #c9ccc8; background: rgba(43, 48, 49, 0.9); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); cursor: pointer; }
 .clock-rim { fill: none; stroke: rgba(255, 255, 255, 0.14); stroke-width: 1; }
 .clock-tick { fill: #5f6667; }
 .clock-event { fill: #ffe9b8; }
