@@ -21,6 +21,8 @@ const RING = true;                                            // the rings of ch
 const HOURS = false;                                          // the hour lines are off for now; set true to bring them back
 const SLOT = 26;                                              // arc length per chapter number
 const BOOK_R = 66, CH_R = 88;                                 // the lanes' centrelines, from the clock's centre: books inside, chapters outside
+const BOOK_PX = 10.5, CH_PX = 11.5;                           // their type sizes; a lane's text path runs a little inside its centreline so the glyphs sit centred in the band
+const textR = (r, px) => r - px * 0.36;
 const BOOK_GAP = 14;                                          // room between book names along their lane
 const BOX = 240;                                              // the SVG square the ring is drawn in, hung off the screen corner
 
@@ -41,7 +43,7 @@ const haptic = () => {
     tapSwitch.click();
   } catch {}
 };
-const keyOf = (p) => (p.minute != null ? `m${p.minute}` : `${p.bookId}:${p.chapter}`);
+const keyOf = (p) => (p.minute != null ? `m${p.minute}` : `${p.bookId}:${p.chapter}`);   // one line per minute
 const SHOWN = 12;
 let ctx = null;                                               // book names are measured on a canvas in the lane's font (text on a path measures unreliably)
 const measure = () => { ctx ??= document.createElement("canvas").getContext("2d"); ctx.font = '500 10.5px "Inter", system-ui, sans-serif'; return (str) => ctx.measureText(str).width; };
@@ -107,9 +109,9 @@ export default function Clock({ places, flash = null, events = [], books, mainRe
   const cx = BOX - 55, cy = BOX - 55;
   const lanePath = (r) => `M ${cx} ${cy + r} A ${r} ${r} 0 1 1 ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx} ${cy + r}`;
   const visible = (r, off) => off > 0 && off < r * Math.PI * 1.5;
-  const chMark = (CH_R * Math.PI * 3) / 4, chSlots = [];
+  const chMark = (textR(CH_R, CH_PX) * Math.PI * 3) / 4, chSlots = [];
   if (at && nCh) for (let n = 1; n <= nCh; n++) { const off = chMark + (n - at.chapter - at.frac) * SLOT; if (visible(CH_R, off)) chSlots.push({ n, off }); }
-  const bookMark = (BOOK_R * Math.PI * 3) / 4, bookSlots = [];
+  const bookMark = (textR(BOOK_R, BOOK_PX) * Math.PI * 3) / 4, bookSlots = [];
   if (book && books) {
     const w = measure(), bi = books.indexOf(book), through = (at.chapter - 1 + at.frac) / nCh;
     let off = bookMark - through * w(book.name);
@@ -120,7 +122,7 @@ export default function Clock({ places, flash = null, events = [], books, mainRe
   return (
     <div className={`clock ${stack ? "stacked" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {RING && <svg className="clock-ring" viewBox={`0 0 ${BOX} ${BOX}`} width={BOX} height={BOX} aria-hidden="true">
-        <defs><path id="clock-lane-ch" d={lanePath(CH_R)} /><path id="clock-lane-book" d={lanePath(BOOK_R)} /></defs>
+        <defs><path id="clock-lane-ch" d={lanePath(textR(CH_R, CH_PX))} /><path id="clock-lane-book" d={lanePath(textR(BOOK_R, BOOK_PX))} /></defs>
         {/* one solid disc under both lanes, a shade off the page with a soft lighter edge; the inner lane a shade deeper, with no hard line between */}
         <circle cx={cx} cy={cy} r={CH_R + 11} className="clock-ring-band" />
         <circle cx={cx} cy={cy} r={BOOK_R + 11} className="clock-ring-band inner" />

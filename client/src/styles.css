@@ -600,7 +600,7 @@ main.body-scroll { cursor: grab; }
 .clock-ring-band { fill: #32383a; }
 .clock-ring-band.inner { fill: #2e3435; }
 .clock-ring-edge { fill: none; stroke: #434a4c; stroke-width: 1px; }   /* a soft lighter rim, the only hard edge */
-.clock-ring-ch { font: 500 11.5px "Inter", system-ui, sans-serif; fill: #9aa09f; letter-spacing: 0.02em; pointer-events: bounding-box; cursor: pointer; dominant-baseline: central; }
+.clock-ring-ch { font: 500 11.5px "Inter", system-ui, sans-serif; fill: #9aa09f; letter-spacing: 0.02em; pointer-events: bounding-box; cursor: pointer; }
 .clock-ring-ch.cur { fill: #ffe9b8; font-weight: 600; }
-.clock-ring-book { font: 500 10.5px "Inter", system-ui, sans-serif; fill: #868c8c; letter-spacing: 0.01em; pointer-events: bounding-box; cursor: pointer; dominant-baseline: central; }
+.clock-ring-book { font: 500 10.5px "Inter", system-ui, sans-serif; fill: #868c8c; letter-spacing: 0.01em; pointer-events: bounding-box; cursor: pointer; }
 .clock-ring-book.cur { fill: #e6e6e3; font-weight: 600; }

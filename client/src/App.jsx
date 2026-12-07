@@ -6,7 +6,7 @@ import Dials from "./Dials.jsx";
 import Keypad from "./Keypad.jsx";
 import Stepped from "./Stepped.jsx";
 import { loadPlaces, savePlaces, withPlace, loadEvents, saveEvents, loadMinutes, saveMinutes } from "./Places.jsx";
-const TICK_MS = 1000, REST_MS = 3000, FLASH_MS = 1500;       // the clock's minutes: how often a rest is credited, how long a stop takes to count as a rest, how long a new line is lit   // the strip itself is hidden for now; the events show on the clock
+const TICK_MS = 1000, REST_MS = 3000, REST_SLOP = 2, FLASH_MS = 1500;   // the clock's minutes: how often a rest is credited, how long a stop takes to count as a rest, how far the scroll may drift and still be the same rest, how long a new line is lit   // the strip itself is hidden for now; the events show on the clock
 import Clock from "./Clock.jsx";
 import Overlay from "./Overlay.jsx";
 import Hints from "./Hints.jsx";
@@ -494,34 +494,37 @@ export default function App() {
     setPlaces((ps) => withPlace(ps, { bookId, bookName: b.name, chapter }));
     setEvents((es) => [{ bookId, bookName: b.name, chapter, at: Date.now(), dur: 0 }, ...es].slice(0, 600));
   };
-  // the clock's minutes. A rest is the same chapter under the middle of the screen for a few seconds; every second of a
-  // rest is credited to the chapter in the clock minute the rest began in (a rest running on across minutes keeps its
-  // start tick and makes no more lines), and each minute's line stands for the longest rest begun within it: a new rest takes the minute as soon as it begins if the minute has no line yet, and
-  // otherwise only once it has outlasted the line there. A line that is made or replaced is lit briefly.
-  // (A rest of 20s is also an arrival for the places and the hours' log, with its reading time added on.)
+  // the clock's minutes. A rest is the scroll standing still for a few seconds: its position is the scroll offset. Every
+  // second of a rest is credited to it in the clock minute the rest began in (a rest running on across minutes keeps its
+  // start tick and makes no more lines), and each minute's line stands for the longest rest begun within it: a new rest
+  // takes the minute as soon as it begins if the minute has no line yet, and otherwise only once it has outlasted the
+  // line there. A line that is made or replaced is lit briefly. (A rest of 20s on a chapter is also an arrival for the
+  // places and the hours' log, with its reading time added on.)
   const [minutes, setMinutes] = useState(loadMinutes);
   const minutesRef = useRef(minutes); useEffect(() => { minutesRef.current = minutes; saveMinutes(minutes); }, [minutes]);
   const [lineFlash, setLineFlash] = useState(null);           // the clock minute whose line was just made or replaced
-  const rest = useRef({ key: null, since: 0, done: null, tally: new Map() });   // tally: minute → Map(key → { dur, at, book, chapter })
+  const rest = useRef({ y: null, since: 0, doneKey: null, chapterKey: null, chapterSince: 0, tally: new Map() });   // tally: minute → Map(y → { dur, at, ... })
   useEffect(() => {
     const t = setInterval(() => {
+      const now = Date.now(), r = rest.current, y = Math.round(scrollRef.current?.y ?? 0);
       const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight * 0.45)?.closest(".section");
-      const key = el ? `${el.dataset.book}:${el.dataset.chapter}` : null, r = rest.current, now = Date.now();
-      if (key !== r.key) { r.key = key; r.since = now; return; }
-      if (!key || now - r.since < REST_MS) return;
-      const bookId = el.dataset.book, chapter = Number(el.dataset.chapter), b = books?.find((x) => x.id === bookId); if (!b) return;
-      if (key !== r.done && now - r.since >= 20e3) { r.done = key; arrive(bookId, chapter); }
-      else if (key === r.done) setEvents((es) => { const i = es.findIndex((e) => `${e.bookId}:${e.chapter}` === key); return i < 0 ? es : es.map((e, j) => (j === i ? { ...e, dur: (e.dur ?? 0) + TICK_MS } : e)); });
-      // credit this second of rest to the minute, and see whether the chapter now holds it
-      // the whole rest belongs to the minute it began in, however long it runs on: one line, at its start tick
+      const bookId = el?.dataset.book, chapter = Number(el?.dataset.chapter), b = bookId && books?.find((x) => x.id === bookId);
+      // the chapter rested on, for the places and the hours' log
+      const ck = b ? `${bookId}:${chapter}` : null;
+      if (ck !== r.chapterKey) { r.chapterKey = ck; r.chapterSince = now; }
+      else if (ck && ck !== r.doneKey && now - r.chapterSince >= 20e3) { r.doneKey = ck; arrive(bookId, chapter); }
+      else if (ck && ck === r.doneKey) setEvents((es) => { const i = es.findIndex((e) => `${e.bookId}:${e.chapter}` === ck); return i < 0 ? es : es.map((e, j) => (j === i ? { ...e, dur: (e.dur ?? 0) + TICK_MS } : e)); });
+      // the rest: the scroll offset standing still
+      if (r.y === null || Math.abs(y - r.y) > REST_SLOP) { r.y = y; r.since = now; return; }
+      if (now - r.since < REST_MS || !b) return;
       const minute = Math.floor(r.since / 60e3), tally = r.tally.get(minute) ?? new Map(); r.tally.set(minute, tally);
-      const mine = tally.get(key) ?? { dur: 0, at: r.since, bookId, bookName: b.name, chapter }; mine.dur += TICK_MS; tally.set(key, mine);
+      const mine = tally.get(r.since) ?? { dur: 0, at: r.since, y: r.y, bookId, bookName: b.name, chapter }; mine.dur += TICK_MS; tally.set(r.since, mine);
       for (const m of r.tally.keys()) if (m < minute - 2) r.tally.delete(m);
       const ms = minutesRef.current, held = ms.find((x) => x.minute === minute);
-      if (held && held.key === key) setMinutes(ms.map((x) => (x === held ? { ...x, dur: mine.dur } : x)));
+      if (held && held.at === r.since) setMinutes(ms.map((x) => (x === held ? { ...x, dur: mine.dur } : x)));
       else if (!held || mine.dur > held.dur) {
         setLineFlash({ key: `m${minute}`, t: now });
-        setMinutes([{ minute, key, ...mine }, ...ms.filter((x) => x.minute !== minute)].sort((a, c) => c.at - a.at).slice(0, 180));
+        setMinutes([{ minute, ...mine }, ...ms.filter((x) => x.minute !== minute)].sort((a, c) => c.at - a.at).slice(0, 180));
       }
     }, TICK_MS);
     return () => clearInterval(t);
@@ -996,7 +999,7 @@ export default function App() {
         redirect={(dy) => { if (!coverRef.current?.classList.contains("on")) return false; coverScrollBy(dy); return true; }} />
       {settings.bottomView === "dial" && <Dials sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} lockLanes={!!settings.dialLock} />}
       {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} onArrive={arrive} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
-      {settings.bottomView === "buttons" && settings.keysStepped && <Clock places={minutes} flash={lineFlash?.key ?? null} events={events} books={books} mainRef={mainRef} scrollRef={scrollRef} onChapter={jumpChapter} onGo={(p) => jumpChapter(p.bookId, p.chapter)} hidden={!!nav || (!!peek && !peek.leaving)} />}
+      {settings.bottomView === "buttons" && settings.keysStepped && <Clock places={minutes} flash={lineFlash?.key ?? null} events={events} books={books} mainRef={mainRef} scrollRef={scrollRef} onChapter={jumpChapter} onGo={(p) => { if (p.y != null && scrollRef.current?.scrollTo) { setNav(null); setFocus(null); setHole(null); scrollRef.current.scrollTo(p.y); } else jumpChapter(p.bookId, p.chapter); }} hidden={!!nav || (!!peek && !peek.leaving)} />}
       {settings.bottomView === "buttons" && !settings.keysStepped && <Keypad api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
       <Settings settings={settings} onChange={setSettings} />
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}

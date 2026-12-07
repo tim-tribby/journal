@@ -31,7 +31,7 @@ export const loadPlaces = () => {
   } catch {}
   return places;
 };
-const MINUTES = "gospels.minutes";                            // one line per clock minute: the chapter rested on longest within it
+const MINUTES = "gospels.minutes.v2";                         // one line per clock minute: the longest rest (a scroll position) begun within it
 export const loadMinutes = () => { try { return JSON.parse(localStorage.getItem(MINUTES) ?? "[]"); } catch { return []; } };
 export const saveMinutes = (m) => { try { localStorage.setItem(MINUTES, JSON.stringify(m)); } catch {} };
 const EVENTS = "gospels.events";                              // every arrival, with the reading time that followed it
