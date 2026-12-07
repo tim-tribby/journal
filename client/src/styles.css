@@ -561,8 +561,8 @@ main.body-scroll { cursor: grab; }
 
 /* ---- clock: bottom-right; the last hour's events on its rim, and a stack of them above it under a finger drawn upward ---- */
 .clock {
-  --size: 64px; --corner: 55px;   /* the face sits concentric with the iPhone's screen corner (55pt radius): inset by corner radius minus its own */
-  position: absolute; z-index: 15; right: calc(var(--corner) - var(--size) / 2); bottom: calc(var(--corner) - var(--size) / 2);
+  --corner: 55px; --gap: 4px; --size: calc(2 * (var(--corner) - var(--gap)));   /* the face nests in the iPhone's screen corner (55pt radius), concentric, 4px off the glass edge */
+  position: absolute; z-index: 15; right: var(--gap); bottom: var(--gap);
   display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
