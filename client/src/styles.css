@@ -593,7 +593,10 @@ main.body-scroll { cursor: grab; }
 .clock-hitem .clock-label { position: absolute; bottom: calc(100% + 8px); right: 0; color: #c3cdc7; }
 .clock-hitem .clock-when { color: #8c9a94; }
 /* the chapter ring around the clock: a square hung off the screen corner, so the ring clips at the right and bottom edges */
-.clock-ring { position: absolute; right: calc(0px - var(--gap)); bottom: calc(0px - var(--gap)); width: 220px; height: 220px; pointer-events: none; overflow: visible; }
+.clock-ring { position: absolute; right: calc(0px - var(--gap)); bottom: calc(0px - var(--gap)); width: 240px; height: 240px; pointer-events: none; overflow: visible; }
 .clock-ring-band { fill: none; stroke: #303536; stroke-width: 22px; }
+.clock-ring-band.inner { stroke: #2e3334; }
 .clock-ring-ch { font: 500 11px "Inter", system-ui, sans-serif; fill: #8f9596; pointer-events: bounding-box; cursor: pointer; dominant-baseline: central; }
 .clock-ring-ch.cur { fill: #ffe9b8; font-weight: 600; }
+.clock-ring-book { font: 500 10.5px "Inter", system-ui, sans-serif; fill: #8f9596; pointer-events: bounding-box; cursor: pointer; dominant-baseline: central; }
+.clock-ring-book.cur { fill: #e2e2e2; font-weight: 600; }

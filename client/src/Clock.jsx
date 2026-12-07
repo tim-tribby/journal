@@ -17,10 +17,12 @@ import { verseAtY, viewH } from "./interaction/dom.js";
 // diagonal, with the fraction read so far already past it. Tap a number to go
 // to that chapter.
 
-const RING = false;                                           // the chapter ring is off for now; set true to bring it back
+const RING = true;                                            // the rings of chapters and books around the clock
+const HOURS = false;                                          // the hour lines are off for now; set true to bring them back
 const SLOT = 26;                                              // arc length per chapter number
-const RING_R = 66;                                            // the ring's centreline, from the clock's centre
-const BOX = 220;                                              // the SVG square the ring is drawn in, hung off the screen corner
+const BOOK_R = 66, CH_R = 88;                                 // the lanes' centrelines, from the clock's centre: books inside, chapters outside
+const BOOK_GAP = 14;                                          // room between book names along their lane
+const BOX = 240;                                              // the SVG square the ring is drawn in, hung off the screen corner
 
 const H = 3600e3;
 
@@ -41,6 +43,8 @@ const haptic = () => {
 };
 const keyOf = (p) => `${p.bookId}:${p.chapter}`;
 const SHOWN = 12;
+let ctx = null;                                               // book names are measured on a canvas in the lane's font (text on a path measures unreliably)
+const measure = () => { ctx ??= document.createElement("canvas").getContext("2d"); ctx.font = '500 10.5px "Inter", system-ui, sans-serif'; return (str) => ctx.measureText(str).width; };
 
 export default function Clock({ places, events = [], books, mainRef, scrollRef, onChapter, onGo, hidden = false }) {
   // the chapter being read and how far through it, kept up with the scroll
@@ -78,11 +82,11 @@ export default function Clock({ places, events = [], books, mainRef, scrollRef, 
   };
   const up = (e) => {
     const t = touch.current; if (!t || t.id !== e.pointerId) return; touch.current = null;
-    hide.current = setTimeout(() => { setStack(false); setActive(null); }, 700);
+    setStack(false); setActive(null);   // the lines go the moment the finger lifts
   };
   // the chapter that took most of each of the last twelve hours: arrivals count a minute each plus the reading time that followed
   const hours = [];
-  for (let h = Math.floor(now / H), i = 0; i < 12; h--, i++) {
+  if (HOURS) for (let h = Math.floor(now / H), i = 0; i < 12; h--, i++) {
     const tally = new Map();
     for (const e of events) { if (Math.floor(e.at / H) !== h) continue; const k = keyOf(e), t = tally.get(k) ?? { ...e, score: 0 }; t.score += 60e3 + (e.dur ?? 0); tally.set(k, t); }
     const top = [...tally.values()].sort((a, b) => b.score - a.score)[0];
@@ -94,21 +98,39 @@ export default function Clock({ places, events = [], books, mainRef, scrollRef, 
   const hand = (deg, len, w) => <line x1="22" y1="22" x2={22 + len * Math.sin((deg * Math.PI) / 180)} y2={22 - len * Math.cos((deg * Math.PI) / 180)} strokeWidth={w} strokeLinecap="round" />;
   const recent = places.filter((p) => now - p.at < H);
   const list = places.slice(0, SHOWN);
-  // the ring: the marker (the corner's diagonal) is three quarter-turns' half along the path; a chapter's slot is offset from the marker by how many chapters it is ahead, less the fraction read
+  // the rings: the marker is the corner's diagonal. Each lane's path starts at 6 o'clock (off the bottom edge) and runs
+  // clockwise through 9 and 12, so everything on the visible quarter has a positive offset along it (a glyph before a
+  // path's start is not drawn at all). The item being read sits on the marker with the fraction read so far already past it:
+  // a chapter's slot is offset by how many chapters it is ahead; a book's name starts its own fraction before the marker,
+  // and the names run on along the lane either way with a gap between.
   const book = at && books?.find((b) => b.id === at.bookId), nCh = book?.chapters.length ?? 0;
-  // the path starts at 6 o'clock (off the bottom edge) and runs clockwise through 9 and 12, so every number on the visible quarter
-  // and the parts clipped at the edges has a positive offset along it: a glyph before a path's start is not drawn at all
-  const cx = BOX - 55, cy = BOX - 55, mark = (RING_R * Math.PI * 3) / 4, ringPath = `M ${cx} ${cy + RING_R} A ${RING_R} ${RING_R} 0 1 1 ${cx} ${cy - RING_R} A ${RING_R} ${RING_R} 0 1 1 ${cx} ${cy + RING_R}`;
-  const slots = [];
-  if (at && nCh) for (let n = 1; n <= nCh; n++) { const off = mark + (n - at.chapter - at.frac) * SLOT; if (off > 0 && off < RING_R * Math.PI * 1.5) slots.push({ n, off }); }
+  const cx = BOX - 55, cy = BOX - 55;
+  const lanePath = (r) => `M ${cx} ${cy + r} A ${r} ${r} 0 1 1 ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx} ${cy + r}`;
+  const visible = (r, off) => off > 0 && off < r * Math.PI * 1.5;
+  const chMark = (CH_R * Math.PI * 3) / 4, chSlots = [];
+  if (at && nCh) for (let n = 1; n <= nCh; n++) { const off = chMark + (n - at.chapter - at.frac) * SLOT; if (visible(CH_R, off)) chSlots.push({ n, off }); }
+  const bookMark = (BOOK_R * Math.PI * 3) / 4, bookSlots = [];
+  if (book && books) {
+    const w = measure(), bi = books.indexOf(book), through = (at.chapter - 1 + at.frac) / nCh;
+    let off = bookMark - through * w(book.name);
+    for (let i = bi; i < books.length && visible(BOOK_R, off); i++) { bookSlots.push({ b: books[i], off }); off += w(books[i].name) + BOOK_GAP; }
+    off = bookMark - through * w(book.name);
+    for (let i = bi - 1; i >= 0; i--) { off -= w(books[i].name) + BOOK_GAP; if (off + w(books[i].name) < 0) break; bookSlots.push({ b: books[i], off }); }
+  }
   return (
     <div className={`clock ${stack ? "stacked" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {RING && <svg className="clock-ring" viewBox={`0 0 ${BOX} ${BOX}`} width={BOX} height={BOX} aria-hidden="true">
-        <defs><path id="clock-ring-path" d={ringPath} /></defs>
-        <circle cx={cx} cy={cy} r={RING_R} className="clock-ring-band" />
-        {slots.map(({ n, off }) => (
+        <defs><path id="clock-lane-ch" d={lanePath(CH_R)} /><path id="clock-lane-book" d={lanePath(BOOK_R)} /></defs>
+        <circle cx={cx} cy={cy} r={CH_R} className="clock-ring-band" />
+        <circle cx={cx} cy={cy} r={BOOK_R} className="clock-ring-band inner" />
+        {chSlots.map(({ n, off }) => (
           <text key={n} className={`clock-ring-ch ${n === at.chapter ? "cur" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => onChapter?.(at.bookId, n)}>
-            <textPath href="#clock-ring-path" startOffset={off.toFixed(1)} textAnchor="middle">{n}</textPath>
+            <textPath href="#clock-lane-ch" startOffset={off.toFixed(1)} textAnchor="middle">{n}</textPath>
+          </text>
+        ))}
+        {bookSlots.map(({ b, off }) => (
+          <text key={b.id} className={`clock-ring-book ${b === book ? "cur" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => onChapter?.(b.id, 1)}>
+            <textPath href="#clock-lane-book" startOffset={off.toFixed(1)}>{b.name}</textPath>
           </text>
         ))}
       </svg>}
