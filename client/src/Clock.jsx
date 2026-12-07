@@ -92,12 +92,13 @@ export default function Clock({ places, events = [], books, mainRef, scrollRef, 
   const hand = (deg, len, w) => <line x1="22" y1="22" x2={22 + len * Math.sin((deg * Math.PI) / 180)} y2={22 - len * Math.cos((deg * Math.PI) / 180)} strokeWidth={w} strokeLinecap="round" />;
   const recent = places.filter((p) => now - p.at < H);
   const list = places.slice(0, SHOWN);
-  // the ring: a circle path starting at 9 o'clock and running clockwise over the top; the marker (the corner's diagonal) is a
-  // quarter-turn's half along it; a chapter's slot is offset from the marker by how many chapters it is ahead, less the fraction read
+  // the ring: the marker (the corner's diagonal) is three quarter-turns' half along the path; a chapter's slot is offset from the marker by how many chapters it is ahead, less the fraction read
   const book = at && books?.find((b) => b.id === at.bookId), nCh = book?.chapters.length ?? 0;
-  const cx = BOX - 55, cy = BOX - 55, mark = (RING_R * Math.PI) / 4, ringPath = `M ${cx - RING_R} ${cy} A ${RING_R} ${RING_R} 0 1 1 ${cx + RING_R} ${cy} A ${RING_R} ${RING_R} 0 1 1 ${cx - RING_R} ${cy}`;
+  // the path starts at 6 o'clock (off the bottom edge) and runs clockwise through 9 and 12, so every number on the visible quarter
+  // and the parts clipped at the edges has a positive offset along it: a glyph before a path's start is not drawn at all
+  const cx = BOX - 55, cy = BOX - 55, mark = (RING_R * Math.PI * 3) / 4, ringPath = `M ${cx} ${cy + RING_R} A ${RING_R} ${RING_R} 0 1 1 ${cx} ${cy - RING_R} A ${RING_R} ${RING_R} 0 1 1 ${cx} ${cy + RING_R}`;
   const slots = [];
-  if (at && nCh) for (let n = 1; n <= nCh; n++) { const off = mark + (n - at.chapter - at.frac) * SLOT; if (off > -RING_R && off < RING_R * 2.4) slots.push({ n, off }); }
+  if (at && nCh) for (let n = 1; n <= nCh; n++) { const off = mark + (n - at.chapter - at.frac) * SLOT; if (off > 0 && off < RING_R * Math.PI * 1.5) slots.push({ n, off }); }
   return (
     <div className={`clock ${stack ? "stacked" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <svg className="clock-ring" viewBox={`0 0 ${BOX} ${BOX}`} width={BOX} height={BOX} aria-hidden="true">
