@@ -32,7 +32,29 @@ export const loadPlaces = () => {
   return places;
 };
 const EVENTS = "gospels.events";                              // every arrival, with the reading time that followed it
-export const loadEvents = () => { try { return JSON.parse(localStorage.getItem(EVENTS) ?? "[]"); } catch { return []; } };
+// a few sample hours are logged once, so the clock's hour lines can be seen before a day's reading has filled them in:
+// each hour has a chapter that took most of it and one that took less
+const EVENTS_SAMPLED = "gospels.events.sampled";
+const M = 60e3;
+const EVENT_SAMPLES = (now) => [
+  { bookId: "psalms", bookName: "Psalms", chapter: 23, at: now - 1 * 3600e3 - 20 * M, dur: 14 * M }, { bookId: "psalms", bookName: "Psalms", chapter: 91, at: now - 1 * 3600e3 - 5 * M, dur: 3 * M },
+  { bookId: "john", bookName: "John", chapter: 3, at: now - 2 * 3600e3 - 40 * M, dur: 22 * M }, { bookId: "john", bookName: "John", chapter: 1, at: now - 2 * 3600e3 - 10 * M, dur: 6 * M },
+  { bookId: "genesis", bookName: "Genesis", chapter: 1, at: now - 3 * 3600e3 - 30 * M, dur: 9 * M }, { bookId: "genesis", bookName: "Genesis", chapter: 2, at: now - 3 * 3600e3 - 15 * M, dur: 4 * M },
+  { bookId: "isaiah", bookName: "Isaiah", chapter: 53, at: now - 5 * 3600e3 - 25 * M, dur: 11 * M },
+  { bookId: "romans", bookName: "Romans", chapter: 8, at: now - 6 * 3600e3 - 45 * M, dur: 17 * M }, { bookId: "romans", bookName: "Romans", chapter: 12, at: now - 6 * 3600e3 - 20 * M, dur: 5 * M },
+  { bookId: "matthew", bookName: "Matthew", chapter: 5, at: now - 8 * 3600e3 - 35 * M, dur: 25 * M },
+  { bookId: "revelation", bookName: "Revelation", chapter: 21, at: now - 10 * 3600e3 - 15 * M, dur: 8 * M },
+];
+export const loadEvents = () => {
+  let events = []; try { events = JSON.parse(localStorage.getItem(EVENTS) ?? "[]"); } catch {}
+  try {
+    if (!localStorage.getItem(EVENTS_SAMPLED)) {
+      events = [...events, ...EVENT_SAMPLES(Date.now())].sort((a, b) => b.at - a.at);
+      localStorage.setItem(EVENTS_SAMPLED, "1"); localStorage.setItem(EVENTS, JSON.stringify(events));
+    }
+  } catch {}
+  return events;
+};
 export const saveEvents = (e) => { try { localStorage.setItem(EVENTS, JSON.stringify(e)); } catch {} };
 export const savePlaces = (p) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch {} };
 // the same chapter again moves to the top with a fresh time
