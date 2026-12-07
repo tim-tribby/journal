@@ -571,7 +571,8 @@ main.body-scroll { cursor: grab; }
 .clock-face { width: var(--size); height: var(--size); border-radius: 50%; display: flex; }
 .clock-face svg { width: 100%; height: 100%; }
 .clock-face { color: #c9ccc8; background: #363b3c; cursor: pointer; outline: 1px solid rgba(255, 255, 255, 0.07); outline-offset: 3px; }   /* a hair of a ring, a little off the face */
-.clock-event { stroke: #ffe9b8; stroke-width: 0.8; stroke-linecap: round; }
+.clock-event { stroke: #ffe9b8; stroke-width: 0.8; stroke-linecap: round; transform-box: fill-box; transform-origin: center top; transition: transform 0.12s, stroke-width 0.12s; }
+.clock-event.active { stroke: #fff3d6; stroke-width: 1.6; transform: scaleY(2.2); }   /* the mark on the face reaches in while its event is under the finger */
 .clock-hourmark { stroke: #8c9a94; stroke-width: 0.8; stroke-linecap: round; }   /* the hours in a duller, cooler tone than the minutes */
 .clock-stack { display: flex; flex-direction: column-reverse; align-items: flex-end; align-self: stretch; pointer-events: none; }   /* the lines sit flush with the right edge of the clock, at the screen's edge */
 .clock.stacked .clock-stack { pointer-events: auto; }

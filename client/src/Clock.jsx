@@ -153,7 +153,7 @@ export default function Clock({ places, events = [], books, mainRef, scrollRef, 
       <div className="clock-face" aria-label="Clock">
         <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
           {recent.map((p) => { const m = new Date(p.at), deg = (m.getMinutes() + m.getSeconds() / 60) * 6; return (
-            <g key={keyOf(p)} transform={`rotate(${deg} 22 22)`}><line x1="22" y1="1.5" x2="22" y2="5.5" className="clock-event" /></g>   /* a line in from the rim at the event's minute; it reaches further in under a finger */
+            <g key={keyOf(p)} transform={`rotate(${deg} 22 22)`}><line x1="22" y1="1.5" x2="22" y2="5.5" className={`clock-event ${active === keyOf(p) ? "active" : ""}`} /></g>   /* lit while its line above is under the finger */   /* a line in from the rim at the event's minute; it reaches further in under a finger */
           ); })}
           {hours.map((p) => { const deg = (new Date(p.hour * H).getHours() % 12) * 30; return (
             <g key={p.key} transform={`rotate(${deg} 22 22)`}><line x1="22" y1="13" x2="22" y2="16.5" className="clock-hourmark" /></g>   /* an hour's line, as far out as the hour hand's tip */
