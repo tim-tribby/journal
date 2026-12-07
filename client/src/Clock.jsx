@@ -15,6 +15,7 @@ export default function Clock({ places, onGo, hidden = false }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 10e3); return () => clearInterval(t); }, []);
   const [stack, setStack] = useState(false);                  // the events are up above the clock
+  const [pressed, setPressed] = useState(false);              // a finger is on the clock: the event lines reach in
   const [active, setActive] = useState(null);                 // the event under the finger (or last crossed)
   const touch = useRef(null), hide = useRef(0);
   useEffect(() => () => clearTimeout(hide.current), []);
@@ -23,7 +24,7 @@ export default function Clock({ places, onGo, hidden = false }) {
   const enter = (k) => { if (!k || k === active) return; setActive(k); const p = places.find((x) => keyOf(x) === k); if (p) onGo?.(p); };
   const down = (e) => {
     e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); clearTimeout(hide.current);
-    touch.current = { id: e.pointerId, y: e.clientY, up: false }; setActive(null);
+    touch.current = { id: e.pointerId, y: e.clientY, up: false }; setActive(null); setPressed(true);
   };
   const move = (e) => {
     const t = touch.current; if (!t || t.id !== e.pointerId) return;
@@ -31,7 +32,7 @@ export default function Clock({ places, onGo, hidden = false }) {
     enter(under(e.clientX, e.clientY));
   };
   const up = (e) => {
-    const t = touch.current; if (!t || t.id !== e.pointerId) return; touch.current = null;
+    const t = touch.current; if (!t || t.id !== e.pointerId) return; touch.current = null; setPressed(false);
     hide.current = setTimeout(() => { setStack(false); setActive(null); }, 700);
   };
   if (hidden) return null;
@@ -41,7 +42,7 @@ export default function Clock({ places, onGo, hidden = false }) {
   const recent = places.filter((p) => now - p.at < H);
   const list = places.slice(0, SHOWN);
   return (
-    <div className={`clock ${stack ? "stacked" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+    <div className={`clock ${stack ? "stacked" : ""} ${pressed ? "pressed" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <div className="clock-stack">
         {list.map((p) => { const k = keyOf(p), t = new Date(p.at); return (
           <div key={k} data-key={k} className={`clock-item ${active === k ? "active" : ""}`}>
@@ -52,11 +53,11 @@ export default function Clock({ places, onGo, hidden = false }) {
       </div>
       <div className="clock-face" aria-label="Clock">
         <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
-          {recent.map((p) => { const m = new Date(p.at), a = ((m.getMinutes() + m.getSeconds() / 60) * 6 * Math.PI) / 180, sx = Math.sin(a), cy = Math.cos(a); return (
-            <line key={keyOf(p)} x1={22 + 21 * sx} y1={22 - 21 * cy} x2={22 + 16 * sx} y2={22 - 16 * cy} className="clock-event" />   /* a line in from the rim at the event's minute */
+          {recent.map((p) => { const m = new Date(p.at), deg = (m.getMinutes() + m.getSeconds() / 60) * 6; return (
+            <g key={keyOf(p)} transform={`rotate(${deg} 22 22)`}><line x1="22" y1="1.5" x2="22" y2="5.5" className="clock-event" /></g>   /* a line in from the rim at the event's minute; it reaches further in under a finger */
           ); })}
-          <g className="clock-hands" stroke="currentColor">{hand(hr * 30, 9, 2.4)}{hand(min * 6, 14, 1.8)}</g>
-          <circle cx="22" cy="22" r="1.6" fill="currentColor" />
+          <g className="clock-hands" stroke="currentColor">{hand(hr * 30, 9, 1.4)}{hand(min * 6, 14, 1)}</g>
+          <circle cx="22" cy="22" r="1.1" fill="currentColor" />
         </svg>
       </div>
     </div>
