@@ -526,13 +526,12 @@ main.body-scroll { cursor: grab; }
 .steps-path b { color: #ffe9b8; font-weight: 600; padding-left: 4px; }
 .steps-close { margin-left: auto; align-self: center; background: none; border: 0; color: #8f9596; font-size: 20px; line-height: 1; padding: 0 6px; cursor: pointer; }
 .steps-open {
-  position: absolute; z-index: 15; right: max(14px, env(safe-area-inset-right)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 4px);
+  position: absolute; z-index: 15; left: max(14px, env(safe-area-inset-left)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 4px);
   width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0;
   background: rgba(43, 48, 49, 0.9); border: 1px solid rgba(255, 255, 255, 0.12); color: #b9bebf; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
   cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .steps-open:active { background: rgba(255, 233, 184, 0.14); color: #ffe9b8; }
-.keys.beside-pad ~ .steps-open, .trackpad:not(.hidden) ~ .steps-open { right: 92px; }
 .steps-open { animation: steps-pop 0.15s cubic-bezier(.2,.8,.2,1); }
 @keyframes steps-pop { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
 .steps-grid { animation: steps-level 0.12s ease-out; }
@@ -559,3 +558,22 @@ main.body-scroll { cursor: grab; }
 
 .place-name { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translate(-50%, 6px); font: 500 12px/1 "Inter", system-ui, sans-serif; color: #ffe9b8; white-space: nowrap; padding: 4px 8px; border-radius: 6px; background: rgba(43, 48, 49, 0.95); border: 1px solid rgba(255, 255, 255, 0.1); opacity: 0; transition: opacity 0.15s, transform 0.15s; pointer-events: none; }
 .place.active .place-name { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---- clock: bottom-right; the last hour's events on its rim, and a stack of them above it under a finger drawn upward ---- */
+.clock {
+  position: absolute; z-index: 15; right: max(12px, env(safe-area-inset-right)); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 2px);
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.trackpad:not(.hidden) ~ .clock { right: 92px; }
+.keys.steps ~ .clock { display: none; }   /* the pad covers the corner while it is up */
+.clock-face { width: 44px; height: 44px; border-radius: 50%; color: #c9ccc8; background: rgba(43, 48, 49, 0.9); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); cursor: pointer; }
+.clock-rim { fill: none; stroke: rgba(255, 255, 255, 0.14); stroke-width: 1; }
+.clock-tick { fill: #5f6667; }
+.clock-event { fill: #ffe9b8; }
+.clock-stack { display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 6px; opacity: 0; transform: translateY(8px); transition: opacity 0.15s, transform 0.15s; pointer-events: none; }
+.clock.stacked .clock-stack { opacity: 1; transform: none; pointer-events: auto; }
+.clock-item { display: flex; align-items: baseline; gap: 8px; min-width: 44px; justify-content: flex-end; padding: 7px 10px; border-radius: 8px; background: #363b3c; border: 1px solid rgba(255, 255, 255, 0.09); font: 500 12px/1 "Inter", system-ui, sans-serif; color: #a3a9aa; white-space: nowrap; }
+.clock-when { font-size: 10px; color: #6b7273; font-variant-numeric: tabular-nums; }
+.clock-item.active { color: #ffe9b8; background: #4a4738; border-color: rgba(255, 233, 184, 0.3); }
+.clock-item.active .clock-when { color: #b9a97a; }

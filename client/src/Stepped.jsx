@@ -1,31 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon, iconFor, bookIcon } from "./icons.jsx";
 import { useCurrentSection, useDivisions } from "./Keypad.jsx";
-import { bucketOf } from "./Places.jsx";
 
-// The keypad one level at a time, like a phone's 12-key pad. Its home is the
-// hour: the chapters arrived at in the last hour, one key each, and a + key
-// that starts a new path: first the divisions of the Bible, then the books of the one you picked, then (with the
+// The keypad one level at a time, like a phone's 12-key pad: first the
+// divisions of the Bible, then the books of the one you picked, then (with the
 // groups toggle on) the groups of that book, then a number pad to type the
 // chapter. Each level is a grid of big keys with icons and names, four rows
 // tall whatever it holds (a level with more than twelve keys goes four across). Nothing is
 // lit to mark where you are reading: a key only lights under the finger. The
 // line above is the path so far: tap a step of it to go back to that level.
 // The pad stays out of the way: a small keypad button in the bottom-right
-// corner opens it, and it closes with its × button or a swipe down. Once a
-// chapter has been sent the pad goes back to the hour, where it now shows.
+// corner opens it, and it closes by itself once a chapter has been sent (or
+// with its × button, or a swipe down); after an arrival it starts again from
+// the divisions.
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export default function Stepped({ api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, places, onSection, onChapter, onArrive }) {
+export default function Stepped({ api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter, onArrive }) {
   const { divisions, bookStart } = useDivisions(books, sections);
   const cur = useCurrentSection(sections, mainRef, scrollRef);   // only to know there is a page to stand on
-  const [pick, setPick] = useState({ level: "hour", div: null, book: null });   // the path chosen so far (names / ids) and the level on show
+  const [pick, setPick] = useState({ level: "div", div: null, book: null });   // the path chosen so far (names / ids) and the level on show
   const [typed, setTyped] = useState(0);                     // the chapter number being typed, 0 while none is
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);              // the pad is sliding away; it unmounts when the slide ends
-  const [now, setNow] = useState(Date.now);                   // the hour's places age out of the pad by the minute
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60e3); return () => clearInterval(t); }, []);
   const close = () => { if (open) setLeaving(true); };
   // opened from a tap on the page, at the tapped line's level: the divisions, that book's division, its groups, or its chapter pad
   if (api) api.current = { open: (bookId, at = "chapter") => {
@@ -68,20 +65,14 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
   );
   const div = divisions.find((d) => d.name === pick.div) ?? null;
   const book = books.find((b) => b.id === pick.book) ?? null;
-  const level = pick.level === "hour" ? "hour" : pick.level === "div" || (pick.level !== "div" && !div) ? "div" : (pick.level === "chapter" || pick.level === "group") && !book ? "book" : pick.level;
+  const level = pick.level === "div" || (pick.level !== "div" && !div) ? "div" : (pick.level === "chapter" || pick.level === "group") && !book ? "book" : pick.level;
 
   const goDiv = (d) => { setPick({ level: "book", div: d.name, book: null }); onSection?.(bookStart.get(d.books[0].id) ?? 0); };
   const goBook = (b) => { setPick({ level: showGroups ? "group" : "chapter", div: div.name, book: b.id }); onSection?.(bookStart.get(b.id) ?? 0); };
   const goGroup = (g) => { setPick({ ...pick, level: "chapter" }); onSection?.(g.start); };
 
-  const home = { level: "hour", div: null, book: null };
-  let keys = [], crumbs = [{ label: "Hour", go: () => setPick(home) }];
-  if (level !== "hour") crumbs.push({ label: "Bible", go: () => setPick({ level: "div", div: null, book: null }) });
-  if (level === "hour") {
-    const recent = (places ?? []).filter((p) => bucketOf(p.at, now) === "hour").slice(0, 11);
-    keys = [{ key: "new", label: "+", big: true, dim: true, go: () => setPick({ level: "div", div: null, book: null }) },
-      ...recent.map((p) => ({ key: `${p.bookId}:${p.chapter}`, icon: bookIcon(p.bookId), label: `${p.bookName} ${p.chapter}`, go: () => onChapter?.(p.bookId, p.chapter) }))];   // the pad stays up: the page moves underneath
-  } else if (level === "div") {
+  let keys = [], crumbs = [{ label: "Bible", go: () => setPick({ level: "div", div: null, book: null }) }];
+  if (level === "div") {
     keys = divisions.map((d) => ({ key: d.name, icon: d.icon, label: d.name.replace(/^The /, ""), go: () => goDiv(d) }));
   } else if (level === "book") {
     crumbs.push({ label: div.name.replace(/^The /, ""), go: () => setPick({ level: "book", div: div.name, book: null }) });
@@ -94,7 +85,7 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
     } else {
       if (showGroups && groups[s.gidx]?.bookId === book.id) crumbs.push({ label: groups[s.gidx].name, go: () => setPick({ ...pick, level: "group" }) });
       const maxCh = book.chapters.length;
-      const send = (n) => { setTyped(0); if (n > 0) { onChapter?.(book.id, clamp(n, 1, maxCh)); onArrive?.(book.id, clamp(n, 1, maxCh)); setPick(home); } };   // arrived: the pad goes back to the hour, where the new place now shows
+      const send = (n) => { setTyped(0); if (n > 0) { onChapter?.(book.id, clamp(n, 1, maxCh)); onArrive?.(book.id, clamp(n, 1, maxCh)); close(); setPick({ level: "div", div: null, book: null }); } };   // arrived: the pad goes away and starts over from the Bible next time
       const type = (d) => { const n = typed * 10 + d; if (n === 0) return; if (n * 10 > maxCh) send(n); else setTyped(n); };
       const digit = (d) => ({ key: d, label: String(d), big: true, go: () => type(d) });
       keys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(digit);

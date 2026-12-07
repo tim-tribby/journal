@@ -5,7 +5,8 @@ import Trackpad from "./Trackpad.jsx";
 import Dials from "./Dials.jsx";
 import Keypad from "./Keypad.jsx";
 import Stepped from "./Stepped.jsx";
-import { loadPlaces, savePlaces, withPlace } from "./Places.jsx";   // the bottom strip itself is hidden for now; the hour's places live in the keypad
+import { loadPlaces, savePlaces, withPlace } from "./Places.jsx";   // the strip itself is hidden for now; the events show on the clock
+import Clock from "./Clock.jsx";
 import Overlay from "./Overlay.jsx";
 import Hints from "./Hints.jsx";
 import NavRail from "./NavRail.jsx";
@@ -488,6 +489,17 @@ export default function App() {
     const b = books?.find((x) => x.id === bookId); if (!b) return;
     setPlaces((ps) => withPlace(ps, { bookId, bookName: b.name, chapter }));
   };
+  // a chapter read for a while (the same one under the middle of the screen for 20s) is an event too
+  const dwell = useRef({ key: null, since: 0, done: null });
+  useEffect(() => {
+    const t = setInterval(() => {
+      const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight * 0.45)?.closest(".section");
+      const key = el ? `${el.dataset.book}:${el.dataset.chapter}` : null, d = dwell.current, now = Date.now();
+      if (key !== d.key) { d.key = key; d.since = now; return; }
+      if (key && key !== d.done && now - d.since >= 20e3) { d.done = key; arrive(el.dataset.book, Number(el.dataset.chapter)); }
+    }, 5e3);
+    return () => clearInterval(t);
+  }, [books]);
   const jumpSection = (index) => {
     setNav(null); setFocus(null); setHole(null);
     requestAnimationFrame(() => {
@@ -956,7 +968,8 @@ export default function App() {
       <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} hidden={settings.bodyScroll}
         redirect={(dy) => { if (!coverRef.current?.classList.contains("on")) return false; coverScrollBy(dy); return true; }} />
       {settings.bottomView === "dial" && <Dials sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} lockLanes={!!settings.dialLock} />}
-      {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} onArrive={arrive} places={places} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
+      {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} onArrive={arrive} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
+      {settings.bottomView === "buttons" && settings.keysStepped && <Clock places={places} onGo={(p) => jumpChapter(p.bookId, p.chapter)} hidden={!!nav || (!!peek && !peek.leaving)} />}
       {settings.bottomView === "buttons" && !settings.keysStepped && <Keypad api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
       <Settings settings={settings} onChange={setSettings} />
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
