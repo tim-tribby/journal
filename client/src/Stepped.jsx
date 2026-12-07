@@ -80,7 +80,7 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
   if (level === "hour") {
     const recent = (places ?? []).filter((p) => bucketOf(p.at, now) === "hour").slice(0, 11);
     keys = [{ key: "new", label: "+", big: true, dim: true, go: () => setPick({ level: "div", div: null, book: null }) },
-      ...recent.map((p) => ({ key: `${p.bookId}:${p.chapter}`, icon: bookIcon(p.bookId), label: `${p.bookName} ${p.chapter}`, go: () => { onChapter?.(p.bookId, p.chapter); close(); } }))];
+      ...recent.map((p) => ({ key: `${p.bookId}:${p.chapter}`, icon: bookIcon(p.bookId), label: `${p.bookName} ${p.chapter}`, go: () => onChapter?.(p.bookId, p.chapter) }))];   // the pad stays up: the page moves underneath
   } else if (level === "div") {
     keys = divisions.map((d) => ({ key: d.name, icon: d.icon, label: d.name.replace(/^The /, ""), go: () => goDiv(d) }));
   } else if (level === "book") {
