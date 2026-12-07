@@ -44,7 +44,7 @@ const haptic = () => {
   } catch {}
 };
 const keyOf = (p) => (p.minute != null ? `m${p.minute}` : `${p.bookId}:${p.chapter}`);   // one line per minute
-const SHOWN = 12;
+const PITCH = 22;                                             // the column's row height, matching --pitch in the stylesheet
 let ctx = null;                                               // book names are measured on a canvas in the lane's font (text on a path measures unreliably)
 const measure = () => { ctx ??= document.createElement("canvas").getContext("2d"); ctx.font = '500 10.5px "Inter", system-ui, sans-serif'; return (str) => ctx.measureText(str).width; };
 
@@ -99,7 +99,7 @@ export default function Clock({ places, flash = null, events = [], books, mainRe
   const d = new Date(now), min = d.getMinutes() + d.getSeconds() / 60, hr = (d.getHours() % 12) + min / 60;
   const hand = (deg, len, w) => <line x1="22" y1="22" x2={22 + len * Math.sin((deg * Math.PI) / 180)} y2={22 - len * Math.cos((deg * Math.PI) / 180)} strokeWidth={w} strokeLinecap="round" />;
   const recent = places.filter((p) => now - p.at < H);
-  const list = places.slice(0, SHOWN);
+  const list = places.slice(0, Math.ceil(viewH() / PITCH));   // as many as reach the top of the screen
   // the rings: the marker is the corner's diagonal. Each lane's path starts at 6 o'clock (off the bottom edge) and runs
   // clockwise through 9 and 12, so everything on the visible quarter has a positive offset along it (a glyph before a
   // path's start is not drawn at all). The item being read sits on the marker with the fraction read so far already past it:
