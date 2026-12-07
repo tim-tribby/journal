@@ -976,7 +976,7 @@ export default function App() {
         redirect={(dy) => { if (!coverRef.current?.classList.contains("on")) return false; coverScrollBy(dy); return true; }} />
       {settings.bottomView === "dial" && <Dials sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} lockLanes={!!settings.dialLock} />}
       {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} onArrive={arrive} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
-      {settings.bottomView === "buttons" && settings.keysStepped && <Clock places={places} events={events} onGo={(p) => jumpChapter(p.bookId, p.chapter)} hidden={!!nav || (!!peek && !peek.leaving)} />}
+      {settings.bottomView === "buttons" && settings.keysStepped && <Clock places={places} events={events} books={books} mainRef={mainRef} scrollRef={scrollRef} onChapter={jumpChapter} onGo={(p) => jumpChapter(p.bookId, p.chapter)} hidden={!!nav || (!!peek && !peek.leaving)} />}
       {settings.bottomView === "buttons" && !settings.keysStepped && <Keypad api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
       <Settings settings={settings} onChange={setSettings} />
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}

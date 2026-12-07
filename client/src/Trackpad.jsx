@@ -29,6 +29,7 @@ export default function Trackpad({ mainRef, scrollRef, onTap, hidden = false, re
     scrollRef.current.onScroll?.(scrollRef.current.y);
     scrollRef.current.onScrollDials?.(scrollRef.current.y);
     scrollRef.current.onScrollKeys?.(scrollRef.current.y);
+    scrollRef.current.onScrollRing?.(scrollRef.current.y);
   };
 
   // Move by whole pixels only; keep the fractional remainder for the next frame.

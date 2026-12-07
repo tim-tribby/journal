@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { verseAtY, viewH } from "./interaction/dom.js";
 
 // A small clock in the bottom-right corner. Its face keeps the time, and the
 // events of the last hour are lines in from its rim at the minute they happened:
@@ -10,12 +11,36 @@ import { useEffect, useRef, useState } from "react";
 // the hour lines slide out to the left as a row of vertical ones; draw the
 // finger across either and each line it crosses names itself and becomes the
 // page underneath. Lift to keep the one last crossed.
+// Around the clock runs a ring of the chapters of the book being read, a
+// quarter of it on the screen (the rest is off the right and bottom edges).
+// It turns as you scroll: the chapter being read sits on the corner's
+// diagonal, with the fraction read so far already past it. Tap a number to go
+// to that chapter.
+
+const SLOT = 26;                                              // arc length per chapter number
+const RING_R = 73;                                            // the ring's centreline, from the clock's centre
+const BOX = 220;                                              // the SVG square the ring is drawn in, hung off the screen corner
 
 const H = 3600e3;
 const keyOf = (p) => `${p.bookId}:${p.chapter}`;
 const SHOWN = 12;
 
-export default function Clock({ places, events = [], onGo, hidden = false }) {
+export default function Clock({ places, events = [], books, mainRef, scrollRef, onChapter, onGo, hidden = false }) {
+  // the chapter being read and how far through it, kept up with the scroll
+  const [at, setAt] = useState(null);                         // { bookId, chapter, frac }
+  useEffect(() => {
+    let raf = 0;
+    const compute = () => {
+      raf = 0; const m = mainRef?.current; if (!m) return;
+      const y = viewH() * 0.45, v = verseAtY(m, y), sec = v?.closest(".section"); if (!sec) return;
+      const r = sec.getBoundingClientRect(), frac = Math.max(0, Math.min(1, (y - r.top) / r.height));
+      setAt((old) => (old && old.bookId === sec.dataset.book && old.chapter === Number(sec.dataset.chapter) && Math.abs(old.frac - frac) < 0.01 ? old : { bookId: sec.dataset.book, chapter: Number(sec.dataset.chapter), frac }));
+    };
+    const schedule = () => { if (!raf) raf = requestAnimationFrame(compute); };
+    if (scrollRef) scrollRef.current.onScrollRing = schedule;
+    schedule();
+    return () => { if (scrollRef) scrollRef.current.onScrollRing = null; cancelAnimationFrame(raf); };
+  }, [mainRef, scrollRef]);
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 10e3); return () => clearInterval(t); }, []);
   const [stack, setStack] = useState(false);                  // the events are up out of the clock
@@ -51,8 +76,23 @@ export default function Clock({ places, events = [], onGo, hidden = false }) {
   const hand = (deg, len, w) => <line x1="22" y1="22" x2={22 + len * Math.sin((deg * Math.PI) / 180)} y2={22 - len * Math.cos((deg * Math.PI) / 180)} strokeWidth={w} strokeLinecap="round" />;
   const recent = places.filter((p) => now - p.at < H);
   const list = places.slice(0, SHOWN);
+  // the ring: a circle path starting at 9 o'clock and running clockwise over the top; the marker (the corner's diagonal) is a
+  // quarter-turn's half along it; a chapter's slot is offset from the marker by how many chapters it is ahead, less the fraction read
+  const book = at && books?.find((b) => b.id === at.bookId), nCh = book?.chapters.length ?? 0;
+  const cx = BOX - 55, cy = BOX - 55, mark = (RING_R * Math.PI) / 4, ringPath = `M ${cx - RING_R} ${cy} A ${RING_R} ${RING_R} 0 1 1 ${cx + RING_R} ${cy} A ${RING_R} ${RING_R} 0 1 1 ${cx - RING_R} ${cy}`;
+  const slots = [];
+  if (at && nCh) for (let n = 1; n <= nCh; n++) { const off = mark + (n - at.chapter - at.frac) * SLOT; if (off > -RING_R && off < RING_R * 2.4) slots.push({ n, off }); }
   return (
     <div className={`clock ${stack ? "stacked" : ""}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <svg className="clock-ring" viewBox={`0 0 ${BOX} ${BOX}`} width={BOX} height={BOX} aria-hidden="true">
+        <defs><path id="clock-ring-path" d={ringPath} /></defs>
+        <circle cx={cx} cy={cy} r={RING_R} className="clock-ring-band" />
+        {slots.map(({ n, off }) => (
+          <text key={n} className={`clock-ring-ch ${n === at.chapter ? "cur" : ""}`} onPointerDown={(e) => e.stopPropagation()} onClick={() => onChapter?.(at.bookId, n)}>
+            <textPath href="#clock-ring-path" startOffset={off.toFixed(1)} textAnchor="middle">{n}</textPath>
+          </text>
+        ))}
+      </svg>
       <div className="clock-stack">
         {list.map((p, i) => { const k = keyOf(p), t = new Date(p.at); return (
           <div key={k} data-key={k} className={`clock-item ${active === k ? "active" : ""}`} style={{ "--i": i }}>
