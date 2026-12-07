@@ -544,18 +544,18 @@ main.body-scroll { cursor: grab; }
 .steps-grid .key.dim { background: rgba(255, 255, 255, 0.05); }
 .steps-grid .key.dim small { color: #7f8586; }
 
-/* ---- places: the rail of chapters arrived at by the keypad, down the right edge ---- */
+/* ---- places: the strip of chapters arrived at by the keypad, along the bottom; one column per bucket, its shape underneath ---- */
 .places {
-  position: absolute; z-index: 14; right: max(6px, env(safe-area-inset-right)); top: calc(env(safe-area-inset-top, 0px) + 130px); bottom: 320px;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 4px; overflow: hidden;
+  position: absolute; z-index: 14; left: max(10px, env(safe-area-inset-left)); right: 64px; bottom: calc(max(20px, env(safe-area-inset-bottom)) + 2px);
+  display: flex; flex-direction: row; align-items: flex-end; justify-content: space-around; gap: 8px;
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
 }
-.places-list { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
-.places-list + .places-list { margin-top: 12px; }
-.places-head { color: #6b7273; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; margin-bottom: 1px; }
-.place { display: flex; align-items: center; gap: 6px; }
+.keys.beside-pad ~ .places, .trackpad:not(.hidden) ~ .places { right: 144px; }
+.places-list { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; flex: 1 1 0; min-width: 0; }
+.places-head { color: #6b7273; width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; margin-top: 3px; }
+.place { position: relative; display: flex; align-items: center; justify-content: center; }
 .place-chip { font: 500 11px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.01em; color: #a3a9aa; white-space: nowrap; padding: 5px 7px; border-radius: 7px; background: #363b3c; border: 1px solid rgba(255, 255, 255, 0.09); }
 .place.active .place-chip { color: #ffe9b8; background: #4a4738; border-color: rgba(255, 233, 184, 0.3); }
 
-.place-name { font: 500 12px/1 "Inter", system-ui, sans-serif; color: #ffe9b8; white-space: nowrap; padding: 4px 8px; border-radius: 6px; background: rgba(43, 48, 49, 0.95); border: 1px solid rgba(255, 255, 255, 0.1); opacity: 0; transform: translateX(6px); transition: opacity 0.15s, transform 0.15s; pointer-events: none; }
-.place.active .place-name { opacity: 1; transform: none; }
+.place-name { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translate(-50%, 6px); font: 500 12px/1 "Inter", system-ui, sans-serif; color: #ffe9b8; white-space: nowrap; padding: 4px 8px; border-radius: 6px; background: rgba(43, 48, 49, 0.95); border: 1px solid rgba(255, 255, 255, 0.1); opacity: 0; transition: opacity 0.15s, transform 0.15s; pointer-events: none; }
+.place.active .place-name { opacity: 1; transform: translate(-50%, 0); }

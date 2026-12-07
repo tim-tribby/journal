@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 // enters it.
 
 const KEY = "gospels.places";
-const MAX = 14;                                              // the rail shows this many at most
+const MAX = 16;                                              // the strip shows this many at most (four per bucket)
 // a few sample places from earlier days, weeks and months are added once, so every bucket's shape can be seen before the rail has that much history
 const SAMPLED = "gospels.places.sampled";
 const SAMPLES = (now) => [
@@ -72,18 +72,18 @@ export default function Places({ places, onGo, hidden = false }) {
   const move = (e) => { if (touch.current?.id === e.pointerId) enter(under(e.clientX, e.clientY)); };
   const up = (e) => { if (touch.current?.id !== e.pointerId) return; touch.current = null; hide.current = setTimeout(() => setActive(null), 900); };
   if (hidden) return null;
-  const lists = ["hour", "day", "week", "month"].map((b) => ({ b, items: shown.filter((p) => bucketOf(p.at, now) === b) }));
+  const lists = ["hour", "day", "week", "month"].map((b) => ({ b, items: shown.filter((p) => bucketOf(p.at, now) === b).slice(0, 4) }));
   return (
     <div className="places" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {lists.map(({ b, items }) => (
         <div key={b} className={`places-list ${b}`}>
-          <div className="places-head" aria-label={b}><Shape bucket={b} /></div>
           {items.map((p) => { const k = keyOf(p); return (
             <div key={k} data-key={k} className={`place ${active === k ? "active" : ""}`}>
               <span className="place-name">{p.bookName} {p.chapter}</span>
               <span className="place-chip">{abbr(p.bookName)} {p.chapter}</span>
             </div>
           ); })}
+          <div className="places-head" aria-label={b}><Shape bucket={b} /></div>
         </div>
       ))}
     </div>
