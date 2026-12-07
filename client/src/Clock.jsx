@@ -41,12 +41,12 @@ const haptic = () => {
     tapSwitch.click();
   } catch {}
 };
-const keyOf = (p) => `${p.bookId}:${p.chapter}`;
+const keyOf = (p) => (p.minute != null ? `m${p.minute}` : `${p.bookId}:${p.chapter}`);
 const SHOWN = 12;
 let ctx = null;                                               // book names are measured on a canvas in the lane's font (text on a path measures unreliably)
 const measure = () => { ctx ??= document.createElement("canvas").getContext("2d"); ctx.font = '500 10.5px "Inter", system-ui, sans-serif'; return (str) => ctx.measureText(str).width; };
 
-export default function Clock({ places, events = [], books, mainRef, scrollRef, onChapter, onGo, hidden = false }) {
+export default function Clock({ places, flash = null, events = [], books, mainRef, scrollRef, onChapter, onGo, hidden = false }) {
   // the chapter being read and how far through it, kept up with the scroll
   const [at, setAt] = useState(null);                         // { bookId, chapter, frac }
   useEffect(() => {
@@ -153,7 +153,7 @@ export default function Clock({ places, events = [], books, mainRef, scrollRef, 
       <div className="clock-face" aria-label="Clock">
         <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
           {recent.map((p) => { const m = new Date(p.at), deg = (m.getMinutes() + m.getSeconds() / 60) * 6; return (
-            <g key={keyOf(p)} transform={`rotate(${deg} 22 22)`}><line x1="22" y1="1.5" x2="22" y2="5.5" className={`clock-event ${active === keyOf(p) ? "active" : ""}`} /></g>   /* lit while its line above is under the finger */   /* a line in from the rim at the event's minute; it reaches further in under a finger */
+            <g key={keyOf(p)} transform={`rotate(${deg} 22 22)`}><line x1="22" y1="1.5" x2="22" y2="5.5" className={`clock-event ${active === keyOf(p) ? "active" : ""} ${flash === keyOf(p) ? "flash" : ""}`} /></g>   /* a line in from the rim at the minute; lit while its line above is under the finger, and briefly when just made */
           ); })}
           {hours.map((p) => { const deg = (new Date(p.hour * H).getHours() % 12) * 30; return (
             <g key={p.key} transform={`rotate(${deg} 22 22)`}><line x1="22" y1="13" x2="22" y2="16.5" className="clock-hourmark" /></g>   /* an hour's line, as far out as the hour hand's tip */

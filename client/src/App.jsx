@@ -5,7 +5,8 @@ import Trackpad from "./Trackpad.jsx";
 import Dials from "./Dials.jsx";
 import Keypad from "./Keypad.jsx";
 import Stepped from "./Stepped.jsx";
-import { loadPlaces, savePlaces, withPlace, loadEvents, saveEvents } from "./Places.jsx";   // the strip itself is hidden for now; the events show on the clock
+import { loadPlaces, savePlaces, withPlace, loadEvents, saveEvents, loadMinutes, saveMinutes } from "./Places.jsx";
+const TICK_MS = 1000, REST_MS = 3000, FLASH_MS = 1500;       // the clock's minutes: how often a rest is credited, how long a stop takes to count as a rest, how long a new line is lit   // the strip itself is hidden for now; the events show on the clock
 import Clock from "./Clock.jsx";
 import Overlay from "./Overlay.jsx";
 import Hints from "./Hints.jsx";
@@ -493,20 +494,38 @@ export default function App() {
     setPlaces((ps) => withPlace(ps, { bookId, bookName: b.name, chapter }));
     setEvents((es) => [{ bookId, bookName: b.name, chapter, at: Date.now(), dur: 0 }, ...es].slice(0, 600));
   };
-  // a chapter read for a while (the same one under the middle of the screen for 20s) is an event too, and the
-  // reading time after that is added to the latest event for that chapter
-  const dwell = useRef({ key: null, since: 0, done: null });
+  // the clock's minutes. A rest is the same chapter under the middle of the screen for a few seconds; every second of a
+  // rest is credited to the chapter in the clock minute it falls in, and each minute's line stands for the chapter
+  // rested on longest within it: a new rest takes the minute as soon as it begins if the minute has no line yet, and
+  // otherwise only once it has outlasted the line there. A line that is made or replaced is lit briefly.
+  // (A rest of 20s is also an arrival for the places and the hours' log, with its reading time added on.)
+  const [minutes, setMinutes] = useState(loadMinutes);
+  const minutesRef = useRef(minutes); useEffect(() => { minutesRef.current = minutes; saveMinutes(minutes); }, [minutes]);
+  const [lineFlash, setLineFlash] = useState(null);           // the clock minute whose line was just made or replaced
+  const rest = useRef({ key: null, since: 0, done: null, tally: new Map() });   // tally: minute → Map(key → { dur, at, book, chapter })
   useEffect(() => {
     const t = setInterval(() => {
       const el = document.elementFromPoint(window.innerWidth / 2, window.innerHeight * 0.45)?.closest(".section");
-      const key = el ? `${el.dataset.book}:${el.dataset.chapter}` : null, d = dwell.current, now = Date.now();
-      if (key !== d.key) { d.key = key; d.since = now; return; }
-      if (!key) return;
-      if (key !== d.done && now - d.since >= 20e3) { d.done = key; arrive(el.dataset.book, Number(el.dataset.chapter)); return; }
-      setEvents((es) => { const i = es.findIndex((e) => `${e.bookId}:${e.chapter}` === key); return i < 0 ? es : es.map((e, j) => (j === i ? { ...e, dur: (e.dur ?? 0) + 5e3 } : e)); });
-    }, 5e3);
+      const key = el ? `${el.dataset.book}:${el.dataset.chapter}` : null, r = rest.current, now = Date.now();
+      if (key !== r.key) { r.key = key; r.since = now; return; }
+      if (!key || now - r.since < REST_MS) return;
+      const bookId = el.dataset.book, chapter = Number(el.dataset.chapter), b = books?.find((x) => x.id === bookId); if (!b) return;
+      if (key !== r.done && now - r.since >= 20e3) { r.done = key; arrive(bookId, chapter); }
+      else if (key === r.done) setEvents((es) => { const i = es.findIndex((e) => `${e.bookId}:${e.chapter}` === key); return i < 0 ? es : es.map((e, j) => (j === i ? { ...e, dur: (e.dur ?? 0) + TICK_MS } : e)); });
+      // credit this second of rest to the minute, and see whether the chapter now holds it
+      const minute = Math.floor(now / 60e3), tally = r.tally.get(minute) ?? new Map(); r.tally.set(minute, tally);
+      const mine = tally.get(key) ?? { dur: 0, at: Math.max(r.since, minute * 60e3), bookId, bookName: b.name, chapter }; mine.dur += TICK_MS; tally.set(key, mine);
+      for (const m of r.tally.keys()) if (m < minute - 2) r.tally.delete(m);
+      const ms = minutesRef.current, held = ms.find((x) => x.minute === minute);
+      if (held && held.key === key) setMinutes(ms.map((x) => (x === held ? { ...x, dur: mine.dur } : x)));
+      else if (!held || mine.dur > held.dur) {
+        setLineFlash({ key: `m${minute}`, t: now });
+        setMinutes([{ minute, key, ...mine }, ...ms.filter((x) => x.minute !== minute)].sort((a, c) => c.at - a.at).slice(0, 180));
+      }
+    }, TICK_MS);
     return () => clearInterval(t);
   }, [books]);
+  useEffect(() => { if (!lineFlash) return; const t = setTimeout(() => setLineFlash(null), FLASH_MS); return () => clearTimeout(t); }, [lineFlash]);
   const jumpSection = (index) => {
     setNav(null); setFocus(null); setHole(null);
     requestAnimationFrame(() => {
@@ -976,7 +995,7 @@ export default function App() {
         redirect={(dy) => { if (!coverRef.current?.classList.contains("on")) return false; coverScrollBy(dy); return true; }} />
       {settings.bottomView === "dial" && <Dials sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} lockLanes={!!settings.dialLock} />}
       {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} onArrive={arrive} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
-      {settings.bottomView === "buttons" && settings.keysStepped && <Clock places={places} events={events} books={books} mainRef={mainRef} scrollRef={scrollRef} onChapter={jumpChapter} onGo={(p) => jumpChapter(p.bookId, p.chapter)} hidden={!!nav || (!!peek && !peek.leaving)} />}
+      {settings.bottomView === "buttons" && settings.keysStepped && <Clock places={minutes} flash={lineFlash?.key ?? null} events={events} books={books} mainRef={mainRef} scrollRef={scrollRef} onChapter={jumpChapter} onGo={(p) => jumpChapter(p.bookId, p.chapter)} hidden={!!nav || (!!peek && !peek.leaving)} />}
       {settings.bottomView === "buttons" && !settings.keysStepped && <Keypad api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
       <Settings settings={settings} onChange={setSettings} />
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}

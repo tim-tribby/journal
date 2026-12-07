@@ -31,6 +31,9 @@ export const loadPlaces = () => {
   } catch {}
   return places;
 };
+const MINUTES = "gospels.minutes";                            // one line per clock minute: the chapter rested on longest within it
+export const loadMinutes = () => { try { return JSON.parse(localStorage.getItem(MINUTES) ?? "[]"); } catch { return []; } };
+export const saveMinutes = (m) => { try { localStorage.setItem(MINUTES, JSON.stringify(m)); } catch {} };
 const EVENTS = "gospels.events";                              // every arrival, with the reading time that followed it
 // a few sample hours are logged once, so the clock's hour lines can be seen before a day's reading has filled them in:
 // each hour has a chapter that took most of it and one that took less
