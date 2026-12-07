@@ -36,15 +36,15 @@ const EVENTS = "gospels.events";                              // every arrival, 
 // each hour has a chapter that took most of it and one that took less
 const EVENTS_SAMPLED = "gospels.events.sampled";
 const M = 60e3;
-const EVENT_SAMPLES = (now) => [
-  { bookId: "psalms", bookName: "Psalms", chapter: 23, at: now - 1 * 3600e3 - 20 * M, dur: 14 * M }, { bookId: "psalms", bookName: "Psalms", chapter: 91, at: now - 1 * 3600e3 - 5 * M, dur: 3 * M },
-  { bookId: "john", bookName: "John", chapter: 3, at: now - 2 * 3600e3 - 40 * M, dur: 22 * M }, { bookId: "john", bookName: "John", chapter: 1, at: now - 2 * 3600e3 - 10 * M, dur: 6 * M },
-  { bookId: "genesis", bookName: "Genesis", chapter: 1, at: now - 3 * 3600e3 - 30 * M, dur: 9 * M }, { bookId: "genesis", bookName: "Genesis", chapter: 2, at: now - 3 * 3600e3 - 15 * M, dur: 4 * M },
-  { bookId: "isaiah", bookName: "Isaiah", chapter: 53, at: now - 5 * 3600e3 - 25 * M, dur: 11 * M },
-  { bookId: "romans", bookName: "Romans", chapter: 8, at: now - 6 * 3600e3 - 45 * M, dur: 17 * M }, { bookId: "romans", bookName: "Romans", chapter: 12, at: now - 6 * 3600e3 - 20 * M, dur: 5 * M },
-  { bookId: "matthew", bookName: "Matthew", chapter: 5, at: now - 8 * 3600e3 - 35 * M, dur: 25 * M },
-  { bookId: "revelation", bookName: "Revelation", chapter: 21, at: now - 10 * 3600e3 - 15 * M, dur: 8 * M },
-];
+const EVENT_SAMPLES = (now) => { const h0 = Math.floor(now / 3600e3) * 3600e3, at = (hoursAgo, minute) => h0 - hoursAgo * 3600e3 + minute * M; return [
+  { bookId: "psalms", bookName: "Psalms", chapter: 23, at: at(1, 40), dur: 14 * M }, { bookId: "psalms", bookName: "Psalms", chapter: 91, at: at(1, 55), dur: 3 * M },
+  { bookId: "john", bookName: "John", chapter: 3, at: at(2, 20), dur: 22 * M }, { bookId: "john", bookName: "John", chapter: 1, at: at(2, 50), dur: 6 * M },
+  { bookId: "genesis", bookName: "Genesis", chapter: 1, at: at(3, 30), dur: 9 * M }, { bookId: "genesis", bookName: "Genesis", chapter: 2, at: at(3, 45), dur: 4 * M },
+  { bookId: "isaiah", bookName: "Isaiah", chapter: 53, at: at(5, 35), dur: 11 * M },
+  { bookId: "romans", bookName: "Romans", chapter: 8, at: at(6, 15), dur: 17 * M }, { bookId: "romans", bookName: "Romans", chapter: 12, at: at(6, 40), dur: 5 * M },
+  { bookId: "matthew", bookName: "Matthew", chapter: 5, at: at(8, 25), dur: 25 * M },
+  { bookId: "revelation", bookName: "Revelation", chapter: 21, at: at(10, 45), dur: 8 * M },
+]; };
 export const loadEvents = () => {
   let events = []; try { events = JSON.parse(localStorage.getItem(EVENTS) ?? "[]"); } catch {}
   try {
