@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 // A small clock in the bottom-right corner. Its face keeps the time, and the
-// events of the last hour sit on its rim as dots at the minute they happened:
+// events of the last hour are lines in from its rim at the minute they happened:
 // a chapter arrived at through the keypad, or one read for a while. Put a
 // finger on the clock's centre and draw it upward and the events rise above
 // it in a stack, the most recent nearest the finger; each one the finger
@@ -52,10 +52,8 @@ export default function Clock({ places, onGo, hidden = false }) {
       </div>
       <div className="clock-face" aria-label="Clock">
         <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
-          <circle cx="22" cy="22" r="21" className="clock-rim" />
-          {[0, 90, 180, 270].map((a) => <circle key={a} cx={22 + 17.5 * Math.sin((a * Math.PI) / 180)} cy={22 - 17.5 * Math.cos((a * Math.PI) / 180)} r="1" className="clock-tick" />)}
-          {recent.map((p) => { const m = new Date(p.at), a = ((m.getMinutes() + m.getSeconds() / 60) * 6 * Math.PI) / 180; return (
-            <circle key={keyOf(p)} cx={22 + 17.5 * Math.sin(a)} cy={22 - 17.5 * Math.cos(a)} r="2.2" className="clock-event" />
+          {recent.map((p) => { const m = new Date(p.at), a = ((m.getMinutes() + m.getSeconds() / 60) * 6 * Math.PI) / 180, sx = Math.sin(a), cy = Math.cos(a); return (
+            <line key={keyOf(p)} x1={22 + 21 * sx} y1={22 - 21 * cy} x2={22 + 16 * sx} y2={22 - 16 * cy} className="clock-event" />   /* a line in from the rim at the event's minute */
           ); })}
           <g className="clock-hands" stroke="currentColor">{hand(hr * 30, 9, 2.4)}{hand(min * 6, 14, 1.8)}</g>
           <circle cx="22" cy="22" r="1.6" fill="currentColor" />
