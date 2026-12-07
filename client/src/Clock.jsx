@@ -22,6 +22,22 @@ const RING_R = 66;                                            // the ring's cent
 const BOX = 220;                                              // the SVG square the ring is drawn in, hung off the screen corner
 
 const H = 3600e3;
+
+// a click under the finger as it crosses onto a new event. Android has navigator.vibrate; iOS Safari has no such
+// call, but toggling a switch-style checkbox through its label clicks the Taptic engine (iOS 17.4 and later).
+let tapSwitch = null;
+const haptic = () => {
+  try { if (navigator.vibrate) { navigator.vibrate(8); return; } } catch {}
+  try {
+    if (!tapSwitch) {
+      const box = document.createElement("input"); box.type = "checkbox"; box.setAttribute("switch", ""); box.id = "clock-haptic";
+      const label = document.createElement("label"); label.htmlFor = box.id;
+      for (const el of [box, label]) { el.style.cssText = "position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px"; document.body.appendChild(el); }
+      tapSwitch = label;
+    }
+    tapSwitch.click();
+  } catch {}
+};
 const keyOf = (p) => `${p.bookId}:${p.chapter}`;
 const SHOWN = 12;
 
@@ -49,7 +65,7 @@ export default function Clock({ places, events = [], books, mainRef, scrollRef, 
   useEffect(() => () => clearTimeout(hide.current), []);
 
   const under = (x, y) => document.elementsFromPoint(x, y).find((el) => el.classList?.contains("clock-item") || el.classList?.contains("clock-hitem"))?.dataset.key ?? null;
-  const enter = (k) => { if (!k || k === active) return; setActive(k); const p = [...places, ...hours].find((x) => x.key === k || keyOf(x) === k); if (p) onGo?.(p); };
+  const enter = (k) => { if (!k || k === active) return; setActive(k); haptic(); const p = [...places, ...hours].find((x) => x.key === k || keyOf(x) === k); if (p) onGo?.(p); };
   const down = (e) => {
     e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); clearTimeout(hide.current);
     touch.current = { id: e.pointerId }; setActive(null); setStack(true);
