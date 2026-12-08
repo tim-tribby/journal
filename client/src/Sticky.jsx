@@ -16,13 +16,15 @@ const LEVELS = [
 ];
 const KEYS = ["division", "h1", "group", "h2", "h3"];
 const GAP = 6, PAD_TOP = 8, PAD_BOTTOM = 8;
-const KEEP_KEY = "gospels.stickyKeep", CUT_STEP = 28;   // the stack can be shrunk from the top: only the lowest `keep` pinned lines show, a drag of CUT_STEP px per line
-const GRAB = 36;                                      // with everything hidden, a drag down from the top this deep brings the lines back
+const KEEP_KEY = "gospels.stickyKeep", CUT_STEP = 28;   // the stack can be shrunk: only the last `keep` levels of SHRINK_ORDER show, a drag of CUT_STEP px per line
+const SHRINK_ORDER = [0, 1, 3, 2, 4];                     // what goes first as it shrinks: division, book, the chapter number, then the group name; the section name is last (in the by-chapter layout, with no sections, the group name is)
+const RANK = LEVELS.map((_, L) => SHRINK_ORDER.indexOf(L));
+const GRAB = 48;                                      // with everything hidden, a drag down from the top this deep brings the lines back
 
 export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
   const rootRef = useRef(null);
   const slotRefs = useRef([]);
-  const model = useRef({ levels: [], current: LEVELS.map(() => null), mainLeft: 0, stuck: 0, fullBottom: 0 });
+  const model = useRef({ levels: [], current: LEVELS.map(() => null), mainLeft: 0, stuck: 0, stuckL: [], fullBottom: 0 });
   const keep = useRef((() => { try { const v = localStorage.getItem(KEEP_KEY); return v == null ? LEVELS.length : Math.max(0, Math.min(LEVELS.length, Number(v) || 0)); } catch { return LEVELS.length; } })());
 
   // Measure every heading's document position once per layout.
@@ -75,9 +77,8 @@ export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
     let slotTop = safeTop + PAD_TOP, fullTop = slotTop;
     let anyStuck = false, bottom = 0, rank = 0;
     const pinned = {};
-    // how many levels will pin, so the cut can be counted from the bottom: the lowest `keep` lines stay
-    let stuckAll = 0; { let st = safeTop + PAD_TOP; for (let L = 0; L < LEVELS.length; L++) { const items = model.current.levels[L]; const idx = lastAtOrAbove(items, y + st); const c = idx >= 0 ? items[idx] : null; if (c && c.top - y < st) { stuckAll++; st += c.height + GAP; } } }
-    const cut = Math.max(0, stuckAll - keep.current);
+    // the last `keep` levels of the shrink order show: with keep = 1 only the section name (or, with no sections, the group name), whatever else is pinned
+    const firstShown = LEVELS.length - keep.current, stuckL = [];
     for (let L = 0; L < LEVELS.length; L++) {
       const items = model.current.levels[L];
       const slot = slotRefs.current[L];
@@ -98,7 +99,8 @@ export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
           slot.replaceChildren(wrap);
         }
         fullTop += h + GAP;
-        if (rank++ < cut) { slot.style.visibility = "hidden"; slot.style.height = "0px"; continue; }   // shrunk away from the top
+        rank++; stuckL.push(L);
+        if (RANK[L] < firstShown) { slot.style.visibility = "hidden"; slot.style.height = "0px"; continue; }   // shrunk away
         const push = nextPushTop(L, cur.top) - y;          // viewport top of the pusher
         const yClone = Math.min(slotTop, push - h);
         slot.style.top = `${slotTop}px`;
@@ -117,24 +119,28 @@ export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
     }
     root.style.setProperty("--stack-bottom", `${anyStuck ? bottom + PAD_BOTTOM : 0}px`);
     root.classList.toggle("empty", !anyStuck);
-    model.current.stuck = rank; model.current.fullBottom = rank ? fullTop - GAP + PAD_BOTTOM : 0;
+    model.current.stuck = rank; model.current.stuckL = stuckL; model.current.fullBottom = rank ? fullTop - GAP + PAD_BOTTOM : 0;
     // publish the pinned state (used by taps on the lines and the "peek from the top" setting): only the lines showing
     scrollRef.current.pinned = anyStuck ? { ...pinned, bottom: bottom + PAD_BOTTOM } : null;
   };
   // shrinking: a vertical drag begun on the stack (or, with it all hidden, in the band under the status bar) hides a line per CUT_STEP px up, and shows one per CUT_STEP px down
   const shrink = useRef(null);
   const safeTopOf = () => parseFloat(getComputedStyle(rootRef.current).getPropertyValue("--sat")) || 0;
+  const shown = (k) => model.current.stuckL.filter((L) => RANK[L] >= LEVELS.length - k).length;   // how many pinned lines a keep of k would show here
   scrollRef.current.stickyShrink = {
     begin: (pt) => {
       const m = model.current; if (!m.stuck) return false;
       const reach = Math.max(scrollRef.current.pinned?.bottom ?? 0, Math.min(m.fullBottom, safeTopOf() + GRAB));
       if (pt.y > reach) return false;
-      shrink.current = { keep0: Math.min(keep.current, m.stuck) }; return true;
+      shrink.current = { keep0: keep.current }; return true;
     },
     move: (dy) => {
       const d = shrink.current; if (!d) return;
-      let next = Math.max(0, Math.min(model.current.stuck, d.keep0 + Math.round(dy / CUT_STEP)));   // down shows more, up fewer
-      if (next === model.current.stuck) next = LEVELS.length;                                          // all of them here means all of them anywhere
+      // each CUT_STEP px is one line: step the kept levels past any level that has nothing pinned here, so every step shows a change
+      let next = d.keep0, steps = Math.round(dy / CUT_STEP);                                              // down shows more, up fewer
+      for (; steps < 0 && next > 0; steps++) { const was = shown(next); do next--; while (next > 0 && shown(next) === was); }
+      for (; steps > 0 && next < LEVELS.length; steps--) { const was = shown(next); do next++; while (next < LEVELS.length && shown(next) === was); }
+      if (shown(next) === model.current.stuck) next = LEVELS.length;                                       // all of them here means all of them anywhere
       if (next !== keep.current) { keep.current = next; update(); }
     },
     end: () => { shrink.current = null; try { localStorage.setItem(KEEP_KEY, String(keep.current)); } catch {} },
