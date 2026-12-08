@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon, iconFor, bookIcon } from "./icons.jsx";
 import { useCurrentSection, useDivisions } from "./Keypad.jsx";
+// the divisions drawn as the spines of books on a shelf: muted bindings in the picture's tones, with a short name on each
+const TILE_NAME = { "Pentateuch": "Law", "Historical Books": "History", "Wisdom and Poetry": "Poetry", "Major Prophets": "Prophets", "Minor Prophets": "Minor", "Gospels": "Gospels", "Acts": "Acts", "Paul's Letters": "Paul", "General Letters": "Letters", "Revelation": "Rev." };
+const TILE_COLOR = ["#857866", "#6b7e78", "#86707a", "#6d7585", "#a8b5a0", "#788590", "#8e8577", "#7b7489", "#6e8177", "#8a7a6d"];
 
 // The keypad one level at a time, like a phone's 12-key pad: first the
 // divisions of the Bible, then the books of the one you picked, then (with the
@@ -82,7 +85,7 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
 
   let keys = [];
   if (level === "div") {
-    keys = divisions.map((d) => ({ key: d.name, icon: d.icon, label: d.name.replace(/^The /, ""), go: () => goDiv(d) }));
+    keys = divisions.map((d, i) => ({ key: d.name, label: TILE_NAME[d.name.replace(/^The /, "")] ?? d.name.replace(/^The /, ""), tile: TILE_COLOR[i % TILE_COLOR.length], go: () => goDiv(d) }));   // the divisions as book spines: a muted colour each, a short name, no icon
   } else if (level === "book") {
     keys = div.books.map((b) => ({ key: b.id, icon: bookIcon(b.id), label: b.name, go: () => goBook(b) }));
   } else {
@@ -102,9 +105,9 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
       onPointerDown={swipeDown} onPointerMove={swipeMove} onPointerUp={(e) => swipeUp(e, false)} onPointerCancel={(e) => swipeUp(e, true)}
       onClickCapture={(e) => { if (performance.now() < suppress.current) { e.preventDefault(); e.stopPropagation(); } }}
       onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) gone(); }}>
-      <div key={level} className={`steps-grid steps-${level} ${keys.length > 12 ? "cols4" : ""}`}>
+      <div key={level} className={`steps-grid steps-${level} ${keys.length > 12 ? "cols4" : ""} ${level === "div" ? "tiles" : ""}`}>
         {keys.map((k) => (
-          <button key={k.key} type="button" className={`key ${k.big ? "big" : ""} ${k.dim ? "dim" : ""}`} aria-label={k.label} onClick={k.go}>
+          <button key={k.key} type="button" className={`key ${k.big ? "big" : ""} ${k.dim ? "dim" : ""} ${k.tile ? "tile" : ""}`} aria-label={k.label} onClick={k.go} style={k.tile ? { "--tile": k.tile } : undefined}>
             {k.icon && <Icon name={k.icon} />}<small>{k.label}</small>
           </button>
         ))}

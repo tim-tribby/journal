@@ -548,6 +548,12 @@ main.body-scroll { cursor: grab; }
 .steps-grid.cols4 .key:nth-child(4n) { border-right: 0; }
 .steps-grid.cols4 .key:nth-child(n + 13) { border-bottom: 0; }
 .steps-grid .key:active { background: rgba(255, 255, 255, 0.12); }
+/* the divisions: a shelf of book spines, a muted binding each with a pale line down its left edge, the name across it */
+.steps-grid.tiles { gap: 6px; padding: 6px 6px 6px 8px; height: calc(4 * var(--row)); grid-auto-rows: calc(var(--row) - 7.5px); }
+.steps-grid .key.tile { position: relative; border: 0; border-radius: 6px; background: var(--tile); }
+.steps-grid .key.tile::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; border-radius: 1px; background: rgba(255, 255, 255, 0.35); }
+.steps-grid .key.tile small { color: #f4f3ef; font-weight: 500; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.2); }
+.steps-grid .key.tile:active { filter: brightness(1.15); }
 .steps-grid .key small { opacity: 1; height: auto; font-size: 11px; color: #c9ccc8; }
 .steps-grid .key.cur small { color: #ffe9b8; }
 .steps-grid .key.big small { font: 500 22px/1 "Inter", system-ui, sans-serif; }
