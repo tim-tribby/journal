@@ -63,7 +63,9 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
   );
   if (!open) return (<>
     <button type="button" className="steps-open" aria-label="Keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setSlide(false); setOpen(true); }}>{dots}</button>
-    <button type="button" className="steps-tab" aria-label="Open keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setSlide(true); setOpen(true); }}>{dots}</button>
+    <button type="button" className="steps-tab" aria-label="Open keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setSlide(true); setOpen(true); }}>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 6l-6 6 6 6" /></svg>
+    </button>
   </>);
   const div = divisions.find((d) => d.name === pick.div) ?? null;
   const book = books.find((b) => b.id === pick.book) ?? null;

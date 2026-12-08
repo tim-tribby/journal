@@ -626,9 +626,9 @@ main.body-scroll { cursor: grab; }
 .clock-ring-book.cur { fill: #e6e6e3; font-weight: 600; }
 /* a tab off the left edge of the rings, level with the clock's centre: it pulls the keypad in from the right */
 .steps-tab {
-  position: absolute; z-index: 16; right: 158px; bottom: calc(55px - 14px);
-  width: 30px; height: 28px; border-radius: 14px 6px 6px 14px; display: flex; align-items: center; justify-content: center; padding: 0 2px 0 0;
-  background: rgba(43, 48, 49, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); color: #7f8586;
+  position: absolute; z-index: 16; right: 154px; bottom: calc(55px - 14px);   /* flush against the outer ring's edge, 99px out from the clock's centre */
+  width: 30px; height: 28px; border-radius: 14px 0 0 14px; display: flex; align-items: center; justify-content: center; padding: 0;
+  background: rgba(43, 48, 49, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); border-right: 0; color: #7f8586;
   cursor: pointer; -webkit-tap-highlight-color: transparent; animation: steps-pop 0.15s cubic-bezier(.2,.8,.2,1);
   transition: opacity 0.15s;
 }
