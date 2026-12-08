@@ -16,11 +16,14 @@ const LEVELS = [
 ];
 const KEYS = ["division", "h1", "group", "h2", "h3"];
 const GAP = 6, PAD_TOP = 8, PAD_BOTTOM = 8;
+const KEEP_KEY = "gospels.stickyKeep", CUT_STEP = 28;   // the stack can be shrunk from the top: only the lowest `keep` pinned lines show, a drag of CUT_STEP px per line
+const GRAB = 36;                                      // with everything hidden, a drag down from the top this deep brings the lines back
 
 export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
   const rootRef = useRef(null);
   const slotRefs = useRef([]);
-  const model = useRef({ levels: [], current: LEVELS.map(() => null), mainLeft: 0 });
+  const model = useRef({ levels: [], current: LEVELS.map(() => null), mainLeft: 0, stuck: 0, fullBottom: 0 });
+  const keep = useRef((() => { try { const v = localStorage.getItem(KEEP_KEY); return v == null ? LEVELS.length : Math.max(0, Math.min(LEVELS.length, Number(v) || 0)); } catch { return LEVELS.length; } })());
 
   // Measure every heading's document position once per layout.
   const measure = () => {
@@ -69,8 +72,12 @@ export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
     if (!model.current.levels.length) { root.classList.add("empty"); return; }
     const y = scrollRef.current.y || 0;
     const safeTop = parseFloat(getComputedStyle(root).getPropertyValue("--sat")) || 0;
-    let slotTop = safeTop + PAD_TOP;
-    let anyStuck = false, bottom = 0;
+    let slotTop = safeTop + PAD_TOP, fullTop = slotTop;
+    let anyStuck = false, bottom = 0, rank = 0;
+    const pinned = {};
+    // how many levels will pin, so the cut can be counted from the bottom: the lowest `keep` lines stay
+    let stuckAll = 0; { let st = safeTop + PAD_TOP; for (let L = 0; L < LEVELS.length; L++) { const items = model.current.levels[L]; const idx = lastAtOrAbove(items, y + st); const c = idx >= 0 ? items[idx] : null; if (c && c.top - y < st) { stuckAll++; st += c.height + GAP; } } }
+    const cut = Math.max(0, stuckAll - keep.current);
     for (let L = 0; L < LEVELS.length; L++) {
       const items = model.current.levels[L];
       const slot = slotRefs.current[L];
@@ -90,12 +97,15 @@ export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
           wrap.appendChild(clone);
           slot.replaceChildren(wrap);
         }
+        fullTop += h + GAP;
+        if (rank++ < cut) { slot.style.visibility = "hidden"; slot.style.height = "0px"; continue; }   // shrunk away from the top
         const push = nextPushTop(L, cur.top) - y;          // viewport top of the pusher
         const yClone = Math.min(slotTop, push - h);
         slot.style.top = `${slotTop}px`;
         slot.style.height = `${h}px`;
         slot.style.visibility = "visible";
         slot.firstChild.style.transform = `translateY(${yClone - slotTop}px)`;
+        pinned[KEYS[L]] = { el: cur.el, top: slotTop, height: h, left: cur.left, index: Number(cur.el.closest(".section")?.dataset.index) };
         anyStuck = true; bottom = Math.max(bottom, slotTop + h);
         slotTop += h + GAP;
       } else {
@@ -107,18 +117,28 @@ export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
     }
     root.style.setProperty("--stack-bottom", `${anyStuck ? bottom + PAD_BOTTOM : 0}px`);
     root.classList.toggle("empty", !anyStuck);
-    // publish the pinned state (used by the "peek from the top" setting)
-    const pinned = {};
-    let slotY = safeTop + PAD_TOP;
-    LEVELS.forEach((lv, L) => {
-      const el = model.current.current[L];
-      const items = model.current.levels[L];
-      const it = el ? items.find((x) => x.el === el) : null;
-      if (it) { pinned[KEYS[L]] = { el, top: slotY, height: it.height, left: it.left, index: Number(el.closest(".section")?.dataset.index) }; slotY += it.height + GAP; }
-    });
+    model.current.stuck = rank; model.current.fullBottom = rank ? fullTop - GAP + PAD_BOTTOM : 0;
+    // publish the pinned state (used by taps on the lines and the "peek from the top" setting): only the lines showing
     scrollRef.current.pinned = anyStuck ? { ...pinned, bottom: bottom + PAD_BOTTOM } : null;
   };
-
+  // shrinking: a vertical drag begun on the stack (or, with it all hidden, in the band under the status bar) hides a line per CUT_STEP px up, and shows one per CUT_STEP px down
+  const shrink = useRef(null);
+  const safeTopOf = () => parseFloat(getComputedStyle(rootRef.current).getPropertyValue("--sat")) || 0;
+  scrollRef.current.stickyShrink = {
+    begin: (pt) => {
+      const m = model.current; if (!m.stuck) return false;
+      const reach = Math.max(scrollRef.current.pinned?.bottom ?? 0, Math.min(m.fullBottom, safeTopOf() + GRAB));
+      if (pt.y > reach) return false;
+      shrink.current = { keep0: Math.min(keep.current, m.stuck) }; return true;
+    },
+    move: (dy) => {
+      const d = shrink.current; if (!d) return;
+      let next = Math.max(0, Math.min(model.current.stuck, d.keep0 + Math.round(dy / CUT_STEP)));   // down shows more, up fewer
+      if (next === model.current.stuck) next = LEVELS.length;                                          // all of them here means all of them anywhere
+      if (next !== keep.current) { keep.current = next; update(); }
+    },
+    end: () => { shrink.current = null; try { localStorage.setItem(KEEP_KEY, String(keep.current)); } catch {} },
+  };
   useLayoutEffect(() => { measure(); }, [measureKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // React rewrites className on re-render; keep the imperative state in sync
   // whenever the layer is shown again (e.g. after a peek).

@@ -63,7 +63,7 @@ export function classify(pts) {
 // (onPressCommit) instead of a tap.
 export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, onStrike, onLasso, onScribble, onInk, onInkEnd,
   freeMode, freePeekStart, onFreeScroll, onFreeScrollEnd, onFreeTap, anywherePeek, onPressStart, onPressCancel, onPressCommit,
-  freeBreakStart, onBreakMove, onBreakEnd }) {
+  freeBreakStart, onBreakMove, onBreakEnd, shrinkStart, onShrinkMove, onShrinkEnd }) {
   const g = useRef(null);
 
   const onPointerDown = (e) => {
@@ -95,13 +95,15 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
       if (!s.axis) {
         if (Math.hypot(dx0, dy0) < 8) return;
         s.axis = Math.abs(dx0) >= Math.abs(dy0) ? "x" : "y";
+        if (s.axis === "y" && shrinkStart?.(s.pts[0])) s.shrink = true;   // begun on the pinned stack: the drag shrinks or restores it, not the page
         if (s.axis === "x") {
           if (dx0 > 0 && freePeekStart?.(s.pts[0], s.target)) s.edge = true;
           else if (dx0 < 0 && freeBreakStart?.(s.pts[0])) s.brk = true;
           else { s.dead = true; return; }
         }
       }
-      if (s.axis === "y") {
+      if (s.shrink) onShrinkMove?.(dy0);
+      else if (s.axis === "y") {
         const dy = pt.y - s.lastY, dt = Math.max(1, pt.t - s.lastT);
         s.v = 0.6 * s.v + 0.4 * (-dy / dt); s.lastY = pt.y; s.lastT = pt.t;
         onFreeScroll?.(-dy);
@@ -109,10 +111,22 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
       else if (s.brk) onBreakMove?.(-dx0, pt);
       return;
     }
-    if (s.edge) { onEdgeMove?.(pt, pt.x - s.pts[0].x, pt.y - s.pts[0].y); return; }
+    if (s.edge) {
+      const dx0 = pt.x - s.pts[0].x, dy0 = pt.y - s.pts[0].y;
+      // a drag from a pinned line is the peek, unless it is decisively vertical and the stack takes it: then the peek lets go
+      if (!s.shrinkChecked && s.moved >= 8) { s.shrinkChecked = true; if (Math.abs(dy0) > 1.5 * Math.abs(dx0) && shrinkStart?.(s.pts[0])) { s.edge = false; s.shrink = true; onEdgeEnd?.(pt, 0); onShrinkMove?.(dy0); return; } }
+      onEdgeMove?.(pt, dx0, dy0); return;
+    }
     if (s.press) {
       if (s.moved < TAP_MOVE) return;                         // still a press
       s.press = false; onPressCancel?.();                     // dragged: hand off to the ink gestures
+    }
+    // a decisive vertical drag that began on the pinned stack shrinks or restores it
+    if (s.shrink) { onShrinkMove?.(pt.y - s.pts[0].y); return; }
+    if (!s.shrinkChecked && s.moved >= 8) {
+      s.shrinkChecked = true;
+      const dx0 = pt.x - s.pts[0].x, dy0 = pt.y - s.pts[0].y;
+      if (Math.abs(dy0) > 1.5 * Math.abs(dx0) && shrinkStart?.(s.pts[0])) { s.shrink = true; onInkEnd?.("none"); e.currentTarget.setPointerCapture?.(e.pointerId); onShrinkMove?.(dy0); return; }
     }
     // a decisive rightward drag anywhere can become the peek
     if (!s.peekChecked && anywherePeek?.()) {
@@ -137,12 +151,14 @@ export function useGestures({ ignore, edgeStart, onEdgeMove, onEdgeEnd, onTap, o
     g.current = null;
     if (s.free) {
       suppressClicksUntil = performance.now() + 400;
-      if (s.axis === "y") { const paused = e.timeStamp - s.lastT > 80; onFreeScrollEnd?.(paused ? 0 : s.v); }
+      if (s.shrink) onShrinkEnd?.();
+      else if (s.axis === "y") { const paused = e.timeStamp - s.lastT > 80; onFreeScrollEnd?.(paused ? 0 : s.v); }
       else if (s.edge) { const pt = s.pts.at(-1); onEdgeEnd?.(pt, pt.x - s.pts[0].x); }
       else if (s.brk) { const pt = s.pts.at(-1); onBreakEnd?.(-(pt.x - s.pts[0].x)); }
       else if (!s.axis && s.moved < TAP_MOVE) onFreeTap?.(s.pts[0], s.target);   // taps are off in this mode, except on headings
       return;
     }
+    if (s.shrink) { suppressClicksUntil = performance.now() + 400; onShrinkEnd?.(); return; }
     if (s.edge) {
       const pt = s.pts.at(-1);
       if (s.moved < TAP_MOVE) { suppressClicksUntil = performance.now() + 400; onTap?.(s.pts[0], s.target); }

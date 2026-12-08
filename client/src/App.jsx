@@ -856,6 +856,8 @@ export default function App() {
 
   const gestures = useGestures({
     ignore: (t) => !!t.closest?.(".hints, .hole, .navrail, .trackpad, .peek"),
+    // a vertical drag begun on the pinned headings shrinks the stack a line at a time (the section name goes last), or brings it back
+    shrinkStart: (pt) => !!scrollRef.current.stickyShrink?.begin(pt), onShrinkMove: (dy) => scrollRef.current.stickyShrink?.move(dy), onShrinkEnd: () => scrollRef.current.stickyShrink?.end(),
     edgeStart: (pt, target) => {
       const hh = headingHit(pt, target);
       if (hh) return startPeek(pt, true, hitOpts(hh));
