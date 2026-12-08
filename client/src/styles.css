@@ -624,3 +624,15 @@ main.body-scroll { cursor: grab; }
 .clock-ring-ch.end { fill: #c9ccc8; }   /* the book's last chapter, held at the lane's end while the rest run on past it */
 .clock-ring-book { font: 500 10.5px "Inter", system-ui, sans-serif; fill: #868c8c; letter-spacing: 0.01em; pointer-events: none; }
 .clock-ring-book.cur { fill: #e6e6e3; font-weight: 600; }
+/* a tab off the left edge of the rings, level with the clock's centre: it pulls the keypad in from the right */
+.steps-tab {
+  position: absolute; z-index: 16; right: 158px; bottom: calc(55px - 14px);
+  width: 30px; height: 28px; border-radius: 14px 6px 6px 14px; display: flex; align-items: center; justify-content: center; padding: 0 2px 0 0;
+  background: rgba(43, 48, 49, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); color: #7f8586;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; animation: steps-pop 0.15s cubic-bezier(.2,.8,.2,1);
+  transition: opacity 0.15s;
+}
+.steps-tab:active { background: rgba(255, 233, 184, 0.14); color: #ffe9b8; }
+.steps-tab:has(~ .clock.opening) { opacity: 0; pointer-events: none; }   /* the strip lies across its place while it is open */
+.keys.steps.slide { animation: steps-slide 0.2s cubic-bezier(.2,.8,.2,1); }   /* from the tab: the pad unrolls leftward from the circle's side */
+@keyframes steps-slide { from { transform: translateX(100%); opacity: 0.6; } to { transform: none; opacity: 1; } }
