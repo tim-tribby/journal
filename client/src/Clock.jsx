@@ -223,18 +223,20 @@ export default function Clock({ places, flash = null, events = [], books, sectio
   const under = (x, y) => document.elementsFromPoint(x, y).find((el) => el.classList?.contains("clock-item") || el.classList?.contains("clock-hitem"))?.dataset.key ?? null;
   const enter = (k) => { if (!k || k === active) return; setActive(k); haptic(); const p = [...places, ...hours].find((x) => x.key === k || keyOf(x) === k); if (p) onGo?.(p); };
   const down = (e) => {
-    if (shapeRef.current.t > 0) return;   // the strip is open: the face only keeps the time
-    e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); clearTimeout(hide.current); cancelAnimationFrame(anim.current);
+    e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); clearTimeout(hide.current);
+    if (shapeRef.current.t > 0) { touch.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, close: true }; return; }   // the strip is open: a tap on the face closes it
+    cancelAnimationFrame(anim.current);
     touch.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }; setActive(null); setStack(true);
     animate({ press: 1 }, 120);   // the face gives a little under the finger, like the rings
   };
   const move = (e) => {
     const t = touch.current; if (!t || t.id !== e.pointerId) return;
-    if (!t.moved && Math.hypot(e.clientX - t.x, e.clientY - t.y) > TAP_SLOP) { t.moved = true; animate({ press: 0 }, 150); }
-    enter(under(e.clientX, e.clientY));
+    if (!t.moved && Math.hypot(e.clientX - t.x, e.clientY - t.y) > TAP_SLOP) { t.moved = true; if (!t.close) animate({ press: 0 }, 150); }
+    if (!t.close) enter(under(e.clientX, e.clientY));
   };
   const up = (e) => {
     const t = touch.current; if (!t || t.id !== e.pointerId) return; touch.current = null;
+    if (t.close) { if (!t.moved && e.type !== "pointercancel") animate({ t: 0, press: 0 }, 300); return; }   // a tap on the face while the strip is open closes it
     setStack(false); setActive(null);   // the lines go the moment the finger lifts
     if (!t.moved && e.type !== "pointercancel") animate({ t: 1, press: 0 }, 420);   // a tap on the face, like one on the rings, opens the strip
     else animate({ press: 0 }, 150);
@@ -320,7 +322,7 @@ export default function Clock({ places, flash = null, events = [], books, sectio
         {list.map((p, i) => { const k = keyOf(p), t = new Date(p.at); return (
           <div key={k} data-key={k} className={`clock-item ${active === k ? "active" : ""}`} style={{ "--i": i }}>
             <span className="clock-label"><span className="clock-when">{t.getHours() % 12 || 12}:{String(t.getMinutes()).padStart(2, "0")}</span> {p.bookName} {p.chapter}</span>
-            <span className="clock-line" />
+            <span className="clock-line" style={{ opacity: 0.12 + 0.88 * Math.pow(1 - (now - p.at) / H, 2) }} />   {/* the same gold, dimming with age, as its mark on the face */}
           </div>
         ); })}
       </div>
