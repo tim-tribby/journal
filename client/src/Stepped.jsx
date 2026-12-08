@@ -23,6 +23,8 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
   const cur = useCurrentSection(sections, mainRef, scrollRef);   // only to know there is a page to stand on
   const [pick, setPick] = useState({ level: "div", div: null, book: null });   // the path chosen so far (names / ids) and the level on show
   const [typed, setTyped] = useState(0);                     // the chapter number being typed, 0 while none is
+  const [arrival, setArrival] = useState(null);              // the place just arrived at: its name floats down from the card to the top of the dial, then fades
+  useEffect(() => { if (!arrival) return; const id = setTimeout(() => setArrival(null), 3200); return () => clearTimeout(id); }, [arrival]);
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);              // the pad is sliding away; it unmounts when the slide ends
   const close = () => { if (open) setLeaving(true); };
@@ -65,6 +67,7 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
     </svg>
   );
   if (!open) return (<>
+    {arrival && <div key={arrival.at} className="steps-arrival" aria-hidden="true">{arrival.text}</div>}
     <button type="button" className="steps-open" aria-label="Keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setOpen(true); }}>{dots}</button>
     <button type="button" className="steps-plus" aria-label="Open keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setOpen(true); }}>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
@@ -88,7 +91,7 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
       keys = groups.map((g, i) => [g, i]).filter(([g]) => g.bookId === book.id).map(([g, i]) => ({ key: g.key, icon: iconFor(g.name), label: g.name, go: () => goGroup(g) }));
     } else {
       const maxCh = book.chapters.length;
-      const send = (n) => { setTyped(0); if (n > 0) { onChapter?.(book.id, clamp(n, 1, maxCh)); onArrive?.(book.id, clamp(n, 1, maxCh)); close(); setPick({ level: "div", div: null, book: null }); } };   // arrived: the pad goes away and starts over from the Bible next time
+      const send = (n) => { setTyped(0); if (n > 0) { onChapter?.(book.id, clamp(n, 1, maxCh)); onArrive?.(book.id, clamp(n, 1, maxCh)); setArrival({ text: `${book.name} ${clamp(n, 1, maxCh)}`, at: Date.now() }); close(); setPick({ level: "div", div: null, book: null }); } };   // arrived: the pad goes away and starts over from the Bible next time
       const type = (d) => { const n = typed * 10 + d; if (n === 0) return; if (n * 10 > maxCh) send(n); else setTyped(n); };
       const digit = (d) => ({ key: d, label: String(d), big: true, go: () => type(d) });
       keys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(digit);
@@ -100,6 +103,10 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
       onPointerDown={swipeDown} onPointerMove={swipeMove} onPointerUp={(e) => swipeUp(e, false)} onPointerCancel={(e) => swipeUp(e, true)}
       onClickCapture={(e) => { if (performance.now() < suppress.current) { e.preventDefault(); e.stopPropagation(); } }}
       onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) gone(); }}>
+      {/* where we are going, at the top right of the card: it fills in as the levels are picked through */}
+      <div className={`steps-where-to ${level === "div" ? "ask" : ""}`} aria-live="polite">
+        {level === "div" ? "Where to?" : level === "book" ? <>{(div?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "group" ? <>{book?.name} <i>›</i></> : <>{book?.name} {typed ? <b>{typed}</b> : <i>…</i>}</>}
+      </div>
       <div key={level} className={`steps-grid steps-${level} ${keys.length > 12 ? "cols4" : ""} ${level === "div" ? "tiles" : ""}`}>
         {keys.map((k) => (
           <button key={k.key} type="button" className={`key ${k.big ? "big" : ""} ${k.dim ? "dim" : ""} ${k.tile ? "tile" : ""}`} aria-label={k.label} onClick={k.go} style={k.tile ? { "--tile": k.tile } : undefined}>
