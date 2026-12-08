@@ -90,7 +90,7 @@ let ctx = null;                                               // book names are 
 const widthCache = new Map();
 const measure = () => { ctx ??= document.createElement("canvas").getContext("2d"); ctx.font = '500 10.5px "Inter", system-ui, sans-serif'; return (str) => { let v = widthCache.get(str); if (v == null) { v = ctx.measureText(str).width; widthCache.set(str, v); } return v; }; };
 
-export default function Clock({ api, places, flash = null, events = [], books, sections = [], groups = [], mainRef, scrollRef, onChapter, onGo, hidden = false }) {
+export default function Clock({ api, onOpenKeys, places, flash = null, events = [], books, sections = [], groups = [], mainRef, scrollRef, onChapter, onGo, hidden = false }) {
   // the chapter being read and how far through it, kept up with the scroll
   const [at, setAt] = useState(null);                         // { bookId, chapter, frac }
   useEffect(() => {
@@ -142,8 +142,11 @@ export default function Clock({ api, places, flash = null, events = [], books, s
     const g = geom.current; if (!g) return null;
     const [x, y] = unscaled(clientX, clientY), near = (p) => Math.hypot(p[0] - x, p[1] - y);
     let best = null;   // measured from the band's centreline, so a point must be within the band and near the item along it
-    for (const sl of g.chSlots) { const d = near(g.cv.chBand.P(sl.arc)); if (d < 12 && (!best || d < best.d)) best = { d, go: () => onChapter?.(g.at.bookId, sl.n) }; }
-    for (const row of g.nameRows) for (const sl of row.slots) for (let k = 0; k <= 1; k += 0.1) { const d = near(row.band.P(sl.arc + k * sl.w)); if (d < 11 && (!best || d < best.d)) best = { d, go: () => seekNames(row.key, sl.i, 0) }; }
+    // the item tapped last, tapped again once it is the current one, opens the keypad at it instead: the chapter pad of its book, or its book's groups
+    const again = (key, isCur) => isCur && onOpenKeys && lastTap.current === key;
+    const pick = (key, open, go) => () => { if (again(key, open !== null) && open) { lastTap.current = null; open(); } else { lastTap.current = key; go(); } };
+    for (const sl of g.chSlots) { const d = near(g.cv.chBand.P(sl.arc)); if (d < 12 && (!best || d < best.d)) best = { d, go: pick(`ch:${g.at.bookId}:${sl.n}`, sl.n === g.at.chapter ? () => onOpenKeys(g.at.bookId, "chapter") : null, () => onChapter?.(g.at.bookId, sl.n)) }; }
+    for (const row of g.nameRows) for (const sl of row.slots) for (let k = 0; k <= 1; k += 0.1) { const d = near(row.band.P(sl.arc + k * sl.w)); if (d < 11 && (!best || d < best.d)) best = { d, go: pick(`${row.key}:${sl.i}`, sl.i === row.cur ? () => onOpenKeys(row.key === "book" ? g.books[sl.i]?.id : groups[sl.i]?.bookId, row.key === "book" ? "chapter" : "group") : null, () => seekNames(row.key, sl.i, 0)) }; }
     return best;
   };
   // scroll the page so that a point of a chapter's section is at the reading point; returns the pixels moved
@@ -218,6 +221,7 @@ export default function Clock({ api, places, flash = null, events = [], books, s
   const [stack, setStack] = useState(false);                  // the events are up out of the clock
   const [active, setActive] = useState(null);                 // the event under the finger (or last crossed)
   const touch = useRef(null), hide = useRef(0);
+  const lastTap = useRef(null);                               // the strip item tapped last: tapped again, once current, it opens the keypad
   useEffect(() => () => clearTimeout(hide.current), []);
 
   const under = (x, y) => document.elementsFromPoint(x, y).find((el) => el.classList?.contains("clock-item") || el.classList?.contains("clock-hitem"))?.dataset.key ?? null;
