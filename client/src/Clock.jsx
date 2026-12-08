@@ -265,6 +265,14 @@ export default function Clock({ places, flash = null, events = [], books, sectio
   const cv = { ch: C(textR(chR, CH_PX)), chBand: C(chR), hub: C(hubR), mid1: C((chR + secR) / 2), mid2: C(BOOK_R + pitch / 2) };   // mid1/mid2: the hairlines between the rows
   const slot = SLOT + (SLOT1 - SLOT) * t + gapExtra, chMark = marker(textR(chR, CH_PX)), chSlots = [];
   if (at && nCh) for (let n = 1; n <= nCh; n++) { const arc = -chMark + (n - at.chapter - at.frac) * slot; if (arc > -cv.ch.reach && arc < cv.ch.reach) chSlots.push({ n, arc, off: cv.ch.reach + arc }); }
+  // the book's last chapter stays in view: when its slot lies past where the lane leaves the screen (the right edge at t = 0,
+  // the face at t = 1), it is pinned at that end instead, so the count of chapters is always there to be read
+  if (at && nCh) {
+    const rT = textR(chR, CH_PX) * sc, endRing = rT * Math.asin(Math.min(1, CORNER / rT)) - CH_PX * 1.3;
+    const endStrip = W / 2 + (W - 2 * CORNER + FACE_GAP - W / 2) / k - (W - CORNER) - CH_PX * 1.3;   // the face's left edge, in the drawing's own coordinates when zoomed
+    const aEnd = (1 - t) * endRing + t * endStrip, last = -chMark + (nCh - at.chapter - at.frac) * slot;
+    if (last > aEnd) { chSlots.splice(0, chSlots.length, ...chSlots.filter((sl) => sl.arc < aEnd - slot * 0.85), { n: nCh, arc: aEnd, off: cv.ch.reach + aEnd, end: true }); }
+  }
   // the names rows: the name being read starts its own fraction before the marker, and the names run on either way with a gap
   const w = measure(), nameGap = BOOK_GAP + gapExtra;
   const namesRow = (key, r, px, names, cur, through, go, show) => {
@@ -303,8 +311,8 @@ export default function Clock({ places, flash = null, events = [], books, sectio
           <path d={hubPath} className="clock-ring-hub" {...handlers("hub")} />
           <path d={full(cv.mid2)} className="clock-ring-edge" />
           <path d={full(cv.mid1)} className="clock-ring-edge" style={{ opacity: extra }} />
-          {chSlots.map(({ n, off }) => (
-            <text key={n} className={`clock-ring-ch ${n === at.chapter ? "cur" : ""}`}>
+          {chSlots.map(({ n, off, end }) => (
+            <text key={n} className={`clock-ring-ch ${n === at.chapter ? "cur" : ""} ${end ? "end" : ""}`}>
               <textPath href="#clock-lane-ch" startOffset={off.toFixed(1)} textAnchor="middle">{n}</textPath>
             </text>
           ))}

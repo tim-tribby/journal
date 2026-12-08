@@ -621,5 +621,6 @@ main.body-scroll { cursor: grab; }
 
 .clock-ring-ch { font: 500 11.5px "Inter", system-ui, sans-serif; fill: #9aa09f; letter-spacing: 0.02em; pointer-events: none; }
 .clock-ring-ch.cur { fill: #ffe9b8; font-weight: 600; }
+.clock-ring-ch.end { fill: #c9ccc8; }   /* the book's last chapter, held at the lane's end while the rest run on past it */
 .clock-ring-book { font: 500 10.5px "Inter", system-ui, sans-serif; fill: #868c8c; letter-spacing: 0.01em; pointer-events: none; }
 .clock-ring-book.cur { fill: #e6e6e3; font-weight: 600; }
