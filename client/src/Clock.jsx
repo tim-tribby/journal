@@ -41,6 +41,7 @@ const textR = (r, px) => r - px * 0.36;
 const BOOK_GAP = 14;                                          // room between book names along their lane
 const BH = 260;                                               // the height of the SVG the rings are drawn in; it spans the screen's width, hung off the bottom-right corner
 const CY = BH - 55, CORNER = 55;                              // the clock's centre in it: 55px in from the right and bottom (the corner radius)
+const FACE_GAP = 4;                                           // the face sits this far in from the corner (styles.css --gap)
 const STRIP_BOTTOM = 0;                                       // the strip's inner edge sits on the bottom edge at t = 1
 const DROP = BH - STRIP_BOTTOM - (CY - (BOOK_R - ROW1 / 2));  // how far the rings drop as they open, so the strip's inner edge lands on the bottom edge
 const RHO_MAX = 40000;                                        // past this the arc is a line to the eye
@@ -291,8 +292,12 @@ export default function Clock({ places, flash = null, events = [], books, sectio
   return (
     <div className={`clock ${stack ? "stacked" : ""} ${t > 0 ? "opening" : ""}`} style={{ "--t": t, "--press": press }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {RING && <svg ref={svgRef} className="clock-ring" viewBox={`0 0 ${W} ${BH}`} width={W} height={BH} aria-hidden="true">
-        <defs><path id="clock-lane-ch" d={full(cv.ch)} />{nameRows.map((r) => <path key={r.key} id={`clock-lane-${r.key}`} d={full(r.path)} />)}</defs>
-        <g transform={k === 1 ? undefined : `translate(${xm} ${BH}) scale(${k.toFixed(4)}) translate(${-xm} ${-BH})`}>
+        <defs>
+          <path id="clock-lane-ch" d={full(cv.ch)} />{nameRows.map((r) => <path key={r.key} id={`clock-lane-${r.key}`} d={full(r.path)} />)}
+          {/* the strip ends at the clock: as it opens, the drawing is clipped at the face's centre line and at the circle's foot, so the rows stop against the circle and nothing shows past or under it */}
+          <clipPath id="clock-strip-clip"><path d={(() => { const cx = W + 20 - (CORNER + 20) * t, R = CORNER - FACE_GAP; return `M -20 -20 H ${cx.toFixed(2)} V ${(CY + R).toFixed(2)} H ${(cx - R).toFixed(2)} V ${BH + 40} H -20 Z`; })()} /></clipPath>
+        </defs>
+        <g clipPath="url(#clock-strip-clip)" transform={k === 1 ? undefined : `translate(${xm} ${BH}) scale(${k.toFixed(4)}) translate(${-xm} ${-BH})`}>
           {/* one solid ground under every row, a shade off the page, with a hairline between the rows */}
           <path d={full(cv.chBand)} className="clock-ring-band" style={{ strokeWidth: pitch }} {...handlers("ch")} />
           {nameRows.map((r) => <path key={r.key} d={full(r.band)} className="clock-ring-band" style={{ strokeWidth: pitch, ...(r.key === "book" ? {} : { opacity: extra, pointerEvents: extra > 0.5 ? undefined : "none" }) }} {...handlers(r.key)} />)}
