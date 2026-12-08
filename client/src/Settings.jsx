@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 // sheet of toggles. Settings persist in localStorage under "gospels.settings".
 
 const KEY = "gospels.settings";
-const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons", keysGroups: false, keysStepped: false, tapsToKeypad: false };
+const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons", keysGroups: false, keysStepped: false, tapsToKeypad: false, peekKeepText: true };
 
 export const BOTTOM_VIEWS = [
   { id: "buttons", name: "Buttons", hint: "Rows of buttons: chapter digits, sections, books and divisions. The lit ones are where you are." },
@@ -51,6 +51,16 @@ export default function Settings({ settings, onChange, onResetSticky }) {
             </span>
             <button type="button" role="switch" aria-checked={settings.byChapter} className={`switch ${settings.byChapter ? "on" : ""}`}
               onClick={() => toggle("byChapter")}>
+              <i />
+            </button>
+          </label>
+          <label className="settings-row">
+            <span>
+              <b>Text under the peek</b>
+              <small>{settings.peekKeepText ? "Swiping across the page keeps the text in view around your finger, under the peek." : "Swiping across the page clears the text away under the peek."}</small>
+            </span>
+            <button type="button" role="switch" aria-checked={settings.peekKeepText} className={`switch ${settings.peekKeepText ? "on" : ""}`}
+              onClick={() => toggle("peekKeepText")}>
               <i />
             </button>
           </label>

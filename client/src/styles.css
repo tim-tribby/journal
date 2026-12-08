@@ -223,10 +223,13 @@ main { position: relative; }
 
 /* ---- peek stage (left-edge drag) ---- */
 main.peeking { opacity: 0; }
+main.peeking-keep { opacity: 1; }
+.peek.keep-text .peek-layer.rest { display: none; }   /* with the text kept, the peek's own sliding copy of the page is not drawn: the real page stays put under the backdrop */   /* the text stays under the peek (the peek's backdrop dims it away from the finger) */
 .peek { position: absolute; inset: 0; z-index: 25; overflow: hidden; touch-action: none; }
 .peek.scrollable { cursor: grab; }
 .peek.leaving, .peek.leaving * { pointer-events: none !important; }
-.peek-bg { position: absolute; inset: 0; background: #000; pointer-events: none; }
+.peek-bg { position: absolute; inset: 0; background: #2b3031; pointer-events: none; }   /* the document's grey, not black */
+.peek.keep-text .peek-bg { background: radial-gradient(circle at var(--fx, 50%) var(--fy, 50%), rgba(43, 48, 49, 0) 90px, rgba(43, 48, 49, 0.55) 170px, #2b3031 260px); }   /* the text stays in view around the finger, under the peek */
 .peek-layer { position: absolute; inset: 0; will-change: transform, opacity; pointer-events: none; }
 .peek-doc { position: absolute; top: 0; }
 .peek-doc .section { position: absolute; left: var(--pl, 20px); right: var(--pr, 20px); margin: 0; }

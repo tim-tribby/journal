@@ -52,7 +52,7 @@ const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 220);
 
 const ABBR = { genesis: "Gen", exodus: "Exo", leviticus: "Lev", numbers: "Num", deuteronomy: "Deu", joshua: "Jos", judges: "Jdg", ruth: "Rut", "1samuel": "1Sa", "2samuel": "2Sa", "1kings": "1Ki", "2kings": "2Ki", "1chronicles": "1Ch", "2chronicles": "2Ch", ezra: "Ezr", nehemiah: "Neh", esther: "Est", job: "Job", psalms: "Psa", proverbs: "Pro", ecclesiastes: "Ecc", songofsolomon: "Sng", isaiah: "Isa", jeremiah: "Jer", lamentations: "Lam", ezekiel: "Ezk", daniel: "Dan", hosea: "Hos", joel: "Jol", amos: "Amo", obadiah: "Oba", jonah: "Jon", micah: "Mic", nahum: "Nah", habakkuk: "Hab", zephaniah: "Zep", haggai: "Hag", zechariah: "Zec", malachi: "Mal", matthew: "Mat", mark: "Mrk", luke: "Luk", john: "Jhn", acts: "Act", romans: "Rom", "1corinthians": "1Co", "2corinthians": "2Co", galatians: "Gal", ephesians: "Eph", philippians: "Php", colossians: "Col", "1thessalonians": "1Th", "2thessalonians": "2Th", "1timothy": "1Ti", "2timothy": "2Ti", titus: "Tit", philemon: "Phm", hebrews: "Heb", james: "Jas", "1peter": "1Pe", "2peter": "2Pe", "1john": "1Jn", "2john": "2Jn", "3john": "3Jn", jude: "Jud", revelation: "Rev" };
 
-export default function Peek({ peek, sections, groups, books, skipCards = false, skipAll = false, bookLayout = "flow", onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
+export default function Peek({ peek, keepText = false, sections, groups, books, skipCards = false, skipAll = false, bookLayout = "flow", onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
   const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null, topMode = null, stackBottom = 0 } = peek;
   const vw = window.innerWidth, vh = viewH();
   const B = breakpoints(vw, skipCards, skipAll);
@@ -333,12 +333,12 @@ export default function Peek({ peek, sections, groups, books, skipCards = false,
   const curBlurb = (i) => i === index;
 
   return (
-    <div className={`peek ${released ? "scrollable" : ""} ${leaving ? "leaving" : ""}`} ref={stageRef}
+    <div className={`peek ${released ? "scrollable" : ""} ${leaving ? "leaving" : ""} ${keepText ? "keep-text" : ""}`} ref={stageRef} style={keepText ? { "--fx": `${peek.x ?? 0}px`, "--fy": `${peek.y ?? 0}px` } : undefined}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}>
-      {/* the stage goes black as the page slides away; the document itself stays charcoal */}
+      {/* the stage dims to the document's grey as the page slides away; with the text kept, a soft hole around the finger leaves it in view */}
       <div className="peek-bg" style={{ opacity: reveal * (1 - out) }} />
-      <div className="peek-layer" ref={aboveRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, stackBottom)}px 0 ${Math.max(0, vh - Math.max(winTop, stackBottom))}px 0)` }} />
-      <div className="peek-layer" ref={belowRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, winBottom)}px 0 0 0)` }} />
+      <div className="peek-layer rest" ref={aboveRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, stackBottom)}px 0 ${Math.max(0, vh - Math.max(winTop, stackBottom))}px 0)` }} />
+      <div className="peek-layer rest" ref={belowRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, winBottom)}px 0 0 0)` }} />
       {s < 2 && <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: `inset(${Math.max(winTop, stackBottom)}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />}
 
       {/* stage 1: cards */}

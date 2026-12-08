@@ -961,7 +961,7 @@ export default function App() {
   return (
     <>
       <div className="statusbar-shield" aria-hidden="true" />
-      <main ref={mainRef} {...gestures} className={`${focus || hole ? "has-focus" : ""} ${peek && !peek.leaving ? "peeking" : ""} ${settings.bodyScroll ? "body-scroll" : ""}`}>
+      <main ref={mainRef} {...gestures} className={`${focus || hole ? "has-focus" : ""} ${peek && !peek.leaving ? (settings.peekKeepText ? "peeking-keep" : "peeking") : ""} ${settings.bodyScroll ? "body-scroll" : ""}`}>
         {sections.map((s, i) => {
           // per-section props, kept referentially stable when nothing touches this section
           const inHole = hole ? s.refs.includes(hole.ref) : false;
@@ -985,7 +985,7 @@ export default function App() {
           onPickVerse={(ref) => { exitBreak(); jump(ref); }} />
       )} />
       {peek && (
-        <Peek peek={peek} sections={sections} groups={groups} books={books} skipCards={settings.skipCards || !!peek.skip} skipAll={!!peek.skipAll} bookLayout={settings.bookLayout} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
+        <Peek peek={peek} keepText={!!settings.peekKeepText} sections={sections} groups={groups} books={books} skipCards={settings.skipCards || !!peek.skip} skipAll={!!peek.skipAll} bookLayout={settings.bookLayout} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
           onScrollBy={(dy) => setPeek((p) => (p ? { ...p, scroll: (p.scroll ?? 0) + dy } : p))}
           onDragX={dragPeekX} onDragXEnd={() => snapPeek(peekDx.current)} />
       )}
