@@ -31,7 +31,7 @@ import { verseAtY, viewH } from "./interaction/dom.js";
 
 const RING = true;                                            // the rings of chapters and books around the clock
 const HOURS = false;                                          // the hour lines are off for now; set true to bring them back
-const SLOT = 26;                                              // arc length per chapter number
+const SLOT = 26, SLOT1 = 21;                                  // arc length per chapter number in the rings, and in the strip (closer together)
 const BOOK_R = 66, ROW = 22, ROW1 = 33.4;                     // the books ring's centreline, from the clock's centre; a row's height in the rings, and in the strip (a little taller)
 // the rows sit a row apart out from the books: at t the pitch is ROW + (ROW1 − ROW)·t, the sections at BOOK_R + pitch, and the
 // chapters at BOOK_R + pitch·(1 + t), moving out a row in the strip to make room for the sections between them and the books
@@ -263,7 +263,7 @@ export default function Clock({ places, flash = null, events = [], books, sectio
   const C = (r) => curve(r * sc, t, W), marker = (r) => (1 - t) * (Math.PI / 4) * r * sc + t * (W - CORNER - W / 2);
   const pitch = ROW + (ROW1 - ROW) * t, secR = BOOK_R + pitch, chR = BOOK_R + pitch * (1 + t), hubR = BOOK_R - pitch / 2, extra = clamp01((t - 0.5) / 0.5);   // the strip-only row fades in over the second half of the opening
   const cv = { ch: C(textR(chR, CH_PX)), chBand: C(chR), hub: C(hubR), mid1: C((chR + secR) / 2), mid2: C(BOOK_R + pitch / 2) };   // mid1/mid2: the hairlines between the rows
-  const slot = SLOT + gapExtra, chMark = marker(textR(chR, CH_PX)), chSlots = [];
+  const slot = SLOT + (SLOT1 - SLOT) * t + gapExtra, chMark = marker(textR(chR, CH_PX)), chSlots = [];
   if (at && nCh) for (let n = 1; n <= nCh; n++) { const arc = -chMark + (n - at.chapter - at.frac) * slot; if (arc > -cv.ch.reach && arc < cv.ch.reach) chSlots.push({ n, arc, off: cv.ch.reach + arc }); }
   // the names rows: the name being read starts its own fraction before the marker, and the names run on either way with a gap
   const w = measure(), nameGap = BOOK_GAP + gapExtra;
