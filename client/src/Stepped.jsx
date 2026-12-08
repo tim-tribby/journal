@@ -24,7 +24,7 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
   const [pick, setPick] = useState({ level: "div", div: null, book: null });   // the path chosen so far (names / ids) and the level on show
   const [typed, setTyped] = useState(0);                     // the chapter number being typed, 0 while none is
   const [arrival, setArrival] = useState(null);              // the place just arrived at: its name floats down from the card to the top of the dial, then fades
-  useEffect(() => { if (!arrival) return; const id = setTimeout(() => setArrival(null), 3200); return () => clearTimeout(id); }, [arrival]);
+  useEffect(() => { if (!arrival) return; const id = setTimeout(() => setArrival(null), 3600); return () => clearTimeout(id); }, [arrival]);
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);              // the pad is sliding away; it unmounts when the slide ends
   const close = () => { if (open) setLeaving(true); };
@@ -98,15 +98,15 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
       keys.push({ key: "del", label: "⌫", big: true, dim: true, go: () => setTyped(Math.floor(typed / 10)) }, digit(0), { key: "go", label: typed ? `${typed} ↵` : "↵", big: true, dim: !typed, go: () => send(typed) });
     }
   }
-  return (
+  return (<>
+    {/* where we are going, floating above the card's top right corner, outside it: it fills in as the levels are picked through */}
+    <div className={`steps-where-to ${level === "div" ? "ask" : ""} ${leaving ? "leaving" : ""}`} aria-live="polite">
+      {level === "div" ? "Where to?" : level === "book" ? <>{(div?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "group" ? <>{book?.name} <i>›</i></> : <>{book?.name} {typed ? <b>{typed}</b> : <i>…</i>}</>}
+    </div>
     <div ref={rootRef} className={`keys steps ${besidePad ? "beside-pad" : ""} ${leaving ? "leaving" : ""}`}
       onPointerDown={swipeDown} onPointerMove={swipeMove} onPointerUp={(e) => swipeUp(e, false)} onPointerCancel={(e) => swipeUp(e, true)}
       onClickCapture={(e) => { if (performance.now() < suppress.current) { e.preventDefault(); e.stopPropagation(); } }}
       onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) gone(); }}>
-      {/* where we are going, at the top right of the card: it fills in as the levels are picked through */}
-      <div className={`steps-where-to ${level === "div" ? "ask" : ""}`} aria-live="polite">
-        {level === "div" ? "Where to?" : level === "book" ? <>{(div?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "group" ? <>{book?.name} <i>›</i></> : <>{book?.name} {typed ? <b>{typed}</b> : <i>…</i>}</>}
-      </div>
       <div key={level} className={`steps-grid steps-${level} ${keys.length > 12 ? "cols4" : ""} ${level === "div" ? "tiles" : ""}`}>
         {keys.map((k) => (
           <button key={k.key} type="button" className={`key ${k.big ? "big" : ""} ${k.dim ? "dim" : ""} ${k.tile ? "tile" : ""}`} aria-label={k.label} onClick={k.go} style={k.tile ? { "--tile": k.tile } : undefined}>
@@ -115,5 +115,5 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
         ))}
       </div>
     </div>
-  );
+  </>);
 }

@@ -634,7 +634,7 @@ main.body-scroll { cursor: grab; }
 .keys.steps {
   --pad-h: 268px; --pad-side: 10px;
   left: var(--pad-side); right: var(--pad-side); bottom: var(--pad-bottom); height: var(--pad-h); z-index: 14;
-  padding: 40px 12px 12px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.09); border-top-color: rgba(255, 255, 255, 0.16);
+  padding: 12px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.09); border-top-color: rgba(255, 255, 255, 0.16);
   background: #1b2021; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
   animation: steps-pop-up 0.32s cubic-bezier(.2,.9,.3,1.08);
 }
@@ -664,17 +664,18 @@ main.body-scroll { cursor: grab; }
 .keys.steps ~ .clock { opacity: 0; transform: translateY(24px); visibility: hidden; transition: opacity 0.22s, transform 0.22s, visibility 0s 0.22s; }
 .keys.steps ~ .clock .clock-face, .keys.steps ~ .clock .clock-ring * { pointer-events: none; }   /* nothing of it takes a touch while the card is up: the keys under its old place do */
 .keys.steps.leaving ~ .clock { opacity: 1; transform: none; }
-.steps-where-to { position: absolute; top: 12px; right: 18px; left: 18px; text-align: right; font: 500 16px/1.2 "Inter", system-ui, sans-serif; color: #ffe9b8; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: steps-level 0.16s ease-out; }
+.steps-where-to { position: absolute; z-index: 16; right: 16px; bottom: calc(var(--pad-bottom) + 268px + 12px); max-width: calc(100% - 32px); box-sizing: border-box; pointer-events: none; font: 500 17px/1.2 "Inter", system-ui, sans-serif; color: #ffe9b8; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 5px 11px; border-radius: 12px; background: rgba(43, 48, 49, 0.72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); animation: steps-level 0.16s ease-out; }   /* the same pill the place's name floats down in */   /* above the card, at its right, over the page */
+.steps-where-to.leaving { opacity: 0; transition: opacity 0.1s; }
 .steps-where-to.ask { color: #8f9596; font-weight: 400; }
 .steps-where-to i { font-style: normal; color: #a89b7c; margin-left: 2px; }
 .steps-where-to b { font-weight: 600; color: #fff3d6; }
-.steps-arrival {   /* from the card's top right down to just above the dial, where it rests a moment and fades */
-  position: absolute; z-index: 16; right: 12px; bottom: calc(var(--pad-bottom) + 268px - 36px); pointer-events: none;
-  font: 500 16px/1.2 "Inter", system-ui, sans-serif; color: #ffe9b8; white-space: nowrap; padding: 5px 11px; border-radius: 12px;
+.steps-arrival {   /* the name of the place: from above the card down to the top of the dial, a moment's rest, then it sinks into the clock, one more event in its history */
+  position: absolute; z-index: 16; right: 16px; bottom: calc(var(--pad-bottom) + 268px + 12px); pointer-events: none; transform-origin: 100% 100%;
+  font: 500 17px/1.2 "Inter", system-ui, sans-serif; color: #ffe9b8; white-space: nowrap; padding: 5px 11px; border-radius: 12px;
   background: rgba(43, 48, 49, 0.72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
-  animation: steps-arrival-down 0.7s cubic-bezier(.2,.8,.2,1) 0.1s both, steps-arrival-out 0.6s ease-in 2.5s both;
+  animation: steps-arrival-down 0.7s cubic-bezier(.2,.8,.2,1) 0.1s both, steps-arrival-sink 0.55s cubic-bezier(.4,0,.8,.4) 1.9s both;
 }
-@keyframes steps-arrival-down { from { bottom: calc(var(--pad-bottom) + 268px - 36px); right: 12px; } to { bottom: 172px; right: 66px; } }
-@keyframes steps-arrival-out { from { opacity: 1; } to { opacity: 0; transform: translateY(6px); } }
-.steps-arrival ~ .clock .clock-face { animation: clock-arrive 1.3s cubic-bezier(.2,.8,.2,1) 0.25s; }   /* the clock, back in view, rings once in gold: you are somewhere new */
+@keyframes steps-arrival-down { from { bottom: calc(var(--pad-bottom) + 268px + 12px); right: 16px; } to { bottom: 168px; right: 66px; } }
+@keyframes steps-arrival-sink { from { opacity: 1; transform: none; } to { opacity: 0; transform: translate(48px, 118px) scale(0.2); } }   /* down and right into the face's centre (55px in from the edge, 55px up) */
+.steps-arrival ~ .clock .clock-face { animation: clock-arrive 1.1s cubic-bezier(.2,.8,.2,1) 2.3s; }   /* the clock, back in view, rings once in gold: you are somewhere new */
 @keyframes clock-arrive { 0% { box-shadow: 0 0 0 0 rgba(255, 233, 184, 0.7), 0 0 0 0 rgba(255, 233, 184, 0.35); } 60% { box-shadow: 0 0 0 10px rgba(255, 233, 184, 0), 0 0 0 22px rgba(255, 233, 184, 0); } 100% { box-shadow: 0 0 0 10px rgba(255, 233, 184, 0), 0 0 0 22px rgba(255, 233, 184, 0); } }
