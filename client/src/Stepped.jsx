@@ -18,7 +18,7 @@ const TILE_COLOR = ["#857866", "#6b7e78", "#86707a", "#6d7585", "#a8b5a0", "#788
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export default function Stepped({ api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter, onArrive }) {
+export default function Stepped({ clockApi, api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter, onArrive }) {
   const { divisions, bookStart } = useDivisions(books, sections);
   const cur = useCurrentSection(sections, mainRef, scrollRef);   // only to know there is a page to stand on
   const [pick, setPick] = useState({ level: "div", div: null, book: null });   // the path chosen so far (names / ids) and the level on show
@@ -57,6 +57,13 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
     if (go) { el.style.pointerEvents = "none"; el.addEventListener("transitionend", () => gone(), { once: true }); }
   };
   const gone = () => { setLeaving(false); setOpen(false); };
+  // the plus: a tap opens the pad; a hold (a quarter second) brings the clock's column of events up instead, the finger then runs up the lines and lifts on one
+  const [holding, setHolding] = useState(false);
+  const hold = useRef(null);
+  const plusDown = (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); clearTimeout(hold.current?.timer); hold.current = { id: e.pointerId, held: false, timer: setTimeout(() => { hold.current.held = true; setHolding(true); clockApi?.current?.press(); }, 250) }; };
+  const plusMove = (e) => { const h = hold.current; if (!h || h.id !== e.pointerId || !h.held) return; clockApi?.current?.move(e.clientX, e.clientY); };
+  const plusUp = (e) => { const h = hold.current; if (!h || h.id !== e.pointerId) return; clearTimeout(h.timer); if (h.held) { clockApi?.current?.release(); setHolding(false); setTimeout(() => { hold.current = null; }, 0); } else hold.current = null; };
+  useEffect(() => () => clearTimeout(hold.current?.timer), []);
   useEffect(() => { setTyped(0); }, [pick.level, pick.book]);
 
   const s = sections[cur];
@@ -69,7 +76,7 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
   if (!open) return (<>
     {arrival && <div key={arrival.at} className="steps-arrival" aria-hidden="true">{arrival.text}</div>}
     <button type="button" className="steps-open" aria-label="Keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setOpen(true); }}>{dots}</button>
-    <button type="button" className="steps-plus" aria-label="Open keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setOpen(true); }}>
+    <button type="button" className={`steps-plus ${holding ? "holding" : ""}`} aria-label="Open keypad" onPointerDown={plusDown} onPointerMove={plusMove} onPointerUp={plusUp} onPointerCancel={plusUp} onClick={(e) => { if (hold.current?.held) { e.preventDefault(); return; } setLeaving(false); setOpen(true); }}>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
     </button>
   </>);

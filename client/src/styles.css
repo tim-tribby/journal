@@ -596,7 +596,7 @@ main.body-scroll { cursor: grab; }
 .clock-event.flash { animation: clock-flash 1.5s ease-out; }   /* a line just made or replaced lights for a moment */
 @keyframes clock-flash { 0%, 60% { stroke: #ffffff; stroke-width: 1.8; transform: scaleY(2.4); } 100% { stroke: #ffe9b8; stroke-width: 0.8; transform: none; } }   /* the mark on the face reaches in while its event is under the finger */
 .clock-hourmark { stroke: #8c9a94; stroke-width: 0.8; stroke-linecap: round; }   /* the hours in a duller, cooler tone than the minutes */
-.clock-stack { position: relative; z-index: 1; display: flex; flex-direction: column-reverse; align-items: flex-end; align-self: flex-end; width: max-content; margin-bottom: 38px; padding: 6px 0 6px 10px; border-radius: 12px; background: rgba(43, 48, 49, 0.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); opacity: 0; pointer-events: none; }   /* the column starts clear of the rings' top at the screen edge, on one frosted panel that softens the page beneath all of it; the lines sit flush with the right edge of the clock, at the screen's edge */
+.clock-stack { position: relative; z-index: 1; display: flex; flex-direction: column-reverse; align-items: flex-end; align-self: flex-end; width: max-content; margin-bottom: 100px; padding: 6px 0 6px 10px; border-radius: 12px; background: rgba(43, 48, 49, 0.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); opacity: 0; pointer-events: none; }   /* the column starts clear of the rings' top at the screen edge, on one frosted panel that softens the page beneath all of it; the lines sit flush with the right edge of the clock, at the screen's edge */
 .clock.stacked .clock-stack { opacity: 1; }
 .clock.stacked .clock-stack { pointer-events: auto; }
 /* each event is a thin line that comes up out of the clock on a touch, the most recent first; it names itself under the finger */
@@ -655,7 +655,8 @@ main.body-scroll { cursor: grab; }
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(255, 233, 184, 0.45);
   animation: steps-pop 0.2s cubic-bezier(.2,.8,.2,1), steps-plus-breathe 2.6s ease-in-out 0.4s infinite; transition: opacity 0.15s, transform 0.12s;
 }
-.steps-plus:active { transform: scale(0.92); background: #fff3d6; }
+.steps-plus:active, .steps-plus.holding { transform: scale(0.92); background: #fff3d6; }
+.steps-plus.holding { animation: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(255, 233, 184, 0.25); }   /* held: the column of events is up out of the clock above it */
 .steps-plus:has(~ .clock.opening) { opacity: 0; pointer-events: none; }   /* the strip lies across its place while it is open */
 @keyframes steps-plus-breathe { 0%, 100% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(255, 233, 184, 0.45); } 50% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 9px rgba(255, 233, 184, 0); } }
 

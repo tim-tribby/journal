@@ -90,7 +90,7 @@ let ctx = null;                                               // book names are 
 const widthCache = new Map();
 const measure = () => { ctx ??= document.createElement("canvas").getContext("2d"); ctx.font = '500 10.5px "Inter", system-ui, sans-serif'; return (str) => { let v = widthCache.get(str); if (v == null) { v = ctx.measureText(str).width; widthCache.set(str, v); } return v; }; };
 
-export default function Clock({ places, flash = null, events = [], books, sections = [], groups = [], mainRef, scrollRef, onChapter, onGo, hidden = false }) {
+export default function Clock({ api, places, flash = null, events = [], books, sections = [], groups = [], mainRef, scrollRef, onChapter, onGo, hidden = false }) {
   // the chapter being read and how far through it, kept up with the scroll
   const [at, setAt] = useState(null);                         // { bookId, chapter, frac }
   useEffect(() => {
@@ -222,9 +222,15 @@ export default function Clock({ places, flash = null, events = [], books, sectio
 
   const under = (x, y) => document.elementsFromPoint(x, y).find((el) => el.classList?.contains("clock-item") || el.classList?.contains("clock-hitem"))?.dataset.key ?? null;
   const enter = (k) => { if (!k || k === active) return; setActive(k); haptic(); const p = [...places, ...hours].find((x) => x.key === k || keyOf(x) === k); if (p) onGo?.(p); };
+  // the column of events is brought up by holding the plus above the dial (not by the face): the holder calls these as the finger presses, moves and lifts
+  if (api) api.current = {
+    press: () => { clearTimeout(hide.current); cancelAnimationFrame(anim.current); setActive(null); setStack(true); animate({ press: 1 }, 120); },
+    move: (x, y) => enter(under(x, y)),
+    release: () => { setStack(false); setActive(null); animate({ press: 0 }, 150); },
+  };
   const down = (e) => {
     e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); clearTimeout(hide.current); cancelAnimationFrame(anim.current);
-    touch.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, open: shapeRef.current.t > 0 }; setActive(null); setStack(true);   // the column comes up whether the strip is open or not
+    touch.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, open: shapeRef.current.t > 0 }; setActive(null);
     animate({ press: 1 }, 120);   // the face gives a little under the finger, like the rings
   };
   const move = (e) => {
