@@ -649,5 +649,5 @@ main.body-scroll { cursor: grab; }
 .keys.steps ~ .clock { transform: translateY(calc(0px - (var(--pad-bottom, 10px) + 239px))); transition: transform 0.3s cubic-bezier(.2,.9,.3,1.05); }   /* the face sits on the card's top right corner, its centre 26px above the card's edge, so only its foot rests on the rim and the keys start under it */
 .keys.steps.leaving ~ .clock { transform: none; }
 .clock { transition: transform 0.22s cubic-bezier(.4,0,.8,.4); }
-.keys.steps ~ .clock .clock-ring { display: none; }   /* no rings while the card is up: the face alone, mounted on the card */
+.keys.steps ~ .clock .clock-ring { clip-path: inset(0 0 29px 0); }   /* the rings stay on the dial while the card is up, cut off at the card's top edge (26px below the clock's centre, which is 55px above the drawing's foot): a dial half sunk into the card's corner */
 .keys.steps ~ .clock .clock-face { box-shadow: 0 0 0 5px #1b2021, 0 6px 18px rgba(0, 0, 0, 0.45); }
