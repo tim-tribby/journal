@@ -84,7 +84,7 @@ const haptic = () => {
     tapSwitch.click();
   } catch {}
 };
-const keyOf = (p) => (p.minute != null ? `m${p.minute}` : `${p.bookId}:${p.chapter}`);   // one line per minute
+const keyOf = (p) => (p.minute != null ? `m${p.minute}:${p.bookId}:${p.chapter}` : `${p.bookId}:${p.chapter}`);   // one line per chapter in the hour, at the minute of its first rest
 const PITCH = 22;                                             // the column's row height, matching --pitch in the stylesheet
 let ctx = null;                                               // book names are measured on a canvas in the lane's font (text on a path measures unreliably)
 const widthCache = new Map();

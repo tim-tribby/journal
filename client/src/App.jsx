@@ -507,6 +507,7 @@ export default function App() {
   useEffect(() => {
     const t = setInterval(() => {
       const now = Date.now(), r = rest.current, y = Math.round(scrollRef.current?.y ?? 0);
+      if (document.visibilityState !== "visible") { r.y = null; r.chapterKey = null; return; }   // nothing counts while the screen is off or the app is away: the rest starts afresh on return
       const el = (mainRef.current && domHelpers.verseAtY(mainRef.current, domHelpers.viewH() * 0.45)?.closest(".section")) ?? null;   // the nearest section to the middle, even when a heading or gap is there
       const bookId = el?.dataset.book, chapter = Number(el?.dataset.chapter), b = bookId && books?.find((x) => x.id === bookId);
       // the chapter rested on, for the places and the hours' log
@@ -520,11 +521,13 @@ export default function App() {
       const minute = Math.floor(r.since / 60e3), tally = r.tally.get(minute) ?? new Map(); r.tally.set(minute, tally);
       const mine = tally.get(r.since) ?? { dur: 0, at: r.since, y: r.y, bookId, bookName: b.name, chapter }; mine.dur += TICK_MS; tally.set(r.since, mine);
       for (const m of r.tally.keys()) if (m < minute - 2) r.tally.delete(m);
-      const ms = minutesRef.current, held = ms.find((x) => x.minute === minute);
-      if (held && held.at === r.since) setMinutes(ms.map((x) => (x === held ? { ...x, dur: mine.dur } : x)));
-      else if (!held || mine.dur > held.dur) {
-        setLineFlash({ key: `m${minute}`, t: now });
-        setMinutes([{ minute, ...mine }, ...ms.filter((x) => x.minute !== minute)].sort((a, c) => c.at - a.at).slice(0, 180));
+      // one line per chapter in the hour: its position is that of the longest rest in the chapter so far, its tick the first rest's
+      const ms = minutesRef.current, held = ms.find((x) => x.bookId === bookId && x.chapter === chapter && now - x.at < 3600e3);
+      if (held && held.at === r.since) setMinutes(ms.map((x) => (x === held ? { ...x, dur: mine.dur } : x)));             // the same rest, still going
+      else if (held) { if (mine.dur > held.dur) { setLineFlash({ key: `m${held.minute}:${bookId}:${chapter}`, t: now }); setMinutes(ms.map((x) => (x === held ? { ...x, y: r.y, dur: mine.dur } : x))); } }   // a longer rest in the chapter takes the position over
+      else {
+        setLineFlash({ key: `m${minute}:${bookId}:${chapter}`, t: now });
+        setMinutes([{ minute, ...mine }, ...ms].sort((a, c) => c.at - a.at).slice(0, 180));
       }
     }, TICK_MS);
     return () => clearInterval(t);
