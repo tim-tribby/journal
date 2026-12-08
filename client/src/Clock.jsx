@@ -316,9 +316,9 @@ export default function Clock({ places, flash = null, events = [], books, sectio
         </g>
       </svg>}
       <div className="clock-stack">
-        {list.map((p, i) => { const k = keyOf(p), t = new Date(p.at); return (
+        {list.map((p, i) => { const k = keyOf(p); return (
           <div key={k} data-key={k} className={`clock-item ${active === k ? "active" : ""}`} style={{ "--i": i }}>
-            <span className="clock-label"><span className="clock-when">{t.getHours() % 12 || 12}:{String(t.getMinutes()).padStart(2, "0")}</span> {p.bookName} {p.chapter}</span>
+            <span className="clock-label">{p.bookName} {p.chapter}</span>
             <span className="clock-line" style={{ opacity: 0.12 + 0.88 * Math.pow(1 - (now - p.at) / H, 2) }} />   {/* the same gold, dimming with age, as its mark on the face */}
           </div>
         ); })}
