@@ -52,7 +52,7 @@ const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 220);
 
 const ABBR = { genesis: "Gen", exodus: "Exo", leviticus: "Lev", numbers: "Num", deuteronomy: "Deu", joshua: "Jos", judges: "Jdg", ruth: "Rut", "1samuel": "1Sa", "2samuel": "2Sa", "1kings": "1Ki", "2kings": "2Ki", "1chronicles": "1Ch", "2chronicles": "2Ch", ezra: "Ezr", nehemiah: "Neh", esther: "Est", job: "Job", psalms: "Psa", proverbs: "Pro", ecclesiastes: "Ecc", songofsolomon: "Sng", isaiah: "Isa", jeremiah: "Jer", lamentations: "Lam", ezekiel: "Ezk", daniel: "Dan", hosea: "Hos", joel: "Jol", amos: "Amo", obadiah: "Oba", jonah: "Jon", micah: "Mic", nahum: "Nah", habakkuk: "Hab", zephaniah: "Zep", haggai: "Hag", zechariah: "Zec", malachi: "Mal", matthew: "Mat", mark: "Mrk", luke: "Luk", john: "Jhn", acts: "Act", romans: "Rom", "1corinthians": "1Co", "2corinthians": "2Co", galatians: "Gal", ephesians: "Eph", philippians: "Php", colossians: "Col", "1thessalonians": "1Th", "2thessalonians": "2Th", "1timothy": "1Ti", "2timothy": "2Ti", titus: "Tit", philemon: "Phm", hebrews: "Heb", james: "Jas", "1peter": "1Pe", "2peter": "2Pe", "1john": "1Jn", "2john": "2Jn", "3john": "3Jn", jude: "Jud", revelation: "Rev" };
 
-export default function Peek({ peek, keepText = false, sections, groups, books, skipCards = false, skipAll = false, bookLayout = "flow", onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
+export default function Peek({ peek, keepBand = false, sections, groups, books, skipCards = false, skipAll = false, bookLayout = "flow", onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
   const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null, topMode = null, stackBottom = 0 } = peek;
   const vw = window.innerWidth, vh = viewH();
   const B = breakpoints(vw, skipCards, skipAll);
@@ -127,8 +127,10 @@ export default function Peek({ peek, keepText = false, sections, groups, books, 
   const before = topMode ? 0 : index - groups[gc].start, after = topMode ? groups[gc].end - groups[gc].start : groups[gc].end - index;
   const startsBook = (g) => g === 0 || groups[g].bookId !== groups[g - 1].bookId;
   const bookHdr = (g) => (startsBook(g) ? BOOK_HDR : 0);
+  // with the band kept, what follows the current row in stages 2 and 3 starts under the band (as the cards do in stage 1), not right under the row
+  const belowY = keepBand ? winBottom + 18 : anchorY + ROW + G4, bandShift = belowY - (anchorY + ROW + G4);
   const blockH = (g) => bookHdr(g) + (g === gc
-    ? HDR + rowsOf(before) * (CELL + G4) + ROW + G4 + rowsOf(after) * (CELL + G4) + GRP
+    ? HDR + rowsOf(before) * (CELL + G4) + ROW + G4 + bandShift + rowsOf(after) * (CELL + G4) + GRP
     : HDR + rowsOf(groups[g].end - groups[g].start + 1) * (CELL + G4) + GRP);
   const gTop = {};
   gTop[gc] = anchorY - HDR - rowsOf(before) * (CELL + G4) - bookHdr(gc);
@@ -141,7 +143,7 @@ export default function Peek({ peek, keepText = false, sections, groups, books, 
     if (g !== gc) { const local = i - groups[g].start; return { x: textLeft + (local % C4) * (CELL + G4), y: top + HDR + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL }; }
     if (i === index) return { x: textLeft, y: anchorY, w: textWidth, h: ROW };
     if (!topMode && i < index) { const local = i - groups[g].start; return { x: textLeft + (local % C4) * (CELL + G4), y: top + HDR + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL }; }
-    const j = topMode ? (i - groups[g].start) - (i > index ? 1 : 0) : i - index - 1, y0 = anchorY + ROW + G4;
+    const j = topMode ? (i - groups[g].start) - (i > index ? 1 : 0) : i - index - 1, y0 = belowY;
     return { x: textLeft + (j % C4) * (CELL + G4), y: y0 + Math.floor(j / C4) * (CELL + G4), w: CELL, h: CELL };
   };
   const L4h = (g) => (gTop[g] == null ? null : { x: textLeft, y: gTop[g] + bookHdr(g), w: textWidth, h: HDR });
@@ -154,10 +156,11 @@ export default function Peek({ peek, keepText = false, sections, groups, books, 
     ? (topMode.h1 ? topMode.h1.top + topMode.h1.height + 14 : topMode.group ? topMode.group.top : anchorY) + (gc - gb0) * OUT_H
     : gTop[gc] + bookHdr(gc) + (HDR - OUT_H) / 2;            // the current group's name, where it already is
   const L6row = (g) => ({ x: textLeft, y: curRowY + (g - gc) * OUT_H, w: textWidth, h: OUT_H });
+  // the book's name sits where the current section's row was, just above the band; its sections are not listed in this view
   const L6book = topMode && topMode.h1
     ? { x: textLeft, y: topMode.h1.top, w: textWidth, h: topMode.h1.height }
-    : { x: textLeft, y: curRowY - (gc - gb0) * OUT_H - OUT_BOOK_H, w: textWidth, h: OUT_BOOK_H };
-  const blockTop6 = L6book.y, blockBottom6 = skipAll ? L6book.y + L6book.h : curRowY + (bookGroups[bookGroups.length - 1] - gc + 1) * OUT_H;
+    : { x: textLeft, y: anchorY + 34 - OUT_BOOK_H, w: textWidth, h: OUT_BOOK_H };
+  const blockTop6 = L6book.y, blockBottom6 = keepBand && !topMode ? Math.max(L6book.y + L6book.h, winBottom + 18) : L6book.y + L6book.h;
   // divisions in order, from the books list
   const divisions = [];
   for (const b of books) {
@@ -257,7 +260,7 @@ export default function Peek({ peek, keepText = false, sections, groups, books, 
   if (s > 2) {
     const push = (kind, g, from, to) => { const b = s >= 3 || !from ? to : lerpBox(from, to, t23); if (onScreen(b)) bookRows.push({ kind, g, b, fresh: !from }); };
     if (!(topMode && topMode.h1)) push("book", gb0, L4b(gb0), L6book);     // in top mode the pinned book name is the row
-    if (!skipAll) for (const g of bookGroups) { if (topMode && g === gc) continue; push("group", g, L4h(g), L6row(g)); }
+    // the book's sections are not listed here: the division tiles follow the band (or the name) directly
   }
   // Top mode: the pinned book and group labels, carried through the stages.
   // Book stays put; the group label travels to its row in stage 3.
@@ -266,8 +269,7 @@ export default function Peek({ peek, keepText = false, sections, groups, books, 
     if (topMode.h1) topVals.push({ kind: "book", b: { x: textLeft, y: topMode.h1.top, w: textWidth, h: topMode.h1.height }, text: cur.bookName });
     if (topMode.group && !skipAll) {
       const from = { x: textLeft, y: topMode.group.top, w: textWidth, h: topMode.group.height };
-      const to = L6row(gc);
-      const b = s <= 2 ? from : s >= 3 ? to : lerpBox(from, to, t23);
+      const b = from;   // it stays where it is pinned: there are no section rows in the book view for it to travel to
       topVals.push({ kind: "group", b, text: cur.groupName, g: gc });
     }
   }
@@ -319,7 +321,7 @@ export default function Peek({ peek, keepText = false, sections, groups, books, 
 
   // ---- render --------------------------------------------------------------------
   const restStyle = { transform: `translateX(${dx}px)`, opacity: 1 - reveal };
-  const bandCollapse = 1 - t12;
+  const bandCollapse = keepBand ? 1 : 1 - t12;   // the band of lines stays through the later views when kept
   const bandStyle = { transform: `translate(${outX}px, ${scroll}px) scaleY(${bandCollapse})`, transformOrigin: `0 ${winTop}px`, opacity: bandCollapse * (1 - out) };
   const slideIn = (k) => { const lag = TRAIL * Math.max(0, Math.abs(k) - 1); const r = clamp01((reveal - lag) / (1 - lag)); return (-1 + r) * (textWidth + 40); };
   const cardsOutX = t12 * (vw + 40);                      // stage 1→2: cards leave to the right
@@ -333,13 +335,13 @@ export default function Peek({ peek, keepText = false, sections, groups, books, 
   const curBlurb = (i) => i === index;
 
   return (
-    <div className={`peek ${released ? "scrollable" : ""} ${leaving ? "leaving" : ""} ${keepText ? "keep-text" : ""}`} ref={stageRef} style={keepText ? { "--fx": `${peek.x ?? 0}px`, "--fy": `${peek.y ?? 0}px` } : undefined}
+    <div className={`peek ${released ? "scrollable" : ""} ${leaving ? "leaving" : ""}`} ref={stageRef}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}>
-      {/* the stage dims to the document's grey as the page slides away; with the text kept, a soft hole around the finger leaves it in view */}
+      {/* the stage dims to the document's grey as the page slides away */}
       <div className="peek-bg" style={{ opacity: reveal * (1 - out) }} />
-      <div className="peek-layer rest" ref={aboveRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, stackBottom)}px 0 ${Math.max(0, vh - Math.max(winTop, stackBottom))}px 0)` }} />
-      <div className="peek-layer rest" ref={belowRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, winBottom)}px 0 0 0)` }} />
-      {s < 2 && <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: `inset(${Math.max(winTop, stackBottom)}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />}
+      <div className="peek-layer" ref={aboveRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, stackBottom)}px 0 ${Math.max(0, vh - Math.max(winTop, stackBottom))}px 0)` }} />
+      <div className="peek-layer" ref={belowRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, winBottom)}px 0 0 0)` }} />
+      {(keepBand || s < 2) && <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: `inset(${Math.max(winTop, stackBottom)}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />}
 
       {/* stage 1: cards */}
       {cardHeaders.map(({ g, b }) => (
