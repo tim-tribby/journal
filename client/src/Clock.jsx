@@ -223,16 +223,20 @@ export default function Clock({ places, flash = null, events = [], books, sectio
   const enter = (k) => { if (!k || k === active) return; setActive(k); haptic(); const p = [...places, ...hours].find((x) => x.key === k || keyOf(x) === k); if (p) onGo?.(p); };
   const down = (e) => {
     if (shapeRef.current.t > 0) return;   // the strip is open: the face only keeps the time
-    e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); clearTimeout(hide.current);
-    touch.current = { id: e.pointerId }; setActive(null); setStack(true);
+    e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); clearTimeout(hide.current); cancelAnimationFrame(anim.current);
+    touch.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false }; setActive(null); setStack(true);
+    animate({ press: 1 }, 120);   // the face gives a little under the finger, like the rings
   };
   const move = (e) => {
     const t = touch.current; if (!t || t.id !== e.pointerId) return;
+    if (!t.moved && Math.hypot(e.clientX - t.x, e.clientY - t.y) > TAP_SLOP) { t.moved = true; animate({ press: 0 }, 150); }
     enter(under(e.clientX, e.clientY));
   };
   const up = (e) => {
     const t = touch.current; if (!t || t.id !== e.pointerId) return; touch.current = null;
     setStack(false); setActive(null);   // the lines go the moment the finger lifts
+    if (!t.moved && e.type !== "pointercancel") animate({ t: 1, press: 0 }, 420);   // a tap on the face, like one on the rings, opens the strip
+    else animate({ press: 0 }, 150);
   };
   // the chapter that took most of each of the last twelve hours: arrivals count a minute each plus the reading time that followed
   const hours = [];
