@@ -591,14 +591,15 @@ main.body-scroll { cursor: grab; }
 .clock-event.flash { animation: clock-flash 1.5s ease-out; }   /* a line just made or replaced lights for a moment */
 @keyframes clock-flash { 0%, 60% { stroke: #ffffff; stroke-width: 1.8; transform: scaleY(2.4); } 100% { stroke: #ffe9b8; stroke-width: 0.8; transform: none; } }   /* the mark on the face reaches in while its event is under the finger */
 .clock-hourmark { stroke: #8c9a94; stroke-width: 0.8; stroke-linecap: round; }   /* the hours in a duller, cooler tone than the minutes */
-.clock-stack { position: relative; z-index: 1; display: flex; flex-direction: column-reverse; align-items: flex-end; align-self: stretch; margin-bottom: 38px; pointer-events: none; }   /* the column starts clear of the rings' top at the screen edge; above them in stacking, so a label reads over them */   /* the lines sit flush with the right edge of the clock, at the screen's edge */
+.clock-stack { position: relative; z-index: 1; display: flex; flex-direction: column-reverse; align-items: flex-end; align-self: flex-end; width: max-content; margin-bottom: 38px; padding: 6px 0 6px 10px; border-radius: 12px; background: rgba(43, 48, 49, 0.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); opacity: 0; pointer-events: none; }   /* the column starts clear of the rings' top at the screen edge, on one frosted panel that softens the page beneath all of it; the lines sit flush with the right edge of the clock, at the screen's edge */
+.clock.stacked .clock-stack { opacity: 1; }
 .clock.stacked .clock-stack { pointer-events: auto; }
 /* each event is a thin line that comes up out of the clock on a touch, the most recent first; it names itself under the finger */
 .clock-item { --pitch: 22px; display: flex; align-items: center; justify-content: flex-end; gap: 10px; height: var(--pitch); opacity: 0; transform: translateY(calc(var(--pitch) * (var(--i) + 1))); transition: transform 0.12s cubic-bezier(.2,.8,.2,1), opacity 0.08s; transition-delay: calc(var(--i) * 4ms); }   /* the column comes up fast */
 .clock.stacked .clock-item { opacity: 1; transform: none; }
 .clock-line { display: block; width: 8px; height: 1px; background: #ffe9b8; border-radius: 1px; transition: width 0.12s; }   /* a third the length they were */
 .clock-item.active .clock-line { width: 12px; height: 2px; }
-.clock-label { font: 500 12px/1 "Inter", system-ui, sans-serif; color: #c9ccc8; white-space: nowrap; padding: 4px 9px; border-radius: 7px; background: rgba(43, 48, 49, 0.55); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: color 0.12s; }   /* every line carries its label on a frosted chip, so the text beneath only glows through; the one under the finger lights */
+.clock-label { font: 500 12px/1 "Inter", system-ui, sans-serif; color: #c9ccc8; white-space: nowrap; padding: 4px 0; transition: color 0.12s; }   /* every line carries its label, plain on the panel; the one under the finger lights */
 .clock-item.active .clock-label, .clock-hitem.active .clock-label { color: #ffe9b8; }
 .clock-when { font-size: 10px; color: #b9a97a; font-variant-numeric: tabular-nums; margin-right: 2px; }
 /* the hours: on a touch they slide out of the clock to the left as a row of vertical lines, the latest hour nearest the clock */
