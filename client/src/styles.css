@@ -573,7 +573,9 @@ main.body-scroll { cursor: grab; }
   position: absolute; z-index: 15; right: var(--gap); bottom: var(--gap);
   display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+  pointer-events: none;   /* the box reaches to the top of the screen for the column of lines; only the face (and the rings) take touches */
 }
+.clock-face { pointer-events: auto; }
 .trackpad:not(.hidden) ~ .clock { right: 92px; }
 .keys.steps { right: calc(2 * var(--corner, 55px) + 4px); padding: 6px 8px env(safe-area-inset-bottom, 0px) 8px; }   /* no line above the keys and no room under them */   /* the pad stops short of the clock, which stays in view beside it */
 .keys.steps ~ .clock .clock-ring { display: none; }   /* only the face while the pad is up: the rings would lie over its keys */
