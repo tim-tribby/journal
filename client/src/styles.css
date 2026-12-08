@@ -585,7 +585,8 @@ main.body-scroll { cursor: grab; }
 .clock-face { position: relative; z-index: 1; width: var(--size); height: var(--size); border-radius: 50%; display: flex; }   /* above the rings' discs */
 .clock-face svg { width: 100%; height: 100%; pointer-events: none; }   /* the round face takes the touches, not its square drawing */
 .clock-face { color: #d3d6d2; background: #3a4042; cursor: pointer; }
-.clock-event { stroke: #ffe9b8; stroke-width: 0.8; stroke-linecap: round; transform-box: fill-box; transform-origin: center top; transition: transform 0.12s, stroke-width 0.12s; }
+.clock-event { stroke: #ffe9b8; stroke-width: 0.8; stroke-linecap: round; transform-box: fill-box; transform-origin: center top; transition: transform 0.12s, stroke-width 0.12s; visibility: hidden; }   /* the marks on the face show only while the column is up (and one just made, while it flashes) */
+.clock.stacked .clock-event, .clock-event.flash { visibility: visible; }
 .clock-event.active { stroke: #fff3d6; stroke-width: 1.6; transform: scaleY(2.2); }
 .clock-event.flash { animation: clock-flash 1.5s ease-out; }   /* a line just made or replaced lights for a moment */
 @keyframes clock-flash { 0%, 60% { stroke: #ffffff; stroke-width: 1.8; transform: scaleY(2.4); } 100% { stroke: #ffe9b8; stroke-width: 0.8; transform: none; } }   /* the mark on the face reaches in while its event is under the finger */
