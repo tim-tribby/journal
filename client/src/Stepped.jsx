@@ -31,24 +31,25 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
     setPick(level === "div" ? { level, div: null, book: null } : { level, div: d.name, book: level === "book" ? null : b.id });
     setLeaving(false); setOpen(true);
   } };
-  // swipe the pad down to dismiss it: it follows the finger, and goes if let go far enough down
+  // swipe the pad down, or off to the right, to dismiss it: it follows the finger on whichever axis the drag starts along, and goes if let go far enough
   const rootRef = useRef(null), swipe = useRef(null), suppress = useRef(0);
-  const swipeDown = (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); swipe.current = { id: e.pointerId, y: e.clientY, x: e.clientX, dy: 0, moved: false, ly: e.clientY, lt: performance.now(), v: 0 }; };
+  const swipeDown = (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); swipe.current = { id: e.pointerId, y: e.clientY, x: e.clientX, d: 0, axis: null, moved: false, l: 0, lt: performance.now(), v: 0 }; };
   const swipeMove = (e) => {
     const g = swipe.current, el = rootRef.current; if (!g || g.id !== e.pointerId || !el) return;
     const dy = e.clientY - g.y, dx = e.clientX - g.x, now = performance.now();
-    if (!g.moved) { if (Math.hypot(dx, dy) < 8) return; if (Math.abs(dx) > Math.abs(dy)) { swipe.current = null; return; } g.moved = true; }
-    if (now > g.lt) { g.v = 0.6 * g.v + 0.4 * ((e.clientY - g.ly) / (now - g.lt)); g.ly = e.clientY; g.lt = now; }
-    g.dy = Math.max(0, dy);
-    el.style.transition = "none"; el.style.transform = `translateY(${g.dy}px)`;
+    if (!g.moved) { if (Math.hypot(dx, dy) < 8) return; g.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; if (g.axis === "x" && dx < 0) { swipe.current = null; return; } g.moved = true; g.l = g.axis === "x" ? e.clientX : e.clientY; }
+    const p = g.axis === "x" ? e.clientX : e.clientY;
+    if (now > g.lt) { g.v = 0.6 * g.v + 0.4 * ((p - g.l) / (now - g.lt)); g.l = p; g.lt = now; }
+    g.d = Math.max(0, g.axis === "x" ? dx : dy);
+    el.style.transition = "none"; el.style.transform = g.axis === "x" ? `translateX(${g.d}px)` : `translateY(${g.d}px)`;
   };
   const swipeUp = (e, cancelled) => {
     const g = swipe.current, el = rootRef.current; if (!g || g.id !== e.pointerId) return; swipe.current = null;
     if (!g.moved || !el) return;
     suppress.current = performance.now() + 300;
-    const go = !cancelled && (g.dy > 70 || (g.v > 0.5 && g.dy > 20));
+    const go = !cancelled && (g.d > 70 || (g.v > 0.5 && g.d > 20));
     el.style.transition = "transform 0.12s cubic-bezier(.4,0,.8,.4)";
-    el.style.transform = go ? "translateY(100%)" : "";
+    el.style.transform = go ? (g.axis === "x" ? "translateX(100%)" : "translateY(100%)") : "";
     if (go) { el.style.pointerEvents = "none"; el.addEventListener("transitionend", () => gone(), { once: true }); }
   };
   const gone = () => { setLeaving(false); setOpen(false); };
