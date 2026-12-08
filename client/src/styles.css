@@ -597,8 +597,8 @@ main.body-scroll { cursor: grab; }
 .clock.stacked .clock-item { opacity: 1; transform: none; }
 .clock-line { display: block; width: 8px; height: 1px; background: #ffe9b8; border-radius: 1px; transition: width 0.12s; }   /* a third the length they were */
 .clock-item.active .clock-line { width: 12px; height: 2px; }
-.clock-label { font: 500 12px/1 "Inter", system-ui, sans-serif; color: #ffe9b8; white-space: nowrap; padding: 4px 8px; border-radius: 6px; background: #2b3031; opacity: 0; transform: translateX(6px); transition: opacity 0.12s, transform 0.12s; }
-.clock-item.active .clock-label, .clock-hitem.active .clock-label { opacity: 1; transform: none; }
+.clock-label { font: 500 12px/1 "Inter", system-ui, sans-serif; color: #b9bebf; white-space: nowrap; padding: 4px 8px; border-radius: 6px; background: #2b3031; transition: color 0.12s; }   /* every line carries its label; the one under the finger lights */
+.clock-item.active .clock-label, .clock-hitem.active .clock-label { color: #ffe9b8; }
 .clock-when { font-size: 10px; color: #b9a97a; font-variant-numeric: tabular-nums; margin-right: 2px; }
 /* the hours: on a touch they slide out of the clock to the left as a row of vertical lines, the latest hour nearest the clock */
 .clock-hours { position: absolute; right: calc(var(--size) + 10px); bottom: calc(var(--size) / 2 - 12px); display: flex; flex-direction: row-reverse; pointer-events: none; }
