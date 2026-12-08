@@ -103,7 +103,7 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
         {title && <b className="typing">{title}</b>}
         <button type="button" className="steps-close" aria-label="Close" onClick={close}>×</button>
       </div>
-      <div key={level} className={`steps-grid steps-${level}`} style={keys.length > 12 ? { gridTemplateColumns: "repeat(4, 1fr)" } : undefined}>
+      <div key={level} className={`steps-grid steps-${level} ${keys.length > 12 ? "cols4" : ""}`}>
         {keys.map((k) => (
           <button key={k.key} type="button" className={`key ${k.big ? "big" : ""} ${k.dim ? "dim" : ""}`} aria-label={k.label} onClick={k.go}>
             {k.icon && <Icon name={k.icon} />}<small>{k.label}</small>
