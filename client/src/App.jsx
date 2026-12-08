@@ -523,11 +523,11 @@ export default function App() {
       for (const m of r.tally.keys()) if (m < minute - 2) r.tally.delete(m);
       // one line per chapter in the hour: its position is that of the longest rest in the chapter so far, its tick the first rest's
       const ms = minutesRef.current, same = (x) => x.bookId === bookId && x.chapter === chapter, held = ms.find((x) => same(x) && now - x.at < 3600e3);
-      if (held && held.at === r.since) setMinutes(ms.map((x) => (x === held ? { ...x, dur: mine.dur } : x)));             // the same rest, still going
-      else if (held) { if (mine.dur > held.dur) { setLineFlash({ key: `m${held.minute}:${bookId}:${chapter}`, t: now }); setMinutes(ms.map((x) => (x === held ? { ...x, y: r.y, dur: mine.dur } : x))); } }   // a longer rest in the chapter takes the position over
-      else {   // the chapter's first rest this hour: a new line, in place of any older one it had
+      if (held && (held.rest ?? held.at) === r.since) setMinutes(ms.map((x) => (x === held ? { ...x, dur: mine.dur } : x)));             // the rest that owns the line, still going
+      else if (held) { if (mine.dur > held.dur) setMinutes(ms.map((x) => (x === held ? { ...x, y: r.y, dur: mine.dur, rest: r.since } : x))); }   // a longer rest in the chapter takes the position over, quietly
+      else {   // the chapter's first rest this hour: a new line, in place of any older one it had; only this flashes
         setLineFlash({ key: `m${minute}:${bookId}:${chapter}`, t: now });
-        setMinutes([{ minute, ...mine }, ...ms.filter((x) => !same(x))].sort((a, c) => c.at - a.at).slice(0, 180));
+        setMinutes([{ minute, ...mine, rest: r.since }, ...ms.filter((x) => !same(x))].sort((a, c) => c.at - a.at).slice(0, 180));
       }
     }, TICK_MS);
     return () => clearInterval(t);
