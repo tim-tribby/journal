@@ -32,17 +32,17 @@ import { verseAtY, viewH } from "./interaction/dom.js";
 const RING = true;                                            // the rings of chapters and books around the clock
 const HOURS = false;                                          // the hour lines are off for now; set true to bring them back
 const SLOT = 26;                                              // arc length per chapter number
-const BOOK_R = 66, CH_R = 88, ROW = 22;                       // the rings' centrelines, from the clock's centre: books inside, chapters outside; a row's height
-// in the strip the chapters move out a row to make room for the sections between them and the books:
-// at t the rows sit at CH_R + ROW·t (chapters), CH_R (sections) and BOOK_R (books)
+const BOOK_R = 66, ROW = 22, ROW1 = 25.4;                     // the books ring's centreline, from the clock's centre; a row's height in the rings, and in the strip (a little taller)
+// the rows sit a row apart out from the books: at t the pitch is ROW + (ROW1 − ROW)·t, the sections at BOOK_R + pitch, and the
+// chapters at BOOK_R + pitch·(1 + t), moving out a row in the strip to make room for the sections between them and the books
+const CH_R = BOOK_R + ROW;
 const BOOK_PX = 10.5, CH_PX = 11.5;                           // their type sizes; a row's text path runs a little inside its centreline so the glyphs sit centred in the band
 const textR = (r, px) => r - px * 0.36;
 const BOOK_GAP = 14;                                          // room between book names along their lane
 const BH = 260;                                               // the height of the SVG the rings are drawn in; it spans the screen's width, hung off the bottom-right corner
 const CY = BH - 55, CORNER = 55;                              // the clock's centre in it: 55px in from the right and bottom (the corner radius)
 const STRIP_BOTTOM = 0;                                       // the strip's inner edge sits on the bottom edge at t = 1
-const HUB_R = BOOK_R - 11;                                    // the inner edge of the rings
-const DROP = BH - STRIP_BOTTOM - (CY - HUB_R);                // how far the rings drop as they open, so the inner edge lands on the bottom edge
+const DROP = BH - STRIP_BOTTOM - (CY - (BOOK_R - ROW1 / 2));  // how far the rings drop as they open, so the strip's inner edge lands on the bottom edge
 const RHO_MAX = 40000;                                        // past this the arc is a line to the eye
 const PULL = 170;                                             // finger travel that opens or closes the strip completely
 const PRESS = 0.06;                                           // how much the rings and face shrink under the finger
@@ -257,8 +257,8 @@ export default function Clock({ places, flash = null, events = [], books, sectio
   const { t, press, zoom } = shape, sc = 1 - PRESS * press * (1 - t), k = 1 + (zoom - 1) * t, gapExtra = GAP * (zoom - 1) * t;
   const book = at && books?.find((b) => b.id === at.bookId), nCh = book?.chapters.length ?? 0;
   const C = (r) => curve(r * sc, t, W), marker = (r) => (1 - t) * (Math.PI / 4) * r * sc + t * (W - CORNER - W / 2);
-  const chR = CH_R + ROW * t, hubR = HUB_R, extra = clamp01((t - 0.5) / 0.5);   // the strip-only row fades in over the second half of the opening
-  const cv = { ch: C(textR(chR, CH_PX)), chBand: C(chR), edge: C(chR + 11), hub: C(hubR) };
+  const pitch = ROW + (ROW1 - ROW) * t, secR = BOOK_R + pitch, chR = BOOK_R + pitch * (1 + t), hubR = BOOK_R - pitch / 2, extra = clamp01((t - 0.5) / 0.5);   // the strip-only row fades in over the second half of the opening
+  const cv = { ch: C(textR(chR, CH_PX)), chBand: C(chR), hub: C(hubR), mid1: C((chR + secR) / 2), mid2: C(BOOK_R + pitch / 2) };   // mid1/mid2: the hairlines between the rows
   const slot = SLOT + gapExtra, chMark = marker(textR(chR, CH_PX)), chSlots = [];
   if (at && nCh) for (let n = 1; n <= nCh; n++) { const arc = -chMark + (n - at.chapter - at.frac) * slot; if (arc > -cv.ch.reach && arc < cv.ch.reach) chSlots.push({ n, arc, off: cv.ch.reach + arc }); }
   // the names rows: the name being read starts its own fraction before the marker, and the names run on either way with a gap
@@ -276,7 +276,7 @@ export default function Clock({ places, flash = null, events = [], books, sectio
   const bi = book ? books.indexOf(book) : -1, throughBook = book ? (at.chapter - 1 + at.frac) / nCh : 0;
   const grp = at ? groups[sections[at.index]?.gidx] : null, gi = grp ? groups.indexOf(grp) : -1, throughGrp = grp ? (at.index - grp.start + at.fracS) / (grp.end - grp.start + 1) : 0;
   const nameRows = [
-    namesRow("sec", CH_R, BOOK_PX, groups.map((g) => g.name), gi, throughGrp, null, extra > 0),
+    namesRow("sec", secR, BOOK_PX, groups.map((g) => g.name), gi, throughGrp, null, extra > 0),
     namesRow("book", BOOK_R, BOOK_PX, (books ?? []).map((b) => b.name), bi, throughBook, null, true),
   ];
   // the hub: the room inside the inner ring, down to the bottom edge (at t = 1 the strip has no hub: its inner edge is the bottom)
@@ -289,11 +289,12 @@ export default function Clock({ places, flash = null, events = [], books, sectio
       {RING && <svg ref={svgRef} className="clock-ring" viewBox={`0 0 ${W} ${BH}`} width={W} height={BH} aria-hidden="true">
         <defs><path id="clock-lane-ch" d={full(cv.ch)} />{nameRows.map((r) => <path key={r.key} id={`clock-lane-${r.key}`} d={full(r.path)} />)}</defs>
         <g transform={k === 1 ? undefined : `translate(${xm} ${BH}) scale(${k.toFixed(4)}) translate(${-xm} ${-BH})`}>
-          {/* solid bands under the rows, a shade off the page with a soft lighter edge, alternating two shades with no hard line between */}
-          <path d={full(cv.chBand)} className="clock-ring-band" {...handlers("ch")} />
-          {nameRows.map((r, i) => <path key={r.key} d={full(r.band)} className={`clock-ring-band ${i % 2 === 0 ? "inner" : ""}`} style={r.key === "book" ? undefined : { opacity: extra, pointerEvents: extra > 0.5 ? undefined : "none" }} {...handlers(r.key)} />)}
+          {/* one solid ground under every row, a shade off the page, with a hairline between the rows */}
+          <path d={full(cv.chBand)} className="clock-ring-band" style={{ strokeWidth: pitch }} {...handlers("ch")} />
+          {nameRows.map((r) => <path key={r.key} d={full(r.band)} className="clock-ring-band" style={{ strokeWidth: pitch, ...(r.key === "book" ? {} : { opacity: extra, pointerEvents: extra > 0.5 ? undefined : "none" }) }} {...handlers(r.key)} />)}
           <path d={hubPath} className="clock-ring-hub" {...handlers("hub")} />
-          <path d={full(cv.edge)} className="clock-ring-edge" />
+          <path d={full(cv.mid2)} className="clock-ring-edge" />
+          <path d={full(cv.mid1)} className="clock-ring-edge" style={{ opacity: extra }} />
           {chSlots.map(({ n, off }) => (
             <text key={n} className={`clock-ring-ch ${n === at.chapter ? "cur" : ""}`}>
               <textPath href="#clock-lane-ch" startOffset={off.toFixed(1)} textAnchor="middle">{n}</textPath>
