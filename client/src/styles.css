@@ -626,13 +626,13 @@ main.body-scroll { cursor: grab; }
 .clock-ring-book.cur { fill: #e6e6e3; font-weight: 600; }
 /* a tab off the left edge of the rings, level with the clock's centre: it pulls the keypad in from the right */
 .steps-tab {
-  position: absolute; z-index: 16; right: 154px; bottom: calc(55px - 14px);   /* flush against the outer ring's edge, 99px out from the clock's centre */
-  width: 30px; height: 28px; border-radius: 14px 0 0 14px; display: flex; align-items: center; justify-content: center; padding: 0;
-  background: rgba(43, 48, 49, 0.9); border: 1px solid rgba(255, 255, 255, 0.1); border-right: 0; color: #7f8586;
+  position: absolute; z-index: 16; right: 154px; bottom: calc(55px - 20px);   /* flush against the outer ring's edge, 99px out from the clock's centre */
+  width: 38px; height: 40px; border-radius: 20px 0 0 20px; display: flex; align-items: center; justify-content: center; padding: 0 0 0 2px;
+  background: #ffe9b8; border: 0; color: #2b3031; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);   /* in the clock's gold, so it reads as a control and not as part of the page */
   cursor: pointer; -webkit-tap-highlight-color: transparent; animation: steps-pop 0.15s cubic-bezier(.2,.8,.2,1);
   transition: opacity 0.15s;
 }
-.steps-tab:active { background: rgba(255, 233, 184, 0.14); color: #ffe9b8; }
+.steps-tab:active { background: #fff3d6; }
 .steps-tab:has(~ .clock.opening) { opacity: 0; pointer-events: none; }   /* the strip lies across its place while it is open */
 .keys.steps.slide { animation: steps-slide 0.2s cubic-bezier(.2,.8,.2,1); }   /* from the tab: the pad unrolls leftward from the circle's side */
 @keyframes steps-slide { from { transform: translateX(100%); opacity: 0.6; } to { transform: none; opacity: 1; } }
