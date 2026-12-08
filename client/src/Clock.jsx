@@ -257,6 +257,9 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
     const top = [...tally.values()].sort((a, b) => b.score - a.score)[0];
     if (top) hours.push({ ...top, key: `h${h}`, hour: h });
   }
+  // the top of the dial on the screen, up from the bottom edge: the outer ring's edge at rest, the strip's top edge when open, zoom and all; published for the plus above it (a hook, so it sits before the early return below)
+  const dialTop = (() => { const { t, zoom } = shape, k = 1 + (zoom - 1) * t, pitch = ROW + (ROW1 - ROW) * t, chR = BOOK_R + pitch * (1 + t); return (BH - CY + chR + pitch / 2 - DROP * t) * k; })();
+  useEffect(() => { const st = document.documentElement.style; st.setProperty("--dial-top", `${dialTop.toFixed(1)}px`); st.setProperty("--dial-open", shape.t.toFixed(3)); }, [dialTop, shape.t]);   // and how far open the strip is, 0 to 1
   if (hidden) return null;
 
   const d = new Date(now), min = d.getMinutes() + d.getSeconds() / 60, hr = (d.getHours() % 12) + min / 60;
@@ -273,9 +276,6 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
   const book = at && books?.find((b) => b.id === at.bookId), nCh = book?.chapters.length ?? 0;
   const C = (r) => curve(r * sc, t, W), marker = (r) => (1 - t) * (Math.PI / 4) * r * sc + t * (W - CORNER - W / 2);
   const pitch = ROW + (ROW1 - ROW) * t, secR = BOOK_R + pitch, chR = BOOK_R + pitch * (1 + t), hubR = BOOK_R - pitch / 2, extra = clamp01((t - 0.5) / 0.5);   // the strip-only row fades in over the second half of the opening
-  // the top of the dial on the screen, up from the bottom edge: the outer ring's edge at rest, the strip's top edge when open, zoom and all; published for the plus above it
-  const dialTop = (BH - CY + chR + pitch / 2 - DROP * t) * k;
-  useEffect(() => { const st = document.documentElement.style; st.setProperty("--dial-top", `${dialTop.toFixed(1)}px`); st.setProperty("--dial-open", t.toFixed(3)); }, [dialTop, t]);   // and how far open the strip is, 0 to 1
   const cv = { ch: C(textR(chR, CH_PX)), chBand: C(chR), hub: C(hubR), mid1: C((chR + secR) / 2), mid2: C(BOOK_R + pitch / 2) };   // mid1/mid2: the hairlines between the rows
   const slot = SLOT + (SLOT1 - SLOT) * t + gapExtra, chMark = marker(textR(chR, CH_PX)), chSlots = [];
   if (at && nCh) for (let n = 1; n <= nCh; n++) { const arc = -chMark + (n - at.chapter - at.frac) * slot; if (arc > -cv.ch.reach && arc < cv.ch.reach) chSlots.push({ n, arc, off: cv.ch.reach + arc }); }
