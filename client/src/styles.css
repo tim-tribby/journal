@@ -634,8 +634,5 @@ main.body-scroll { cursor: grab; }
 }
 .steps-tab:active { background: rgba(255, 233, 184, 0.14); color: #ffe9b8; }
 .steps-tab:has(~ .clock.opening) { opacity: 0; pointer-events: none; }   /* the strip lies across its place while it is open */
-.keys.steps.slide { animation: steps-slide 0.42s cubic-bezier(.22,1.25,.36,1); }   /* from the tab: the pad swings in from the circle's side, overshoots a touch and settles */
-@keyframes steps-slide { from { transform: translateX(100%); opacity: 0.4; } to { transform: none; opacity: 1; } }
-.keys.steps.slide .steps-grid { animation: none; }
-.keys.steps.slide .steps-grid .key { animation: steps-key-in 0.34s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(0.1s + (var(--c, 0) * 0.07s)); }   /* and the keys ripple on behind it, column by column from the right, so the whole pad reads as unrolling */
-@keyframes steps-key-in { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.keys.steps.slide { animation: steps-slide 0.2s cubic-bezier(.2,.8,.2,1); }   /* from the tab: the pad unrolls leftward from the circle's side */
+@keyframes steps-slide { from { transform: translateX(100%); opacity: 0.6; } to { transform: none; opacity: 1; } }

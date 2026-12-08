@@ -53,7 +53,6 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
   };
   const gone = () => { setLeaving(false); setOpen(false); };
   useEffect(() => { setTyped(0); }, [pick.level, pick.book]);
-  useEffect(() => { if (!(open && slide)) return; const id = setTimeout(() => setSlide(false), 700); return () => clearTimeout(id); }, [open, slide]);   // the entrance from the tab is done once; the levels after it change as they always did
 
   const s = sections[cur];
   if (hidden || !s || !books) return null;
@@ -99,8 +98,8 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
       onClickCapture={(e) => { if (performance.now() < suppress.current) { e.preventDefault(); e.stopPropagation(); } }}
       onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) gone(); }}>
       <div key={level} className={`steps-grid steps-${level} ${keys.length > 12 ? "cols4" : ""}`}>
-        {keys.map((k, i) => (
-          <button key={k.key} type="button" className={`key ${k.big ? "big" : ""} ${k.dim ? "dim" : ""}`} aria-label={k.label} onClick={k.go} style={{ "--c": (keys.length > 12 ? 3 : 2) - (i % (keys.length > 12 ? 4 : 3)) }}>
+        {keys.map((k) => (
+          <button key={k.key} type="button" className={`key ${k.big ? "big" : ""} ${k.dim ? "dim" : ""}`} aria-label={k.label} onClick={k.go}>
             {k.icon && <Icon name={k.icon} />}<small>{k.label}</small>
           </button>
         ))}
