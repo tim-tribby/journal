@@ -489,7 +489,9 @@ export default function App() {
   // every arrival is also logged with how long it was then read, for the clock's hours (the chapter that took most of each hour)
   const [events, setEvents] = useState(loadEvents);
   useEffect(() => { saveEvents(events); }, [events]);
+  const clockApi = useRef(null);                              // the clock: its column of events (brought up by holding the keypad's plus), and word of an arrival
   const arrive = (bookId, chapter) => {
+    clockApi.current?.arrived?.();
     const b = books?.find((x) => x.id === bookId); if (!b) return;
     setPlaces((ps) => withPlace(ps, { bookId, bookName: b.name, chapter }));
     setEvents((es) => [{ bookId, bookName: b.name, chapter, at: Date.now(), dur: 0 }, ...es].slice(0, 600));
@@ -502,7 +504,6 @@ export default function App() {
   // places and the hours' log, with its reading time added on.)
   const [minutes, setMinutes] = useState(loadMinutes);
   const minutesRef = useRef(minutes); useEffect(() => { minutesRef.current = minutes; saveMinutes(minutes); }, [minutes]);
-  const clockApi = useRef(null);                              // the clock's column of events, brought up by holding the keypad's plus
   const [lineFlash, setLineFlash] = useState(null);           // the clock minute whose line was just made or replaced
   const rest = useRef({ y: null, since: 0, doneKey: null, chapterKey: null, chapterSince: 0, tally: new Map() });   // tally: minute → Map(y → { dur, at, ... })
   useEffect(() => {

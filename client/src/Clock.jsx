@@ -143,7 +143,7 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
     const [x, y] = unscaled(clientX, clientY), near = (p) => Math.hypot(p[0] - x, p[1] - y);
     let best = null;   // measured from the band's centreline, so a point must be within the band and near the item along it
     // the item tapped last, tapped again once it is the current one, opens the keypad at it instead: the chapter pad of its book, or its book's groups
-    const again = (key, isCur) => isCur && onOpenKeys && lastTap.current === key;
+    const again = (key, isCur) => isCur && onOpenKeys && (lastTap.current === key || lastTap.current === "*");
     const pick = (key, open, go) => () => { if (again(key, open !== null) && open) { lastTap.current = null; open(); } else { lastTap.current = key; go(); } };
     for (const sl of g.chSlots) { const d = near(g.cv.chBand.P(sl.arc)); if (d < 12 && (!best || d < best.d)) best = { d, go: pick(`ch:${g.at.bookId}:${sl.n}`, sl.n === g.at.chapter ? () => onOpenKeys(g.at.bookId, "chapter") : null, () => onChapter?.(g.at.bookId, sl.n)) }; }
     for (const row of g.nameRows) for (const sl of row.slots) for (let k = 0; k <= 1; k += 0.1) { const d = near(row.band.P(sl.arc + k * sl.w)); if (d < 11 && (!best || d < best.d)) best = { d, go: pick(`${row.key}:${sl.i}`, sl.i === row.cur ? () => onOpenKeys(row.key === "book" ? g.books[sl.i]?.id : groups[sl.i]?.bookId, row.key === "book" ? "chapter" : "group") : null, () => seekNames(row.key, sl.i, 0)) }; }
@@ -231,6 +231,7 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
     press: () => { clearTimeout(hide.current); cancelAnimationFrame(anim.current); setActive(null); setStack(true); animate({ press: 1 }, 120); },
     move: (x, y) => enter(under(x, y)),
     release: () => { setStack(false); setActive(null); animate({ press: 0 }, 150); },
+    arrived: () => { lastTap.current = "*"; },   // come here by the keypad: we are centred, so one tap on any current item in the strip opens the keypad again
   };
   const down = (e) => {
     e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); clearTimeout(hide.current); cancelAnimationFrame(anim.current);
@@ -282,7 +283,7 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
   // the face at t = 1), it is pinned at that end instead, so the count of chapters is always there to be read
   if (at && nCh) {
     const rT = textR(chR, CH_PX) * sc, endRing = rT * Math.asin(Math.min(1, CORNER / rT)) - CH_PX * 1.3;
-    const endStrip = W / 2 + (W - 2 * CORNER + FACE_GAP - W / 2) / k - (W - CORNER) - CH_PX * 1.3;   // the face's left edge, in the drawing's own coordinates when zoomed
+    const endStrip = W / 2 + (W - 8 - W / 2) / k - (W - CORNER) - CH_PX * 1.3;   // the strip runs to the screen's edge (the face is gone while it is open), in the drawing's own coordinates when zoomed
     const aEnd = (1 - t) * endRing + t * endStrip, last = -chMark + (nCh - at.chapter - at.frac) * slot;
     if (last > aEnd) { chSlots.splice(0, chSlots.length, ...chSlots.filter((sl) => sl.arc < aEnd - slot * 0.85), { n: nCh, arc: aEnd, off: cv.ch.reach + aEnd, end: true }); }
   }
@@ -315,7 +316,7 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
         <defs>
           <path id="clock-lane-ch" d={full(cv.ch)} />{nameRows.map((r) => <path key={r.key} id={`clock-lane-${r.key}`} d={full(r.path)} />)}
           {/* the strip ends at the clock: as it opens, the drawing is clipped at the face's centre line and at the circle's foot, so the rows stop against the circle and nothing shows past or under it */}
-          <clipPath id="clock-strip-clip"><path d={(() => { const cx = W + 20 - (CORNER + 20) * t, R = CORNER - FACE_GAP; return `M -20 -20 H ${cx.toFixed(2)} V ${(CY + R).toFixed(2)} H ${(cx - R).toFixed(2)} V ${BH + 40} H -20 Z`; })()} /></clipPath>
+          <clipPath id="clock-strip-clip"><path d={`M -20 -20 H ${W + 20} V ${BH + 40} H -20 Z`} /></clipPath>   {/* no notch: the face fades out as the strip opens, and the rows run to the screen's edge */}
         </defs>
         <g clipPath="url(#clock-strip-clip)" transform={k === 1 ? undefined : `translate(${xm} ${BH}) scale(${k.toFixed(4)}) translate(${-xm} ${-BH})`}>
           {/* one solid ground under every row, a shade off the page, with a hairline between the rows */}

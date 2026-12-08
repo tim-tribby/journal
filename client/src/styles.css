@@ -621,8 +621,8 @@ main.body-scroll { cursor: grab; }
 .clock-ring-band { fill: none; stroke: #303638; pointer-events: stroke; touch-action: none; }   /* the rows are thick strokes along their curves, so they bend with the strip; one colour throughout */
 .clock-ring-hub { fill: #303638; pointer-events: auto; touch-action: none; }
 .clock-ring-edge { fill: none; stroke: #434a4c; stroke-width: 1px; pointer-events: none; }   /* the hairline between rows */
-.clock-face { transform: scale(calc(1 - 0.06 * var(--press, 0))); }   /* the face shrinks a little with the rings under a finger; it stays at the far right when the strip is open */
-.clock.opening .clock-face { cursor: default; }   /* the face still takes a tap while the strip is open: it closes it */
+.clock-face { transform: scale(calc(1 - 0.06 * var(--press, 0))); opacity: calc(1 - var(--t, 0)); }   /* and it fades out as the strip opens: there is no clock in the strip */
+.clock.opening .clock-face { pointer-events: none; }   /* the strip closes by a drag down on it */   /* the face shrinks a little with the rings under a finger; it stays at the far right when the strip is open */
 
 .clock-ring-ch { font: 500 11.5px "Inter", system-ui, sans-serif; fill: #9aa09f; letter-spacing: 0.02em; pointer-events: none; }
 .clock-ring-ch.cur { fill: #ffe9b8; font-weight: 600; }
