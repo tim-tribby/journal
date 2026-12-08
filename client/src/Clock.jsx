@@ -42,7 +42,7 @@ const BOOK_GAP = 14;                                          // room between bo
 const BH = 260;                                               // the height of the SVG the rings are drawn in; it spans the screen's width, hung off the bottom-right corner
 const CY = BH - 55, CORNER = 55;                              // the clock's centre in it: 55px in from the right and bottom (the corner radius)
 const FACE_GAP = 4;                                           // the face sits this far in from the corner (styles.css --gap)
-const STRIP_BOTTOM = 0;                                       // the strip's inner edge sits on the bottom edge at t = 1
+const STRIP_BOTTOM = 10;                                      // the strip's inner edge sits this far up from the bottom edge at t = 1: room under the book names
 const DROP = BH - STRIP_BOTTOM - (CY - (BOOK_R - ROW1 / 2));  // how far the rings drop as they open, so the strip's inner edge lands on the bottom edge
 const RHO_MAX = 40000;                                        // past this the arc is a line to the eye
 const PULL = 170;                                             // finger travel that opens or closes the strip completely
