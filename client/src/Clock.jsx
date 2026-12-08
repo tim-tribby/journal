@@ -32,7 +32,7 @@ import { verseAtY, viewH } from "./interaction/dom.js";
 const RING = true;                                            // the rings of chapters and books around the clock
 const HOURS = false;                                          // the hour lines are off for now; set true to bring them back
 const SLOT = 26;                                              // arc length per chapter number
-const BOOK_R = 66, ROW = 22, ROW1 = 29.4;                     // the books ring's centreline, from the clock's centre; a row's height in the rings, and in the strip (a little taller)
+const BOOK_R = 66, ROW = 22, ROW1 = 33.4;                     // the books ring's centreline, from the clock's centre; a row's height in the rings, and in the strip (a little taller)
 // the rows sit a row apart out from the books: at t the pitch is ROW + (ROW1 − ROW)·t, the sections at BOOK_R + pitch, and the
 // chapters at BOOK_R + pitch·(1 + t), moving out a row in the strip to make room for the sections between them and the books
 const CH_R = BOOK_R + ROW;
