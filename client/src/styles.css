@@ -603,7 +603,7 @@ main.body-scroll { cursor: grab; }
 .clock-ring-edge { fill: none; stroke: #434a4c; stroke-width: 1px; pointer-events: none; }   /* the hairline between rows */
 .clock-face { transform: scale(calc(1 - 0.06 * var(--press, 0))); }   /* the face shrinks a little with the rings under a finger; it stays at the far right when the strip is open */
 .clock.opening .clock-face { cursor: default; }   /* the face still takes a tap while the strip is open: it closes it */
-.clock.opening .clock-stack { display: none; }
+
 .clock-ring-ch { font: 500 11.5px "Inter", system-ui, sans-serif; fill: #9aa09f; letter-spacing: 0.02em; pointer-events: none; }
 .clock-ring-ch.cur { fill: #ffe9b8; font-weight: 600; }
 .clock-ring-book { font: 500 10.5px "Inter", system-ui, sans-serif; fill: #868c8c; letter-spacing: 0.01em; pointer-events: none; }
