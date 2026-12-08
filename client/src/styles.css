@@ -47,7 +47,8 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
   font-family: "Inter", system-ui, sans-serif; font-size: 14px; font-weight: 600;
   color: #d6d8d8; margin: 0 0 6px; letter-spacing: 0.01em;
 }
-:root { --sat: env(safe-area-inset-top, 0px); }
+:root {
+  --pad-bottom: max(10px, env(safe-area-inset-bottom, 0px));   /* the keypad card's clearance from the bottom; the clock rises by it too */ --sat: env(safe-area-inset-top, 0px); }
 main { padding-top: calc(env(safe-area-inset-top, 0px) + 28px); padding-bottom: 60vh; }
 .section h3 { display: flex; align-items: center; gap: 8px; }
 .section h3 .icon { flex: none; color: #9aa0a1; }
@@ -631,7 +632,7 @@ main.body-scroll { cursor: grab; }
 
 /* ---- the keypad as a card: it springs up from the bottom, inset from the screen's edges with rounded corners and a shadow, and the clock face rides up to sit on its top right corner like a crown ---- */
 .keys.steps {
-  --pad-h: 268px; --pad-side: 10px; --pad-bottom: max(10px, env(safe-area-inset-bottom, 0px));
+  --pad-h: 268px; --pad-side: 10px;
   left: var(--pad-side); right: var(--pad-side); bottom: var(--pad-bottom); height: var(--pad-h); z-index: 14;
   padding: 34px 12px 12px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.09); border-top-color: rgba(255, 255, 255, 0.16);
   background: #1b2021; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
@@ -646,8 +647,8 @@ main.body-scroll { cursor: grab; }
 .keys.steps .steps-grid .key:active { background: rgba(255, 255, 255, 0.14); }
 .keys.steps .steps-grid .key.tile { background: var(--tile); }
 .keys.steps .steps-grid .key.big small { font-size: 24px; }
-.keys.steps ~ .clock { transform: translateY(calc(0px - (var(--pad-bottom, 10px) + 239px))); transition: transform 0.3s cubic-bezier(.2,.9,.3,1.05); }   /* the face sits on the card's top right corner, its centre 26px above the card's edge, so only its foot rests on the rim and the keys start under it */
+.keys.steps ~ .clock { transform: translateY(calc(0px - (var(--pad-bottom) + 239px))); transition: transform 0.3s cubic-bezier(.2,.9,.3,1.05); }   /* the face sits on the card's top right corner, its centre 26px above the card's edge, so only its foot rests on the rim and the keys start under it */
 .keys.steps.leaving ~ .clock { transform: none; }
 .clock { transition: transform 0.22s cubic-bezier(.4,0,.8,.4); }
-.keys.steps ~ .clock .clock-ring { clip-path: inset(0 0 29px 0); }   /* the rings stay on the dial while the card is up, cut off at the card's top edge (26px below the clock's centre, which is 55px above the drawing's foot): a dial half sunk into the card's corner */
+.keys.steps ~ .clock .clock-ring { clip-path: inset(0 0 29px 0); }   /* the rings stop at the card's top edge (26px below the clock's centre, which is 55px above the drawing's foot) */
 .keys.steps ~ .clock .clock-face { box-shadow: 0 0 0 5px #1b2021, 0 6px 18px rgba(0, 0, 0, 0.45); }
