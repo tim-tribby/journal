@@ -32,7 +32,9 @@ export const loadPlaces = () => {
   return places;
 };
 const MINUTES = "gospels.minutes.v2";                         // one line per clock minute: the longest rest (a scroll position) begun within it
-export const loadMinutes = () => { try { return JSON.parse(localStorage.getItem(MINUTES) ?? "[]"); } catch { return []; } };
+export const loadMinutes = () => {   // one line per chapter: of any duplicates saved by older builds, the newest stays
+  try { const seen = new Set(); return JSON.parse(localStorage.getItem(MINUTES) ?? "[]").sort((a, c) => c.at - a.at).filter((m) => { const k = `${m.bookId}:${m.chapter}`; if (seen.has(k)) return false; seen.add(k); return true; }); } catch { return []; }
+};
 export const saveMinutes = (m) => { try { localStorage.setItem(MINUTES, JSON.stringify(m)); } catch {} };
 const EVENTS = "gospels.events";                              // every arrival, with the reading time that followed it
 // a few sample hours are logged once, so the clock's hour lines can be seen before a day's reading has filled them in:
