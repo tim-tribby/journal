@@ -24,7 +24,7 @@ export function loadSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { return { ...DEFAULTS }; }
 }
 
-export default function Settings({ settings, onChange }) {
+export default function Settings({ settings, onChange, onResetSticky }) {
   const [open, setOpen] = useState(false);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(settings)); }, [settings]);
 
@@ -152,6 +152,13 @@ export default function Settings({ settings, onChange }) {
               {BOOK_LAYOUTS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select>
           </label>
+          <div className="settings-row">
+            <span>
+              <b>Pinned headings</b>
+              <small>The stack at the top shrinks under a drag up. This shows every line again.</small>
+            </span>
+            <button type="button" className="settings-btn" onClick={() => onResetSticky?.()}>Reset</button>
+          </div>
         </div>
       )}
     </>

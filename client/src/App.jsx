@@ -1003,7 +1003,7 @@ export default function App() {
       {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} onArrive={arrive} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
       {settings.bottomView === "buttons" && settings.keysStepped && <Clock places={minutes} flash={lineFlash?.key ?? null} events={events} books={books} sections={sections} groups={groups} mainRef={mainRef} scrollRef={scrollRef} onChapter={jumpChapter} onGo={(p) => { if (p.y != null && scrollRef.current?.scrollTo) { setNav(null); setFocus(null); setHole(null); scrollRef.current.scrollTo(p.y); } else jumpChapter(p.bookId, p.chapter); }} hidden={!!nav || (!!peek && !peek.leaving)} />}
       {settings.bottomView === "buttons" && !settings.keysStepped && <Keypad api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
-      <Settings settings={settings} onChange={setSettings} />
+      <Settings settings={settings} onChange={setSettings} onResetSticky={() => scrollRef.current.stickyShrink?.reset()} />
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
     </>
   );

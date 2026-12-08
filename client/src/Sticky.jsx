@@ -138,6 +138,7 @@ export default function Sticky({ mainRef, scrollRef, measureKey, hidden }) {
       if (next !== keep.current) { keep.current = next; update(); }
     },
     end: () => { shrink.current = null; try { localStorage.setItem(KEEP_KEY, String(keep.current)); } catch {} },
+    reset: () => { keep.current = LEVELS.length; update(); try { localStorage.removeItem(KEEP_KEY); } catch {} },   // from the settings: every line again
   };
   useLayoutEffect(() => { measure(); }, [measureKey]); // eslint-disable-line react-hooks/exhaustive-deps
   // React rewrites className on re-render; keep the imperative state in sync
