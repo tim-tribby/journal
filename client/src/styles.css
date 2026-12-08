@@ -626,13 +626,14 @@ main.body-scroll { cursor: grab; }
 .clock-ring-book.cur { fill: #e6e6e3; font-weight: 600; }
 /* a tab off the left edge of the rings, level with the clock's centre: it pulls the keypad in from the right */
 .steps-tab {
-  position: absolute; z-index: 16; right: 154px; bottom: calc(55px - 20px);   /* flush against the outer ring's edge, 99px out from the clock's centre */
-  width: 38px; height: 40px; border-radius: 20px 0 0 20px; display: flex; align-items: center; justify-content: center; padding: 0 0 0 2px;
-  background: #a89b7c; border: 0; color: #2b3031; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);   /* a dulled gold: it reads as a control without shouting */
+  position: absolute; z-index: 16; right: 138px; bottom: calc(55px - 30px);   /* it reaches 16px in under the outer ring and is cut to the ring's curve, so it wraps the dial's side (the ring's edge is 99px out from the clock's centre) */
+  width: 54px; height: 60px; border-radius: 30px 0 0 30px; display: flex; align-items: center; justify-content: center; padding: 0 16px 0 2px;
+  -webkit-mask: radial-gradient(circle at calc(100% + 83px) 50%, transparent 100px, #000 100.6px); mask: radial-gradient(circle at calc(100% + 83px) 50%, transparent 100px, #000 100.6px);
+  background: #7d776a; border: 0; color: #2b3031; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);   /* a dull, greyed gold: it reads as a control without shouting */
   cursor: pointer; -webkit-tap-highlight-color: transparent; animation: steps-pop 0.15s cubic-bezier(.2,.8,.2,1);
   transition: opacity 0.15s;
 }
-.steps-tab:active { background: #ffe9b8; }
+.steps-tab:active { background: #a89b7c; }
 .steps-tab:has(~ .clock.opening) { opacity: 0; pointer-events: none; }   /* the strip lies across its place while it is open */
 .keys.steps.slide { animation: steps-slide 0.2s cubic-bezier(.2,.8,.2,1); }   /* from the tab: the pad unrolls leftward from the circle's side */
 @keyframes steps-slide { from { transform: translateX(100%); opacity: 0.6; } to { transform: none; opacity: 1; } }
