@@ -25,7 +25,6 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
   const [typed, setTyped] = useState(0);                     // the chapter number being typed, 0 while none is
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);              // the pad is sliding away; it unmounts when the slide ends
-  const [slide, setSlide] = useState(false);                  // opened from the tab beside the circle: the pad comes in from the right
   const close = () => { if (open) setLeaving(true); };
   // opened from a tap on the page, at the tapped line's level: the divisions, that book's division, its groups, or its chapter pad
   if (api) api.current = { open: (bookId, at = "chapter") => {
@@ -65,16 +64,9 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
       {[0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => <circle key={`${r}${c}`} cx={6 + c * 6} cy={5 + r * 5.5} r="1.7" />))}<circle cx="12" cy="21" r="1.7" />
     </svg>
   );
-  if (!open) return (<>
-    <button type="button" className="steps-open" aria-label="Keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setSlide(false); setOpen(true); }}>{dots}</button>
-    <button type="button" className="steps-tab" aria-label="Open keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setSlide(true); setOpen(true); }}>
-      {/* a crescent off the ring's side: its inner edge is the outer ring's curve (centre 83px right of this box, radius 100), its outer edge a smaller circle, so it tapers into the dial at both ends */}
-      <svg viewBox="0 0 40 120" width="40" height="120" aria-hidden="true">
-        <path className="steps-tab-lune" d="M 37.7 8 A 58 58 0 0 0 37.7 112 A 100 100 0 0 1 37.7 8 Z" />
-        <path d="M 17 54 l -6 6 6 6" fill="none" stroke="#2b3031" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </button>
-  </>);
+  if (!open) return (
+    <button type="button" className="steps-open" aria-label="Keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setOpen(true); }}>{dots}</button>
+  );
   const div = divisions.find((d) => d.name === pick.div) ?? null;
   const book = books.find((b) => b.id === pick.book) ?? null;
   const level = pick.level === "div" || (pick.level !== "div" && !div) ? "div" : (pick.level === "chapter" || pick.level === "group") && !book ? "book" : pick.level;
@@ -101,7 +93,7 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
     }
   }
   return (
-    <div ref={rootRef} className={`keys steps ${besidePad ? "beside-pad" : ""} ${leaving ? "leaving" : ""} ${slide ? "slide" : ""}`}
+    <div ref={rootRef} className={`keys steps ${besidePad ? "beside-pad" : ""} ${leaving ? "leaving" : ""}`}
       onPointerDown={swipeDown} onPointerMove={swipeMove} onPointerUp={(e) => swipeUp(e, false)} onPointerCancel={(e) => swipeUp(e, true)}
       onClickCapture={(e) => { if (performance.now() < suppress.current) { e.preventDefault(); e.stopPropagation(); } }}
       onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) gone(); }}>
