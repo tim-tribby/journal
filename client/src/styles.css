@@ -579,7 +579,7 @@ main.body-scroll { cursor: grab; }
 }
 .clock-face { pointer-events: auto; }
 .trackpad:not(.hidden) ~ .clock { right: 92px; }
-.keys.steps { right: 55px; padding: 0 99px 0 0; }   /* the keys stop at the outer ring's edge (99px out from the clock's centre, 55px in from the right); the pad's ground runs on under the rings to the centre line. No line above the keys and nothing under them: the last row runs to the screen's edge, home indicator and all */
+.keys.steps { right: 55px; padding: 0 99px 0 0; -webkit-mask: radial-gradient(circle at calc(100% + 55px) calc(100% - 55px), transparent 100px, #000 100.6px); mask: radial-gradient(circle at calc(100% + 55px) calc(100% - 55px), transparent 100px, #000 100.6px); }   /* the pad's ground is cut to the outer ring's curve: it ends against the dial, not under it */   /* the keys stop at the outer ring's edge (99px out from the clock's centre, 55px in from the right); the pad's ground runs on under the rings to the centre line. No line above the keys and nothing under them: the last row runs to the screen's edge, home indicator and all */
 .keys.steps ~ .clock.opening .clock-ring { display: none; }   /* the rings stay on the circle while the pad is up; only an open strip goes, it would lie across the keys */
 .keys.steps { z-index: 14; }   /* under the clock: the rings and face draw over the pad's ground */
 .clock-face { position: relative; z-index: 1; width: var(--size); height: var(--size); border-radius: 50%; display: flex; }   /* above the rings' discs */
@@ -626,8 +626,8 @@ main.body-scroll { cursor: grab; }
 .clock-ring-book.cur { fill: #e6e6e3; font-weight: 600; }
 /* a tab off the left edge of the rings, level with the clock's centre: it pulls the keypad in from the right */
 .steps-tab {
-  position: absolute; z-index: 16; right: 138px; bottom: calc(55px - 30px);   /* it reaches 16px in under the outer ring and is cut to the ring's curve, so it wraps the dial's side (the ring's edge is 99px out from the clock's centre) */
-  width: 54px; height: 60px; border-radius: 30px 0 0 30px; display: flex; align-items: center; justify-content: center; padding: 0 16px 0 2px;
+  position: absolute; z-index: 16; right: 138px; bottom: calc(55px - 42px);   /* it reaches 16px in under the outer ring and is cut to the ring's curve, so it wraps the dial's side (the ring's edge is 99px out from the clock's centre) */
+  width: 44px; height: 84px; border-radius: 22px 0 0 22px; display: flex; align-items: center; justify-content: center; padding: 0 16px 0 2px;
   -webkit-mask: radial-gradient(circle at calc(100% + 83px) 50%, transparent 100px, #000 100.6px); mask: radial-gradient(circle at calc(100% + 83px) 50%, transparent 100px, #000 100.6px);
   background: #7d776a; border: 0; color: #2b3031; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);   /* a dull, greyed gold: it reads as a control without shouting */
   cursor: pointer; -webkit-tap-highlight-color: transparent; animation: steps-pop 0.15s cubic-bezier(.2,.8,.2,1);
