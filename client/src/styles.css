@@ -579,9 +579,9 @@ main.body-scroll { cursor: grab; }
 }
 .clock-face { pointer-events: auto; }
 .trackpad:not(.hidden) ~ .clock { right: 92px; }
-.keys.steps { right: calc(2 * var(--corner, 55px) + 4px); padding: 6px 8px 0 8px; }   /* no line above the keys and nothing under them: the last row runs to the screen's edge, home indicator and all */   /* the pad stops short of the clock, which stays in view beside it */
+.keys.steps { right: 55px; padding: 6px 121px 0 8px; }   /* the keys stop at the outer ring's edge (121px out from the clock's centre, 55px in from the right); the pad's ground runs on under the rings to the centre line. No line above the keys and nothing under them: the last row runs to the screen's edge, home indicator and all */
 .keys.steps ~ .clock.opening .clock-ring { display: none; }   /* the rings stay on the circle while the pad is up; only an open strip goes, it would lie across the keys */
-.keys.steps { z-index: 16; }   /* the pad lies over the rings where they reach under it, so they show only beside it, round the face */
+.keys.steps { z-index: 14; }   /* under the clock: the rings and face draw over the pad's ground */
 .clock-face { position: relative; z-index: 1; width: var(--size); height: var(--size); border-radius: 50%; display: flex; }   /* above the rings' discs */
 .clock-face svg { width: 100%; height: 100%; pointer-events: none; }   /* the round face takes the touches, not its square drawing */
 .clock-face { color: #d3d6d2; background: #3a4042; cursor: pointer; }
