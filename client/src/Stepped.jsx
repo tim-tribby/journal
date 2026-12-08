@@ -65,7 +65,11 @@ export default function Stepped({ api, sections, groups, books, mainRef, scrollR
   if (!open) return (<>
     <button type="button" className="steps-open" aria-label="Keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setSlide(false); setOpen(true); }}>{dots}</button>
     <button type="button" className="steps-tab" aria-label="Open keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setSlide(true); setOpen(true); }}>
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 6l-6 6 6 6" /></svg>
+      {/* a crescent off the ring's side: its inner edge is the outer ring's curve (centre 83px right of this box, radius 100), its outer edge a smaller circle, so it tapers into the dial at both ends */}
+      <svg viewBox="0 0 40 120" width="40" height="120" aria-hidden="true">
+        <path className="steps-tab-lune" d="M 37.7 8 A 58 58 0 0 0 37.7 112 A 100 100 0 0 1 37.7 8 Z" />
+        <path d="M 17 54 l -6 6 6 6" fill="none" stroke="#2b3031" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
     </button>
   </>);
   const div = divisions.find((d) => d.name === pick.div) ?? null;
