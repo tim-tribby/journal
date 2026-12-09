@@ -19,6 +19,7 @@ export const CHEST_STYLES = [
   { id: "mosaic", name: "Mosaic", hint: "Coloured tiles in a run, headed by the shapes only." },
   { id: "columns", name: "Columns", hint: "Four columns like the places rail, the shape at the foot." },
   { id: "paper", name: "Paper", hint: "Cream paper and ink." },
+  { id: "pinned", name: "Pinned", hint: "Rounded rectangles in one column, the shape pinned at the top centre of each." },
 ];
 const TILE = ["#857866", "#6b7e78", "#86707a", "#6d7585", "#a8b5a0", "#788590", "#8e8577", "#7b7489", "#6e8177", "#8a7a6d"];
 const hash = (s) => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };

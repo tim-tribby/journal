@@ -789,3 +789,15 @@ main.body-scroll { cursor: grab; }
 .style-paper .chest-icon { background: rgba(0, 0, 0, 0.04); color: #2b2a26; border: 1px solid rgba(0, 0, 0, 0.06); }
 .style-paper .chest-icon.lit, .style-paper .chest-icon:active { background: #2b2a26; color: #f1ebdd; }
 .style-paper .chest-empty { color: #9a9282; }
+
+/* pinned: one column of rounded rectangles, the shape pinned at the top centre of each, over the edge like a badge */
+.style-pinned .chests-grid { display: flex; flex-direction: column; gap: 22px; overflow-y: auto; padding-top: 14px; }
+.style-pinned .chest { flex: none; overflow: visible; border-radius: 22px; background: #1b2021; border: 1px solid rgba(255, 255, 255, 0.09); min-height: 112px; }
+.style-pinned .chest-head { flex-direction: column; align-items: center; gap: 6px; padding: 0 12px 4px; margin-top: -15px; }
+.style-pinned .chest-head svg { width: 30px; height: 30px; color: #c9ccc8; --shape-bg: #1b2021; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5)); }
+.style-pinned .chest-head .chest-name { flex: none; width: 100%; text-align: center; font: 500 13px/1 "Fraunces", Georgia, serif; font-style: italic; color: #c9ccc8; }
+.style-pinned .chest-head i { position: absolute; right: 14px; top: 10px; }
+.style-pinned .chest { position: relative; }
+.style-pinned .chest-icons { flex: none; overflow: visible; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; padding: 6px 12px 14px; }
+.style-pinned .chest-icon { border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.06); }
+.style-pinned .chest-empty { text-align: center; padding: 8px 0 12px; }
