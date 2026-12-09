@@ -36,7 +36,7 @@ export function nearestStage(dx, vw, skipCards = false, skipAll = false) {
   return best;
 }
 
-const CARD_GAP = 52, H1 = 104, G1 = 8, HH1 = 30;  // stage 1: cards (+ group heading slots)
+const CARD_GAP = 52, H1 = 168, G1 = 8, HH1 = 30;  // stage 1: cards (a 40px head under 8px, then five lines of 23.2px) + group heading slots
 const CELL = 40, G4 = 4, HDR = 30, GRP = 14, ROW = 34; // stage 2: icon grid, named current row
 const BOOK_HDR = 64, BLURB_H = 52;                       // book name above a book's first group; a whole book's two lines of text under its name                                     // book name above a book's first group
 const OUT_H = 34, OUT_BOOK_H = 52, OUT_DIV_H = 40;       // rows: group / book / division heading
@@ -49,7 +49,7 @@ const ease = (t) => { t = clamp01(t); return 1 - Math.pow(1 - t, 3); };
 const sectionTitle = (s) => s.heading ?? s.chapterTitle ?? `${s.bookName} ${s.chapter}`;   // a titled chapter is named by its title, not "Book N"
 // In chapter mode the item's mark is its number instead of an icon.
 const Mark = ({ sec }) => (sec.num != null ? <span className="peek-num">{sec.num}</span> : <Icon name={iconFor(sectionTitle(sec))} />);
-const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 220);
+const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 600);
 
 const ABBR = { genesis: "Gen", exodus: "Exo", leviticus: "Lev", numbers: "Num", deuteronomy: "Deu", joshua: "Jos", judges: "Jdg", ruth: "Rut", "1samuel": "1Sa", "2samuel": "2Sa", "1kings": "1Ki", "2kings": "2Ki", "1chronicles": "1Ch", "2chronicles": "2Ch", ezra: "Ezr", nehemiah: "Neh", esther: "Est", job: "Job", psalms: "Psa", proverbs: "Pro", ecclesiastes: "Ecc", songofsolomon: "Sng", isaiah: "Isa", jeremiah: "Jer", lamentations: "Lam", ezekiel: "Ezk", daniel: "Dan", hosea: "Hos", joel: "Jol", amos: "Amo", obadiah: "Oba", jonah: "Jon", micah: "Mic", nahum: "Nah", habakkuk: "Hab", zephaniah: "Zep", haggai: "Hag", zechariah: "Zec", malachi: "Mal", matthew: "Mat", mark: "Mrk", luke: "Luk", john: "Jhn", acts: "Act", romans: "Rom", "1corinthians": "1Co", "2corinthians": "2Co", galatians: "Gal", ephesians: "Eph", philippians: "Php", colossians: "Col", "1thessalonians": "1Th", "2thessalonians": "2Th", "1timothy": "1Ti", "2timothy": "2Ti", titus: "Tit", philemon: "Phm", hebrews: "Heb", james: "Jas", "1peter": "1Pe", "2peter": "2Pe", "1john": "1Jn", "2john": "2Jn", "3john": "3Jn", jude: "Jud", revelation: "Rev" };
 
