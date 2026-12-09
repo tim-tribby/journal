@@ -248,7 +248,7 @@ main.peeking { opacity: 0; }
   background: none; border: 0; padding: 0; color: #e2e2e2; will-change: transform;
 }
 /* stage 1 cards sit bare on the grey, like the current one (the band's label): no tile, no border; a lit one shows in its text */
-.peek-card:not(.current) { padding: 8px 6px 0 2px; }
+.peek-card:not(.current) { padding: 8px 6px 0 0; }   /* no left padding: the neighbours' badges and names line up with the current one's */
 .peek-item-head { display: flex; align-items: center; gap: 8px; padding: 0 0 0 11px; }
 .peek-item-head .icon { flex: none; color: #7f8586; transition: color 0.2s; }
 .peek-num {
