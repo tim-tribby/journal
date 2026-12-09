@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon, iconFor } from "./icons.jsx";
 import { viewH } from "./interaction/dom.js";
 
@@ -53,7 +53,7 @@ const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 220);
 
 const ABBR = { genesis: "Gen", exodus: "Exo", leviticus: "Lev", numbers: "Num", deuteronomy: "Deu", joshua: "Jos", judges: "Jdg", ruth: "Rut", "1samuel": "1Sa", "2samuel": "2Sa", "1kings": "1Ki", "2kings": "2Ki", "1chronicles": "1Ch", "2chronicles": "2Ch", ezra: "Ezr", nehemiah: "Neh", esther: "Est", job: "Job", psalms: "Psa", proverbs: "Pro", ecclesiastes: "Ecc", songofsolomon: "Sng", isaiah: "Isa", jeremiah: "Jer", lamentations: "Lam", ezekiel: "Ezk", daniel: "Dan", hosea: "Hos", joel: "Jol", amos: "Amo", obadiah: "Oba", jonah: "Jon", micah: "Mic", nahum: "Nah", habakkuk: "Hab", zephaniah: "Zep", haggai: "Hag", zechariah: "Zec", malachi: "Mal", matthew: "Mat", mark: "Mrk", luke: "Luk", john: "Jhn", acts: "Act", romans: "Rom", "1corinthians": "1Co", "2corinthians": "2Co", galatians: "Gal", ephesians: "Eph", philippians: "Php", colossians: "Col", "1thessalonians": "1Th", "2thessalonians": "2Th", "1timothy": "1Ti", "2timothy": "2Ti", titus: "Tit", philemon: "Phm", hebrews: "Heb", james: "Jas", "1peter": "1Pe", "2peter": "2Pe", "1john": "1Jn", "2john": "2Jn", "3john": "3Jn", jude: "Jud", revelation: "Rev" };
 
-export default function Peek({ peek, keepBand = false, sections, groups, books, skipCards = false, skipAll = false, bookLayout = "flow", onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
+export default function Peek({ peek, keepBand = false, sections, groups: groups0, books, skipCards = false, skipAll = false, bookLayout = "flow", onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
   const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null, topMode = null, stackBottom = 0 } = peek;
   const vw = window.innerWidth, vh = viewH();
   const B = breakpoints(vw, skipCards, skipAll);
@@ -69,6 +69,18 @@ export default function Peek({ peek, keepBand = false, sections, groups, books, 
   const out = leaving ? leave : 0;
   const outX = -out * (textWidth + 40);
 
+  // In this view a book of titled chapters (recipes, days, an article's sections) is one group named by the
+  // book, its chapters the icons, not one group per chapter: the chapters' names are not listed, the book's is
+  const { groups, gidx } = useMemo(() => {
+    const out = [], gidx = new Array(sections.length);
+    for (const g of groups0) {
+      const last = out[out.length - 1];
+      if (g.titled && last?.whole && last.bookId === g.bookId) last.end = g.end;
+      else out.push(g.titled ? { ...g, name: g.bookName, whole: true } : g);
+      for (let i = g.start; i <= g.end; i++) gidx[i] = out.length - 1;
+    }
+    return { groups: out, gidx };
+  }, [groups0, sections]);
   const cur = sections[index];
   // Where the current section's name sits in every stage: just above the band,
   // or (swipe-from-the-top) exactly where it is pinned.
@@ -97,12 +109,12 @@ export default function Peek({ peek, keepBand = false, sections, groups, books, 
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- stage 1: card stack (items + group heading slots) ----------------------
-  const slotOfItem = (i) => i + sections[i].gidx + 1;
+  const slotOfItem = (i) => i + gidx[i] + 1;
   const slotOfGroup = (g) => groups[g].start + g;
   const slotCur = slotOfItem(index);
   const headerSlots = new Set();
   const titledSlots = new Set();   // a titled chapter's group has no heading row of its own: its card carries the name
-  for (let g = Math.max(0, cur.gidx - 40); g < Math.min(groups.length, cur.gidx + 40); g++) (groups[g].titled ? titledSlots : headerSlots).add(slotOfGroup(g));
+  for (let g = Math.max(0, gidx[index] - 40); g < Math.min(groups.length, gidx[index] + 40); g++) (groups[g].whole ? titledSlots : headerSlots).add(slotOfGroup(g));
   const L1box = new Map();
   {
     let bottom = winTop - CARD_GAP;
@@ -125,30 +137,31 @@ export default function Peek({ peek, keepBand = false, sections, groups, books, 
   // full-width named row splitting its own group into "before" and "after" ----
   const C4 = Math.max(4, Math.floor((textWidth + G4) / (CELL + G4)));
   const rowsOf = (n) => Math.ceil(n / C4);
-  const gc = cur.gidx;
+  const gc = gidx[index];
   const before = topMode ? 0 : index - groups[gc].start, after = topMode ? groups[gc].end - groups[gc].start : groups[gc].end - index;
   const startsBook = (g) => g === 0 || groups[g].bookId !== groups[g - 1].bookId;
   const bookHdr = (g) => (startsBook(g) ? BOOK_HDR : 0);
+  const hdrOf = (g) => (groups[g].whole ? 0 : HDR);   // a whole book has no group heading: the book header right above it is the name
   // with the band kept, what follows the current row in stages 2 and 3 starts under the band (as the cards do in stage 1), not right under the row
   const belowY = keepBand ? winBottom + 18 : anchorY + ROW + G4, bandShift = belowY - (anchorY + ROW + G4);
   const blockH = (g) => bookHdr(g) + (g === gc
-    ? HDR + rowsOf(before) * (CELL + G4) + ROW + G4 + bandShift + rowsOf(after) * (CELL + G4) + GRP
-    : HDR + rowsOf(groups[g].end - groups[g].start + 1) * (CELL + G4) + GRP);
+    ? hdrOf(g) + rowsOf(before) * (CELL + G4) + ROW + G4 + bandShift + rowsOf(after) * (CELL + G4) + GRP
+    : hdrOf(g) + rowsOf(groups[g].end - groups[g].start + 1) * (CELL + G4) + GRP);
   const gTop = {};
-  gTop[gc] = anchorY - HDR - rowsOf(before) * (CELL + G4) - bookHdr(gc);
+  gTop[gc] = anchorY - hdrOf(gc) - rowsOf(before) * (CELL + G4) - bookHdr(gc);
   for (let g = gc + 1, yy = gTop[gc] + blockH(gc); g < groups.length && yy < vh * 3; g++) { gTop[g] = yy; yy += blockH(g); }
   for (let g = gc - 1, yy = gTop[gc]; g >= 0 && yy > -vh * 3; g--) { yy -= blockH(g); gTop[g] = yy; }
   const L4 = (i) => {
-    const g = sections[i].gidx;
+    const g = gidx[i];
     if (gTop[g] == null) return null;
     const top = gTop[g] + bookHdr(g);
-    if (g !== gc) { const local = i - groups[g].start; return { x: textLeft + (local % C4) * (CELL + G4), y: top + HDR + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL }; }
+    if (g !== gc) { const local = i - groups[g].start; return { x: textLeft + (local % C4) * (CELL + G4), y: top + hdrOf(g) + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL }; }
     if (i === index) return { x: textLeft, y: anchorY, w: textWidth, h: ROW };
-    if (!topMode && i < index) { const local = i - groups[g].start; return { x: textLeft + (local % C4) * (CELL + G4), y: top + HDR + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL }; }
+    if (!topMode && i < index) { const local = i - groups[g].start; return { x: textLeft + (local % C4) * (CELL + G4), y: top + hdrOf(g) + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL }; }
     const j = topMode ? (i - groups[g].start) - (i > index ? 1 : 0) : i - index - 1, y0 = belowY;
     return { x: textLeft + (j % C4) * (CELL + G4), y: y0 + Math.floor(j / C4) * (CELL + G4), w: CELL, h: CELL };
   };
-  const L4h = (g) => (gTop[g] == null ? null : { x: textLeft, y: gTop[g] + bookHdr(g), w: textWidth, h: HDR });
+  const L4h = (g) => (gTop[g] == null || groups[g].whole ? null : { x: textLeft, y: gTop[g] + bookHdr(g), w: textWidth, h: HDR });
   const L4b = (g) => (gTop[g] == null || !startsBook(g) ? null : { x: textLeft, y: gTop[g], w: textWidth, h: BOOK_HDR });
 
   // ---- stage 3: the current book's rows remain; division tiles above/below ----
@@ -156,7 +169,7 @@ export default function Peek({ peek, keepBand = false, sections, groups, books, 
   const gb0 = bookGroups[0];
   const curRowY = topMode
     ? (topMode.h1 ? topMode.h1.top + topMode.h1.height + 14 : topMode.group ? topMode.group.top : anchorY) + (gc - gb0) * OUT_H
-    : gTop[gc] + bookHdr(gc) + (HDR - OUT_H) / 2;            // the current group's name, where it already is
+    : gTop[gc] + bookHdr(gc) + (hdrOf(gc) - OUT_H) / 2;            // the current group's name, where it already is
   const L6row = (g) => ({ x: textLeft, y: curRowY + (g - gc) * OUT_H, w: textWidth, h: OUT_H });
   // the book's name sits where the current section's row was, just above the band; its sections are not listed in this view
   const L6book = topMode && topMode.h1
@@ -243,17 +256,17 @@ export default function Peek({ peek, keepBand = false, sections, groups, books, 
 
   // ---- what to draw ------------------------------------------------------------
   const lo = Math.max(0, index - 600), hi = Math.min(sections.length - 1, index + 600);
-  const gLo = sections[lo].gidx, gHi = sections[hi].gidx;
+  const gLo = gidx[lo], gHi = gidx[hi];
   const onScreen = (b) => b && b.y + scroll + b.h > -80 && b.y + scroll < vh + 80;
   const cards = [], cardHeaders = [], grid = [], gridHeaders = [], bookHeaders = [];
   if (s < 2 && !skipCards) {
     // swipe-from-the-top: the pinned stack owns the top, so nothing stacks above the current item
     for (let i = lo; i <= hi; i++) { if (topMode && i < index) continue; const b = L1(i); if (onScreen(b)) cards.push({ i, b }); }
-    for (let g = gLo; g <= gHi; g++) { if (groups[g].titled || (topMode && slotOfGroup(g) < slotCur)) continue; const b = L1h(g); if (onScreen(b)) cardHeaders.push({ g, b }); }
+    for (let g = gLo; g <= gHi; g++) { if (groups[g].whole || (topMode && slotOfGroup(g) < slotCur)) continue; const b = L1h(g); if (onScreen(b)) cardHeaders.push({ g, b }); }
   }
   const lerpBox = (A, Bx, t) => ({ x: A.x + (Bx.x - A.x) * t, y: A.y + (Bx.y - A.y) * t, w: A.w + (Bx.w - A.w) * t, h: A.h + (Bx.h - A.h) * t });
   if (s > 1 && s < 3 && !skipAll) {
-    for (let i = lo; i <= hi; i++) { const b = L4(i); if (onScreen(b)) grid.push({ i, b, inCur: sections[i].gidx === gc }); }
+    for (let i = lo; i <= hi; i++) { const b = L4(i); if (onScreen(b)) grid.push({ i, b, inCur: gidx[i] === gc }); }
     for (let g = gLo; g <= gHi; g++) {
       const isCurBook = groups[g].bookId === cur.bookId;
       if (topMode && g === gc) continue;                      // the pinned labels stand in for these
