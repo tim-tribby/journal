@@ -515,8 +515,9 @@ export default function App() {
     // put on the entry in the same frame the writing page goes, so nothing of the old place shows between
     flushSync(() => setBooks((old) => { const rest = (old ?? []).filter((b) => b.library?.id !== "journal"), at = (old ?? []).findIndex((b) => b.library?.id === "journal"); return at < 0 ? [...rest, ...journal] : [...rest.slice(0, at), ...journal, ...rest.slice(at)]; }));
     setNav(null); setFocus(null); setHole(null);
-    const el = document.getElementById(`${where.bookId}-${where.chapter}`);
-    if (el) scrollToEl(el);
+    // the entry's heading lands exactly where the writing page drew it, so the words stay put as the page changes under them
+    const el = document.getElementById(`${where.bookId}-${where.chapter}`), head = document.querySelector(".write-head .group-label");
+    if (el) scrollToEl(el, head ? head.getBoundingClientRect().top : undefined);
     setWriting(false);
   };
   useEffect(() => { saveEvents(events); }, [events]);
