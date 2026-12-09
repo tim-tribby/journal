@@ -601,7 +601,7 @@ export default function App() {
       };
     }
     const p = secEl.querySelector("p");
-    const pR = p.getBoundingClientRect(), secR = secEl.getBoundingClientRect();
+    const pR = p.getBoundingClientRect();
     const lh = parseFloat(getComputedStyle(p).lineHeight) || 33;
     const lines = Math.max(1, Math.round(pR.height / lh));
     let winTop, winBottom;
@@ -612,10 +612,11 @@ export default function App() {
       winTop = pR.top + k0 * lh; winBottom = Math.max(winTop, pR.top + k1 * lh);
     } else {
       // Lines in a paragraph sit at pR.top + k*lh; snap the touched line to k.
-      // From a heading, start at the first line so the heading is in the band.
+      // The band is text only, never the heading: the current card names the section above the band,
+      // so a heading in the band would show twice
       const k = opts.index != null ? 0 : Math.max(0, Math.floor((pt.y - pR.top) / lh));
       const k0 = Math.max(0, k - 3), k1 = Math.min(lines, k + 4);
-      winTop = k0 === 0 ? Math.min(secR.top, pR.top) : pR.top + k0 * lh;   // include the heading when at the top
+      winTop = pR.top + k0 * lh;
       winBottom = pR.top + k1 * lh;
     }
     cancelAnimationFrame(peekAnim.current);
