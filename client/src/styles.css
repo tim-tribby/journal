@@ -237,7 +237,7 @@ main.peeking { opacity: 0; }
 .peek.scrollable { cursor: grab; }
 .peek.leaving, .peek.leaving * { pointer-events: none !important; }
 .peek-bg { position: absolute; inset: 0; background: #2b3031; pointer-events: none; }   /* the document's grey, not black */
-.peek ~ .clock, .peek ~ .dial { z-index: 26; }   /* the clock and the dial stay in view over the peek */
+.peek ~ .clock, .peek ~ .dial, .peek ~ .steps-plus, .peek ~ .steps-open, .peek ~ .keys.steps, .peek ~ .steps-where-to { z-index: 26; }   /* the clock, the dial and the plus stay in view over the peek, and the pad the plus opens comes up over it */
 .peek-layer { position: absolute; inset: 0; will-change: transform, opacity; pointer-events: none; }
 .peek-doc { position: absolute; top: 0; }
 .peek-doc .section { position: absolute; left: var(--pl, 20px); right: var(--pr, 20px); margin: 0; }
