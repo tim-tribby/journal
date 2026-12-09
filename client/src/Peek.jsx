@@ -49,6 +49,15 @@ const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const ease = (t) => { t = clamp01(t); return 1 - Math.pow(1 - t, 3); };
 const sectionTitle = (s) => s.heading ?? s.chapterTitle ?? `${s.bookName} ${s.chapter}`;   // a titled chapter is named by its title, not "Book N"
 // In chapter mode the item's mark is its number instead of an icon.
+// A neighbouring card's head: the page's own heading markup under the page's own styles (the `section` class scopes them),
+// hung from the top of the card's text exactly as the page hangs its heading over its paragraph, so a pick shows no shift
+const PageHead = ({ sec }) => (
+  <span className="section peek-card-head">
+    {sec.chapterTitle && <div className="group-label titled"><span className="chapter-num">{sec.chapter}</span>{sec.chapterTitle}</div>}
+    {sec.num != null && !sec.chapterTitle && <h2>{sec.num}</h2>}
+    {sec.heading && <h3><Icon name={iconFor(sec.heading)} />{sec.heading}</h3>}
+  </span>
+);
 const Mark = ({ sec }) => (sec.num != null ? <span className="peek-num">{sec.num}</span> : <Icon name={iconFor(sectionTitle(sec))} />);
 // A section's opening text, marked up as the page marks it (a verse span per verse, the Bible's numbers when they are shown)
 // so its lines break where the page's do: the page can then fade up under it without a shift
@@ -391,11 +400,13 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
             className={`peek-item peek-card ${isCur ? "current" : ""} ${isCur && topMode ? "tm" : ""} ${isLit("section", i) ? "lit" : ""}`}
             style={{ width: b.w, height: b.h, transform: `translate(${b.x + sx + (pickedIs(i) ? 0 : outX)}px, ${b.y + scroll + (pickedIs(i) ? picked.nudge ?? 0 : 0)}px)`, opacity: op * (1 - out) }}
             onClick={(e) => onPick(i, e.currentTarget.getBoundingClientRect().top)}>
-            <span className="peek-item-head" style={{ height: Math.min(b.h, 40) }}>
-              {sec.chapterTitle
-                ? <span className="group-label titled" style={{ maxWidth: Math.max(0, b.w - 14) }}><span className="chapter-num">{sec.chapter}</span><span className="group-label-text">{sec.chapterTitle}</span></span>   /* a titled chapter's heading, just as the document draws it */
-                : <><Mark sec={sec} /><b style={{ maxWidth: Math.max(0, b.w - 44) }}>{sectionTitle(sec)}</b></>}
-            </span>
+            {isCur
+              ? <span className="peek-item-head" style={{ height: Math.min(b.h, 40) }}>
+                  {sec.chapterTitle
+                    ? <span className="group-label titled" style={{ maxWidth: Math.max(0, b.w - 14) }}><span className="chapter-num">{sec.chapter}</span><span className="group-label-text">{sec.chapterTitle}</span></span>   /* a titled chapter's heading, just as the document draws it */
+                    : <><Mark sec={sec} /><b style={{ maxWidth: Math.max(0, b.w - 44) }}>{sectionTitle(sec)}</b></>}
+                </span>
+              : <PageHead sec={sec} />}
             {!curBlurb(i) && <Blurb sec={sec} nums={verseNumbers} />}
           </button>
         );

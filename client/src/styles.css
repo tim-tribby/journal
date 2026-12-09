@@ -388,7 +388,13 @@ main.body-scroll { cursor: grab; }
 .peek-card i { color: #e2e2e2; }
 .peek-card .peek-num, .peek-card.lit .peek-num, .peek-card.current .peek-num { color: #2b3031; background: #e2e2e2; }
 .peek-blurb i { margin: 0; color: #e2e2e2; }   /* a whole book's first lines under its name in the icon view, in the text's own colour */
-.peek-card .group-label { margin: 0; min-width: 0; }   /* a titled chapter's heading on a card: the document's own, colour and all */
+/* a neighbouring card's head is the page's heading markup, hung from the top of the card's text (50px down) as the page hangs it over its paragraph */
+.peek-card:not(.current) { overflow: visible; }
+.peek-card-head { position: absolute; left: 0; right: 0; top: 50px; transform: translateY(-100%); display: flow-root; margin: 0; pointer-events: none; white-space: nowrap; }
+.peek-card-head .group-label { margin-top: 0; }
+.peek-card-head + i { margin-top: 42px; }   /* the text starts 50px under the card's top (8px of padding and this), the head being out of the flow */
+.peek-card-head h2, .peek-card-head h3, .peek-card-head .group-label { overflow: hidden; text-overflow: ellipsis; }
+.peek-card .peek-item-head .group-label { margin: 0; min-width: 0; }   /* the current card's label (the band's), centred in its row */   /* a titled chapter's heading on a card: the document's own, colour and all */
 .peek-card .group-label-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sticky-backdrop { position: absolute; top: 0; left: 0; right: 0; height: var(--stack-bottom, 0px); background: #2b3031; }
 .sticky.empty .sticky-backdrop { height: var(--sat); }
