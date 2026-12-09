@@ -241,6 +241,16 @@
                   "text": "Abc123"
                 }
               ]
+            },
+            {
+              "chapter": 12,
+              "title": "Wednesday 9 December",
+              "verses": [
+                {
+                  "verse": 1,
+                  "text": "Abc123"
+                }
+              ]
             }
           ]
         }

@@ -683,16 +683,15 @@ main.body-scroll { cursor: grab; }
 .keys.steps .steps-grid .key.tile { background: var(--tile); }
 .keys.steps .steps-grid .key.big small { font-size: 24px; }
 
-/* a plus above the dial at the top right: gold, round, breathing a little, it opens the keypad card */
+/* a plus above the dial at the top right: gold, round, still, it opens the keypad card */
 .steps-plus {
   position: absolute; z-index: 16; right: 12px; bottom: calc(var(--dial-top, 154px) + 12px); width: 42px; height: 42px; border-radius: 50%; padding: 0; margin: 0;   /* 12px above the dial, wherever its top is: the rings at rest, the strip when open, however tall it is dragged */
   display: flex; align-items: center; justify-content: center; border: 0; background: #ffe9b8; color: #2b3031; cursor: pointer; -webkit-tap-highlight-color: transparent;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(255, 233, 184, 0.45);
-  animation: steps-pop 0.2s cubic-bezier(.2,.8,.2,1), steps-plus-breathe 2.6s ease-in-out 0.4s infinite; transition: opacity 0.15s, transform 0.12s;
+  transition: opacity 0.15s, transform 0.12s;   /* still: no pop on appearing, no breathing */
 }
 .steps-plus:active, .steps-plus.holding { transform: scale(0.92); background: #fff3d6; }
-.steps-plus.holding { animation: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(255, 233, 184, 0.25); }   /* held: the column of events is up out of the clock above it */
-@keyframes steps-plus-breathe { 0%, 100% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(255, 233, 184, 0.45); } 50% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 9px rgba(255, 233, 184, 0); } }
+.steps-plus.holding { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(255, 233, 184, 0.25); }   /* held: the column of events is up out of the clock above it */
 
 /* ---- the clock steps aside while the card is up; the card says where we are going, and the name of the place floats down to the dial when we get there ---- */
 .clock { transition: opacity 0.22s, transform 0.22s; }
