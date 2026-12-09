@@ -390,9 +390,10 @@ main.body-scroll { cursor: grab; }
 .peek-blurb i { margin: 0; color: #e2e2e2; }   /* a whole book's first lines under its name in the icon view, in the text's own colour */
 /* a neighbouring card's head is the page's heading markup, hung from the top of the card's text (50px down) as the page hangs it over its paragraph */
 .peek-card:not(.current) { overflow: visible; }
-.peek-card-head { position: absolute; left: 0; right: 0; top: 50px; transform: translateY(-100%); display: flow-root; margin: 0; pointer-events: none; white-space: nowrap; }
+.peek-card-head { position: absolute; left: 0; right: 0; bottom: calc(100% - 50px); display: flow-root; margin: 0; pointer-events: none; white-space: nowrap; }   /* placed in layout (no transform: a fractional transform rasters differently from the page) with its bottom 50px under the card's top */
 .peek-card-head .group-label { margin-top: 0; }
-.peek-card-head + i { margin-top: 42px; }   /* the text starts 50px under the card's top (8px of padding and this), the head being out of the flow */
+.peek-card-head + i { margin-top: 42px; }
+.peek-card.picked .peek-card-head, .peek-card.picked i { background: #2b3031; }   /* the picked card hides the page under its own head and text until it is placed; a cut then, not a crossfade */   /* the text starts 50px under the card's top (8px of padding and this), the head being out of the flow */
 .peek-card-head h2, .peek-card-head h3, .peek-card-head .group-label { overflow: hidden; text-overflow: ellipsis; }
 .peek-card .peek-item-head .group-label { margin: 0; min-width: 0; }   /* the current card's label (the band's), centred in its row */   /* a titled chapter's heading on a card: the document's own, colour and all */
 .peek-card .group-label-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

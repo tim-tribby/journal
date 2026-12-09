@@ -61,10 +61,10 @@ const PageHead = ({ sec }) => (
 const Mark = ({ sec }) => (sec.num != null ? <span className="peek-num">{sec.num}</span> : <Icon name={iconFor(sectionTitle(sec))} />);
 // A section's opening text, marked up as the page marks it (a verse span per verse, the Bible's numbers when they are shown)
 // so its lines break where the page's do: the page can then fade up under it without a shift
-const Blurb = ({ sec, nums }) => {
+const Blurb = ({ sec, nums, style }) => {
   const out = []; let n = 0;
   for (const v of sec.verses) { if (n > 600) break; n += v.text.length; out.push(<Fragment key={v.verse}><span className="verse">{nums && sec.library === "bible" && <sup>{v.verse}</sup>}{v.text}</span>{" "}</Fragment>); }
-  return <i>{out}</i>;
+  return <i style={style}>{out}</i>;
 };
 
 const ABBR = { genesis: "Gen", exodus: "Exo", leviticus: "Lev", numbers: "Num", deuteronomy: "Deu", joshua: "Jos", judges: "Jdg", ruth: "Rut", "1samuel": "1Sa", "2samuel": "2Sa", "1kings": "1Ki", "2kings": "2Ki", "1chronicles": "1Ch", "2chronicles": "2Ch", ezra: "Ezr", nehemiah: "Neh", esther: "Est", job: "Job", psalms: "Psa", proverbs: "Pro", ecclesiastes: "Ecc", songofsolomon: "Sng", isaiah: "Isa", jeremiah: "Jer", lamentations: "Lam", ezekiel: "Ezk", daniel: "Dan", hosea: "Hos", joel: "Jol", amos: "Amo", obadiah: "Oba", jonah: "Jon", micah: "Mic", nahum: "Nah", habakkuk: "Hab", zephaniah: "Zep", haggai: "Hag", zechariah: "Zec", malachi: "Mal", matthew: "Mat", mark: "Mrk", luke: "Luk", john: "Jhn", acts: "Act", romans: "Rom", "1corinthians": "1Co", "2corinthians": "2Co", galatians: "Gal", ephesians: "Eph", philippians: "Php", colossians: "Col", "1thessalonians": "1Th", "2thessalonians": "2Th", "1timothy": "1Ti", "2timothy": "2Ti", titus: "Tit", philemon: "Phm", hebrews: "Heb", james: "Jas", "1peter": "1Pe", "2peter": "2Pe", "1john": "1Jn", "2john": "2Jn", "3john": "3Jn", jude: "Jud", revelation: "Rev" };
@@ -395,10 +395,15 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
         const sec = sections[i], k = i - index, isCur = k === 0;
         const sx = isCur ? 0 : s < 1 ? slideIn(k) : cardsOutX;
         const op = isCur ? (s < 1 ? reveal : cardOp) : cardOp;
+        // the picked card: nudged by a fraction of a pixel onto the page's text; it stays opaque, backed, until the page is in place
+        // under it, and only then goes (a cut, not a crossfade: two half-faded copies of the same text would thin it for a moment)
+        const pk = pickedIs(i), ty = b.y + scroll + (pk ? picked.nudge ?? 0 : 0);
         return (
           <button type="button" key={`c${sec.key}`} data-index={i}
-            className={`peek-item peek-card ${isCur ? "current" : ""} ${isCur && topMode ? "tm" : ""} ${isLit("section", i) ? "lit" : ""}`}
-            style={{ width: b.w, height: b.h, transform: `translate(${b.x + sx + (pickedIs(i) ? 0 : outX)}px, ${b.y + scroll + (pickedIs(i) ? picked.nudge ?? 0 : 0)}px)`, opacity: op * (1 - out) }}
+            className={`peek-item peek-card ${isCur ? "current" : ""} ${isCur && topMode ? "tm" : ""} ${isLit("section", i) ? "lit" : ""} ${pk ? "picked" : ""}`}
+            style={pk
+              ? { width: b.w, height: b.h, left: b.x, top: ty, transform: "none", willChange: "auto", opacity: 1 }   /* placed in layout, not by a transform: a fractional transform is resampled, a fractional position is rastered crisp like the page */
+              : { width: b.w, height: b.h, transform: `translate(${b.x + sx + outX}px, ${ty}px)`, opacity: op * (1 - out) }}
             onClick={(e) => onPick(i, e.currentTarget.getBoundingClientRect().top)}>
             {isCur
               ? <span className="peek-item-head" style={{ height: Math.min(b.h, 40) }}>
