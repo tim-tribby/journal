@@ -39,25 +39,31 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
     setPick(level === "lib" ? START : { level, lib: l?.id ?? null, div: level === "div" ? null : d.name, book: level === "div" || level === "book" ? null : b.id });
     setLeaving(false); setOpen(true);
   } };
-  // swipe the pad down, or off to the right, to dismiss it: it follows the finger on whichever axis the drag starts along, and goes if let go far enough
-  const rootRef = useRef(null), swipe = useRef(null), suppress = useRef(0);
-  const swipeDown = (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); swipe.current = { id: e.pointerId, y: e.clientY, x: e.clientX, d: 0, axis: null, moved: false, l: 0, lt: performance.now(), v: 0 }; };
+  // swipe the pad down to dismiss it, or off to the right to go back a level (at the top level, there being nowhere back to go, that dismisses it too):
+  // it follows the finger on whichever axis the drag starts along, and goes if let go far enough. Going back, the level's grid slides out, not the whole pad
+  const rootRef = useRef(null), gridRef = useRef(null), swipe = useRef(null), suppress = useRef(0), backRef = useRef(null);
+  const [backing, setBacking] = useState(false);
+  const swipeDown = (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); swipe.current = { id: e.pointerId, y: e.clientY, x: e.clientX, d: 0, axis: null, moved: false, l: 0, lt: performance.now(), v: 0, back: false }; };
   const swipeMove = (e) => {
-    const g = swipe.current, el = rootRef.current; if (!g || g.id !== e.pointerId || !el) return;
+    const g = swipe.current; if (!g || g.id !== e.pointerId || !rootRef.current) return;
     const dy = e.clientY - g.y, dx = e.clientX - g.x, now = performance.now();
-    if (!g.moved) { if (Math.hypot(dx, dy) < 8) return; g.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; if (g.axis === "x" && dx < 0) { swipe.current = null; return; } g.moved = true; g.l = g.axis === "x" ? e.clientX : e.clientY; }
+    if (!g.moved) { if (Math.hypot(dx, dy) < 8) return; g.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; if (g.axis === "x" && dx < 0) { swipe.current = null; return; } g.back = g.axis === "x" && !!backRef.current; g.moved = true; g.l = g.axis === "x" ? e.clientX : e.clientY; }
+    const el = g.back ? gridRef.current : rootRef.current; if (!el) return;
     const p = g.axis === "x" ? e.clientX : e.clientY;
     if (now > g.lt) { g.v = 0.6 * g.v + 0.4 * ((p - g.l) / (now - g.lt)); g.l = p; g.lt = now; }
     g.d = Math.max(0, g.axis === "x" ? dx : dy);
     el.style.transition = "none"; el.style.transform = g.axis === "x" ? `translateX(${g.d}px)` : `translateY(${g.d}px)`;
+    if (g.back) el.style.opacity = String(Math.max(0.3, 1 - g.d / 300));
   };
   const swipeUp = (e, cancelled) => {
-    const g = swipe.current, el = rootRef.current; if (!g || g.id !== e.pointerId) return; swipe.current = null;
+    const g = swipe.current; if (!g || g.id !== e.pointerId) return; swipe.current = null;
+    const el = g.back ? gridRef.current : rootRef.current;
     if (!g.moved || !el) return;
     suppress.current = performance.now() + 300;
     const go = !cancelled && (g.d > 70 || (g.v > 0.5 && g.d > 20));
-    el.style.transition = "transform 0.12s cubic-bezier(.4,0,.8,.4)";
+    el.style.transition = "transform 0.12s cubic-bezier(.4,0,.8,.4), opacity 0.12s";
     el.style.transform = go ? (g.axis === "x" ? "translateX(100%)" : "translateY(100%)") : "";
+    if (g.back) { el.style.opacity = go ? "0" : ""; if (go) { el.style.pointerEvents = "none"; el.addEventListener("transitionend", () => { setBacking(true); backRef.current?.(); }, { once: true }); } return; }
     if (go) { el.style.pointerEvents = "none"; el.addEventListener("transitionend", () => gone(), { once: true }); }
   };
   const gone = () => { setLeaving(false); setOpen(false); };
@@ -92,6 +98,8 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   const goLib = (l) => { setPick(l.divisions.length === 1 ? { level: "book", lib: l.id, div: l.divisions[0].name, book: null } : { level: "div", lib: l.id, div: null, book: null }); onSection?.(bookStart.get(l.divisions[0].books[0].id) ?? 0); };   // one division only: straight to its books
   const goDiv = (d) => { setPick({ level: "book", lib: lib.id, div: d.name, book: null }); onSection?.(bookStart.get(d.books[0].id) ?? 0); };
   const goBook = (b) => { setPick({ level: showGroups ? "group" : "chapter", lib: lib.id, div: div.name, book: b.id }); onSection?.(bookStart.get(b.id) ?? 0); };
+  // a level back from here (nothing at the top level): divisions to the shelves, books to the shelf's divisions (or the shelves, when it has just the one), chapters or groups to the books
+  backRef.current = level === "lib" ? null : level === "div" ? () => setPick(START) : level === "book" ? () => setPick(lib.divisions.length === 1 ? START : { level: "div", lib: lib.id, div: null, book: null }) : () => setPick({ level: "book", lib: lib.id, div: div.name, book: null });
   const goGroup = (g) => { setPick({ ...pick, level: "chapter" }); onSection?.(g.start); };
 
   let keys = [];
@@ -122,7 +130,7 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
       onPointerDown={swipeDown} onPointerMove={swipeMove} onPointerUp={(e) => swipeUp(e, false)} onPointerCancel={(e) => swipeUp(e, true)}
       onClickCapture={(e) => { if (performance.now() < suppress.current) { e.preventDefault(); e.stopPropagation(); } }}
       onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) gone(); }}>
-      <div key={level} className={`steps-grid steps-${level} ${keys.length > 12 ? "cols4" : ""} ${level === "div" ? "tiles" : ""}`}>
+      <div key={level} ref={gridRef} className={`steps-grid steps-${level} ${keys.length > 12 ? "cols4" : ""} ${level === "div" ? "tiles" : ""} ${backing ? "back" : ""}`} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setBacking(false); }}>
         {keys.map((k) => (
           <button key={k.key} type="button" className={`key ${k.big ? "big" : ""} ${k.dim ? "dim" : ""} ${k.tile ? "tile" : ""}`} aria-label={k.label} onClick={k.go} style={k.tile ? { "--tile": k.tile } : undefined}>
             {k.icon && <Icon name={k.icon} />}<small>{k.label}</small>
