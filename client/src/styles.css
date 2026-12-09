@@ -717,8 +717,7 @@ main.body-scroll { cursor: grab; }
 @media (max-height: 600px) { .chests-grid { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; } }
 
 /* the row of styles to try the chests in */
-.chests-styles { display: flex; gap: 6px; overflow-x: auto; flex: none; margin: 0 -4px 12px; padding: 0 4px 4px; scrollbar-width: none; }
-.chests-styles::-webkit-scrollbar { display: none; }
+.chests-styles { display: flex; flex-wrap: wrap; gap: 6px; flex: none; margin: 0 0 12px; }
 .chests-style { flex: none; font: 500 12px/1 "Inter", system-ui, sans-serif; color: #9aa0a1; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 999px; padding: 7px 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .chests-style.on { color: #ffe9b8; background: rgba(255, 233, 184, 0.1); border-color: rgba(255, 233, 184, 0.3); }
 
