@@ -265,7 +265,7 @@ main.peeking { opacity: 0; }
 }
 .peek-item i {
   display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
-  margin: 2px 0 0 11px; font: 400 16px/1.45 "Fraunces", Georgia, serif; font-style: normal; color: #c9ccc8;
+  margin: 2px 0 0; font: 400 16px/1.45 "Fraunces", Georgia, serif; font-style: normal; color: #c9ccc8;
 }
 .peek-item.current b { color: #e2e2e2; }
 .peek-item.current .icon { color: #c9ccc8; }
