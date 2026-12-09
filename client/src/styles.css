@@ -382,6 +382,11 @@ main.body-scroll { cursor: grab; }
 .peek-item.tm .peek-item-head { padding-left: 0; }
 .peek-item.tm .peek-item-head b { font-size: 14px; color: #d6d8d8; }
 .peek-item.tm.lit .peek-item-head b { color: #ffe9b8; }
+/* stage 1: every card in the one colour, the neighbours and the current alike: no dimming, no tint on touch; the badge is the same on all */
+.peek-card b, .peek-card.lit b, .peek-card.current b, .peek-card.tm .peek-item-head b, .peek-card.tm.lit .peek-item-head b { color: #e2e2e2; }
+.peek-card .icon, .peek-card.lit .icon, .peek-card.current .icon { color: #c9ccc8; }
+.peek-card i { color: #e2e2e2; }
+.peek-card .peek-num, .peek-card.lit .peek-num, .peek-card.current .peek-num { color: #2b3031; background: #e2e2e2; }
 .sticky-backdrop { position: absolute; top: 0; left: 0; right: 0; height: var(--stack-bottom, 0px); background: #2b3031; }
 .sticky.empty .sticky-backdrop { height: var(--sat); }
 .sticky-slot { position: absolute; left: 0; right: 0; overflow: hidden; visibility: hidden; }
