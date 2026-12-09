@@ -100,18 +100,24 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
       raf = 0; const m = mainRef?.current; if (!m) return;
       const y = viewH() * 0.45, v = verseAtY(m, y), sec = v?.closest(".section"); if (!sec) return;
       const r = sec.getBoundingClientRect(), fracS = clamp01((y - r.top) / r.height), index = Number(sec.dataset.index);
-      const bookId = sec.dataset.book, chapter = Number(sec.dataset.chapter);
-      // the fraction through the chapter: from its first section's top to the next chapter's (or this section's bottom)
-      const c0 = document.getElementById(`${bookId}-${chapter}`), c1 = document.getElementById(`${bookId}-${chapter + 1}`);
-      const top = c0?.getBoundingClientRect().top ?? r.top, end = c1?.getBoundingClientRect().top ?? Math.max(r.bottom, top + 1);
+      // the fraction through the chapter: from its first section's top to the next chapter's (the next book's first, after a
+      // book's last chapter). The chapter is the one whose span holds the line: above its first section's top (in the gap and
+      // heading over it, where the nearest verse is already this chapter's) the line is still in the chapter before, nearly
+      // through it, so the numbers run on without a jump at the boundary
+      const bookId = sec.dataset.book; let chapter = Number(sec.dataset.chapter);
+      const bi = books?.findIndex((b) => b.id === bookId) ?? -1, nextBook = bi >= 0 ? books[bi + 1] : null;
+      const topOf = (el) => el?.getBoundingClientRect().top;
+      const c0 = document.getElementById(`${bookId}-${chapter}`);
+      let top = topOf(c0) ?? r.top, end = topOf(document.getElementById(`${bookId}-${chapter + 1}`)) ?? topOf(nextBook && document.getElementById(`${nextBook.id}-1`)) ?? Math.max(r.bottom, top + 1);
+      if (c0 && y < top && chapter > 1) { const cp = topOf(document.getElementById(`${bookId}-${chapter - 1}`)); if (cp != null) { chapter -= 1; end = top; top = cp; } }
       const frac = c0 ? clamp01((y - top) / (end - top)) : fracS;
-      setAt((old) => (old && old.index === index && Math.abs(old.frac - frac) < 0.005 && Math.abs(old.fracS - fracS) < 0.005 ? old : { bookId, chapter, frac, index, fracS }));
+      setAt((old) => (old && old.index === index && old.chapter === chapter && Math.abs(old.frac - frac) < 0.005 && Math.abs(old.fracS - fracS) < 0.005 ? old : { bookId, chapter, frac, index, fracS }));
     };
     const schedule = () => { if (!raf) raf = requestAnimationFrame(compute); };
     if (scrollRef) scrollRef.current.onScrollRing = schedule;
     schedule();
     return () => { if (scrollRef) scrollRef.current.onScrollRing = null; cancelAnimationFrame(raf); };
-  }, [mainRef, scrollRef]);
+  }, [mainRef, scrollRef, books]);
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 10e3); return () => clearInterval(t); }, []);
   // the shape: t from 0 (rings) to 1 (strip across the bottom), press (the finger on the rings), zoom (the strip's size)
