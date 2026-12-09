@@ -1,25 +1,22 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-// A blank page to write a journal entry on: the whole screen, the cursor at the top (the caller focuses the area in the tap
-// that opens this, so the keyboard comes up with it). Done writes it to the journal; Cancel drops it.
-export default function Write({ areaRef, title, onClose, onSave }) {
+// A blank page to write a journal entry on: the whole screen, the entry's heading as the document draws it (its number and
+// its day), the cursor at the top (the caller focuses the area in the tap that opens this, so the keyboard comes up with
+// it). There are no buttons: putting the keyboard away ends the entry, and it is written to the journal if anything was.
+export default function Write({ areaRef, title, number, onClose, onSave }) {
   const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const save = async () => {
+  const done = useRef(false);
+  const finish = async () => {
+    if (done.current) return; done.current = true;
     if (!text.trim()) return onClose();
-    setBusy(true); setError(null);
-    try { await onSave(text); } catch (e) { setError(String(e.message ?? e)); setBusy(false); }
+    try { await onSave(text); } catch (e) { done.current = false; setError(String(e.message ?? e)); areaRef.current?.focus(); }
   };
   return (
     <div className="write" onPointerDown={(e) => e.stopPropagation()}>
-      <div className="write-bar">
-        <button type="button" className="write-cancel" onClick={onClose}>Cancel</button>
-        <span className="write-title">{title}</span>
-        <button type="button" className="write-done" disabled={busy} onClick={save}>{busy ? "Saving…" : "Done"}</button>
-      </div>
+      <div className="section write-head"><div className="group-label titled"><span className="chapter-num">{number}</span>{title}</div></div>
       {error && <div className="write-error">{error}</div>}
-      <textarea ref={areaRef} className="write-area" value={text} onChange={(e) => setText(e.target.value)} aria-label="New journal entry"
+      <textarea ref={areaRef} className="write-area" value={text} onChange={(e) => setText(e.target.value)} onBlur={finish} aria-label="New journal entry"
         autoCapitalize="sentences" autoCorrect="on" spellCheck="true" />
     </div>
   );

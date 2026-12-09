@@ -503,6 +503,8 @@ export default function App() {
   const openWrite = () => { setFocus(null); setHole(null); setNav(null); flushSync(() => setWriting(true)); writeArea.current?.focus(); };   // focused in the tap itself, so the keyboard comes up
   const entryDate = new Date();
   const entryTitle = entryDate.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });   // "Wednesday 9 December", as the journal names its days
+  const entryMonthId = `journal${entryDate.getFullYear()}${String(entryDate.getMonth() + 1).padStart(2, "0")}`;
+  const entryNumber = (books?.find((b) => b.id === entryMonthId)?.chapters.length ?? 0) + 1;   // the next entry of the month
   const saveEntry = async (text) => {
     const d = new Date();
     const body = { text, title: d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), month: d.toLocaleDateString("en-GB", { month: "long", year: "numeric" }), monthId: `journal${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}`, year: d.getFullYear() };
@@ -1048,7 +1050,7 @@ export default function App() {
       {settings.bottomView === "buttons" && settings.keysStepped && <Clock api={clockApi} onOpenKeys={(bookId, at) => { if (!bookId || !keysApi.current) return; setFocus(null); setHole(null); setNav(null); keysApi.current.open(bookId, at); }} places={minutes} flash={lineFlash?.key ?? null} events={events} books={books} sections={sections} groups={groups} mainRef={mainRef} scrollRef={scrollRef} onChapter={jumpChapter} onGo={(p) => { if (p.y != null && scrollRef.current?.scrollTo) { setNav(null); setFocus(null); setHole(null); scrollRef.current.scrollTo(p.y); } else jumpChapter(p.bookId, p.chapter); }} hidden={!!nav} />}   /* the clock stays up through the peek */
       {settings.bottomView === "buttons" && !settings.keysStepped && <Keypad api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
       <Settings settings={settings} onChange={setSettings} onResetSticky={() => scrollRef.current.stickyShrink?.reset()} onChests={() => setChests(true)} />
-      {writing && <Write areaRef={writeArea} title={entryTitle} onClose={() => setWriting(false)} onSave={saveEntry} />}
+      {writing && <Write areaRef={writeArea} title={entryTitle} number={entryNumber} onClose={() => setWriting(false)} onSave={saveEntry} />}
       {chests && <Chests places={[...events, ...minutes, ...places]} sections={sections} style={settings.chestsStyle} onStyle={(id) => setSettingsRaw({ ...settings, chestsStyle: id })} onClose={() => setChests(false)} onGo={(p) => { setChests(false); jumpChapter(p.bookId, p.chapter); }} />}
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
     </>
