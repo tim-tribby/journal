@@ -249,11 +249,11 @@ main.peeking { opacity: 0; }
 }
 /* stage 1 cards sit bare on the grey, like the current one (the band's label): no tile, no border; a lit one shows in its text */
 .peek-card:not(.current) { padding: 8px 0 0; }   /* no side padding: the badges and names line up with the current one's, the text runs the page's full measure */
-.peek-item-head { display: flex; align-items: center; gap: 8px; padding: 0 0 0 11px; }
+.peek-item-head { display: flex; align-items: center; gap: 8px; padding: 0; }   /* flush with the page margin, as the page draws its headings and the neighbouring cards theirs */
 .peek-item-head .icon { flex: none; color: #7f8586; transition: color 0.2s; }
 .peek-num {
   flex: none; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 11px;
-  display: inline-flex; align-items: center; justify-content: center; margin-left: -3px;
+  display: inline-flex; align-items: center; justify-content: center;
   font: 600 11px/1 "Inter", system-ui, sans-serif; color: #c9ccc8; background: rgba(255, 255, 255, 0.07);
   transition: color 0.2s, background 0.2s;
 }
@@ -392,7 +392,7 @@ main.body-scroll { cursor: grab; }
 .peek-card:not(.current) { overflow: visible; }
 .peek-card-head { position: absolute; left: 0; right: 0; bottom: calc(100% - 50px); display: flow-root; margin: 0; pointer-events: none; white-space: nowrap; }   /* placed in layout (no transform: a fractional transform rasters differently from the page) with its bottom 50px under the card's top */
 .peek-card-head .group-label { margin-top: 0; }
-.peek-card-head + i { margin-top: 42px; }
+.peek-card-head + i { position: absolute; top: 50px; left: 0; right: 0; margin: 0; }   /* the text starts exactly 50px under the card's top, anchored like the head: no flow, no padding, nothing an engine centres or collapses */
 .peek-card.picked .peek-card-head, .peek-card.picked i { background: #2b3031; }   /* the picked card hides the page under its own head and text until it is placed; a cut then, not a crossfade */   /* the text starts 50px under the card's top (8px of padding and this), the head being out of the flow */
 .peek-card-head h2, .peek-card-head h3, .peek-card-head .group-label { overflow: hidden; text-overflow: ellipsis; }
 .peek-card .peek-item-head .group-label { margin: 0; min-width: 0; }   /* the current card's label (the band's), centred in its row */   /* a titled chapter's heading on a card: the document's own, colour and all */
