@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { verseAtY, viewH } from "./interaction/dom.js";
 
 // A small clock in the bottom-right corner. Its face keeps the time, and the
@@ -118,6 +118,8 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
     schedule();
     return () => { if (scrollRef) scrollRef.current.onScrollRing = null; cancelAnimationFrame(raf); };
   }, [mainRef, scrollRef, books]);
+  // every chapter of every book in the library's order, and where each book's run starts in it
+  const { allCh, chBase } = useMemo(() => { const allCh = [], chBase = new Map(); for (const b of books ?? []) { chBase.set(b.id, allCh.length); b.chapters.forEach((_, i) => allCh.push({ bookId: b.id, n: i + 1 })); } return { allCh, chBase }; }, [books]);
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 10e3); return () => clearInterval(t); }, []);
   // the shape: t from 0 (rings) to 1 (strip across the bottom), press (the finger on the rings), zoom (the strip's size)
@@ -151,7 +153,7 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
     // the item tapped last, tapped again once it is the current one, opens the keypad at it instead: the chapter pad of its book, or its book's groups
     const again = (key, isCur) => isCur && onOpenKeys && (lastTap.current === key || lastTap.current === "*");
     const pick = (key, open, go) => () => { if (again(key, open !== null) && open) { lastTap.current = null; open(); } else { lastTap.current = key; go(); } };
-    for (const sl of g.chSlots) { const d = near(g.cv.chBand.P(sl.arc)); if (d < 12 && (!best || d < best.d)) best = { d, go: pick(`ch:${g.at.bookId}:${sl.n}`, sl.n === g.at.chapter ? () => onOpenKeys(g.at.bookId, "chapter") : null, () => onChapter?.(g.at.bookId, sl.n)) }; }
+    for (const sl of g.chSlots) { const d = near(g.cv.chBand.P(sl.arc)); if (d < 12 && (!best || d < best.d)) best = { d, go: pick(`ch:${sl.bookId}:${sl.n}`, sl.bookId === g.at.bookId && sl.n === g.at.chapter ? () => onOpenKeys(sl.bookId, "chapter") : null, () => onChapter?.(sl.bookId, sl.n)) }; }
     for (const row of g.nameRows) for (const sl of row.slots) for (let k = 0; k <= 1; k += 0.1) { const d = near(row.band.P(sl.arc + k * sl.w)); if (d < 11 && (!best || d < best.d)) best = { d, go: pick(`${row.key}:${sl.i}`, sl.i === row.cur ? () => onOpenKeys(row.key === "book" ? g.books[sl.i]?.id : groups[sl.i]?.bookId, row.key === "book" ? "chapter" : "group") : null, () => seekNames(row.key, sl.i, 0)) }; }
     return best;
   };
@@ -183,7 +185,7 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
       // on a strip row a sideways drag moves that row (and the page with it); up or down resizes the strip
       if (g.kind === "strip" && sh.t >= 1 && g.row !== "hub" && Math.abs(dx) > Math.abs(dy) && geom.current?.at) {
         const G = geom.current; g.kind = "lane";
-        if (g.row === "ch") { g.P = G.at.chapter + G.at.frac; }
+        if (g.row === "ch") { g.P = G.g0 + G.at.frac; }
         else { const row = G.nameRows.find((r) => r.key === g.row); if (!row) { g.kind = "strip"; return; } g.i = row.cur; g.pos = row.through * row.width(row.cur); }
         return;
       }
@@ -191,7 +193,7 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
     const k = 1 + (sh.zoom - 1) * sh.t;
     if (g.kind === "lane") {   // the text follows the finger: the reading point moves the other way along the row
       const G = geom.current; if (!G?.at) return; let moved = 0;
-      if (g.row === "ch") { g.P = Math.max(1, Math.min(G.nCh + 0.999, g.P - stepX / (k * G.slot))); const ch = Math.floor(g.P); moved = seekChapter(G.at.bookId, ch, g.P - ch); }
+      if (g.row === "ch") { g.P = Math.max(1, Math.min(G.allCh.length + 0.999, g.P - stepX / (k * G.slot))); const gi = Math.floor(g.P), c = G.allCh[gi - 1]; if (c) moved = seekChapter(c.bookId, c.n, g.P - gi); }
       else {   // along a names row: the position runs on from one name to the next, across the gaps
         const row = G.nameRows.find((r) => r.key === g.row); if (!row) return;
         g.pos -= stepX / k;
@@ -283,8 +285,14 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
   const C = (r) => curve(r * sc, t, W), marker = (r) => (1 - t) * (Math.PI / 4) * r * sc + t * (W - CORNER - W / 2);
   const pitch = ROW + (ROW1 - ROW) * t, secR = BOOK_R + pitch, chR = BOOK_R + pitch * (1 + t), hubR = BOOK_R - pitch / 2, extra = clamp01((t - 0.5) / 0.5);   // the strip-only row fades in over the second half of the opening
   const cv = { ch: C(textR(chR, CH_PX)), chBand: C(chR), hub: C(hubR), mid1: C((chR + secR) / 2), mid2: C(BOOK_R + pitch / 2) };   // mid1/mid2: the hairlines between the rows
+  // the chapters row runs on through the whole library, one book's chapters straight after the last's (1 2 3 1 2 3 …): the
+  // chapter being read sits on the marker and the rest follow in order either way, across the books, with no gap between
   const slot = SLOT + (SLOT1 - SLOT) * t + gapExtra, chMark = marker(textR(chR, CH_PX)), chSlots = [];
-  if (at && nCh) for (let n = 1; n <= nCh; n++) { const arc = -chMark + (n - at.chapter - at.frac) * slot; if (arc > -cv.ch.reach && arc < cv.ch.reach) chSlots.push({ n, arc, off: cv.ch.reach + arc }); }
+  const g0 = at && book ? chBase.get(at.bookId) + at.chapter : 0;   // the chapter being read, counted through the library from 1
+  if (at && nCh) {
+    const span = Math.ceil((cv.ch.reach + chMark) / slot) + 1;
+    for (let g = Math.max(1, g0 - span); g <= Math.min(allCh.length, g0 + span); g++) { const arc = -chMark + (g - g0 - at.frac) * slot; if (arc > -cv.ch.reach && arc < cv.ch.reach) chSlots.push({ ...allCh[g - 1], g, arc, off: cv.ch.reach + arc }); }
+  }
   // the chapter numbers run on in order to the edge: nothing is pinned at the end, so the row reads continuously
   // the names rows: the name being read starts its own fraction before the marker, and the names run on either way with a gap
   const w = measure(), nameGap = BOOK_GAP + gapExtra;
@@ -306,7 +314,7 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
   ];
   // the hub: the room inside the inner ring, down to the bottom edge (at t = 1 the strip has no hub: its inner edge is the bottom)
   const hubPath = (() => { const c = cv.hub, [x0] = c.P(-c.reach), [x1] = c.P(c.reach); return `${c.path(c.reach, c.reach)} L ${x1.toFixed(2)} ${BH + 20} L ${x0.toFixed(2)} ${BH + 20} Z`; })();
-  geom.current = { cv, chSlots, nameRows, at, book, books: books ?? [], nCh, slot };
+  geom.current = { cv, chSlots, nameRows, at, book, books: books ?? [], nCh, slot, allCh, g0 };
   const handlers = (row) => ({ onPointerDown: (e) => stripDown(e, row), onPointerMove: stripMove, onPointerUp: (e) => stripUp(e, false), onPointerCancel: (e) => stripUp(e, true) });
   const xm = W / 2, full = (c) => c.path(c.reach, c.reach);
   return (
@@ -324,8 +332,8 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
           <path d={hubPath} className="clock-ring-hub" {...handlers("hub")} />
           <path d={full(cv.mid2)} className="clock-ring-edge" />
           <path d={full(cv.mid1)} className="clock-ring-edge" style={{ opacity: extra }} />
-          {chSlots.map(({ n, off, end }) => (
-            <text key={n} className={`clock-ring-ch ${n === at.chapter ? "cur" : ""} ${end ? "end" : ""}`}>
+          {chSlots.map(({ n, bookId, g, off }) => (
+            <text key={g} className={`clock-ring-ch ${bookId === at.bookId && n === at.chapter ? "cur" : ""}`}>
               <textPath href="#clock-lane-ch" startOffset={off.toFixed(1)} textAnchor="middle">{n}</textPath>
             </text>
           ))}
