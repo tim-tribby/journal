@@ -38,7 +38,7 @@ export function nearestStage(dx, vw, skipCards = false, skipAll = false) {
 
 const CARD_GAP = 52, H1 = 104, G1 = 8, HH1 = 30;  // stage 1: cards (+ group heading slots)
 const CELL = 40, G4 = 4, HDR = 30, GRP = 14, ROW = 34; // stage 2: icon grid, named current row
-const BOOK_HDR = 64;                                     // book name above a book's first group
+const BOOK_HDR = 64, BLURB_H = 52;                       // book name above a book's first group; a whole book's two lines of text under its name                                     // book name above a book's first group
 const OUT_H = 34, OUT_BOOK_H = 52, OUT_DIV_H = 40;       // rows: group / book / division heading
 const CHIP_H = 28, CHIP_GAP = 4, TILE_PAD = 10;            // division tiles with book names (quiet)
 const LIB_H = 44;                                          // the shelf's name over the first of its tiles
@@ -144,16 +144,17 @@ export default function Peek({ peek, keepBand = false, sections, groups: groups0
   const hdrOf = (g) => (groups[g].whole ? 0 : HDR);   // a whole book has no group heading: the book header right above it is the name
   // with the band kept, what follows the current row in stages 2 and 3 starts under the band (as the cards do in stage 1), not right under the row
   const belowY = keepBand ? winBottom + 18 : anchorY + ROW + G4, bandShift = belowY - (anchorY + ROW + G4);
+  // a whole book shows no icons and no named row: under its name, the first lines of its text (the current one: the band itself)
   const blockH = (g) => bookHdr(g) + (g === gc
-    ? hdrOf(g) + rowsOf(before) * (CELL + G4) + ROW + G4 + bandShift + rowsOf(after) * (CELL + G4) + GRP
-    : hdrOf(g) + rowsOf(groups[g].end - groups[g].start + 1) * (CELL + G4) + GRP);
+    ? (groups[g].whole ? 0 : hdrOf(g) + rowsOf(before) * (CELL + G4) + ROW) + G4 + bandShift + (groups[g].whole ? 0 : rowsOf(after) * (CELL + G4)) + GRP
+    : groups[g].whole ? BLURB_H + GRP : hdrOf(g) + rowsOf(groups[g].end - groups[g].start + 1) * (CELL + G4) + GRP);
   const gTop = {};
-  gTop[gc] = anchorY - hdrOf(gc) - rowsOf(before) * (CELL + G4) - bookHdr(gc);
+  gTop[gc] = groups[gc].whole ? anchorY + ROW - bookHdr(gc) : anchorY - hdrOf(gc) - rowsOf(before) * (CELL + G4) - bookHdr(gc);
   for (let g = gc + 1, yy = gTop[gc] + blockH(gc); g < groups.length && yy < vh * 3; g++) { gTop[g] = yy; yy += blockH(g); }
   for (let g = gc - 1, yy = gTop[gc]; g >= 0 && yy > -vh * 3; g--) { yy -= blockH(g); gTop[g] = yy; }
   const L4 = (i) => {
     const g = gidx[i];
-    if (gTop[g] == null) return null;
+    if (gTop[g] == null || groups[g].whole) return null;
     const top = gTop[g] + bookHdr(g);
     if (g !== gc) { const local = i - groups[g].start; return { x: textLeft + (local % C4) * (CELL + G4), y: top + hdrOf(g) + Math.floor(local / C4) * (CELL + G4), w: CELL, h: CELL }; }
     if (i === index) return { x: textLeft, y: anchorY, w: textWidth, h: ROW };
@@ -162,6 +163,7 @@ export default function Peek({ peek, keepBand = false, sections, groups: groups0
     return { x: textLeft + (j % C4) * (CELL + G4), y: y0 + Math.floor(j / C4) * (CELL + G4), w: CELL, h: CELL };
   };
   const L4h = (g) => (gTop[g] == null || groups[g].whole ? null : { x: textLeft, y: gTop[g] + bookHdr(g), w: textWidth, h: HDR });
+  const L4t = (g) => (gTop[g] == null || !groups[g].whole || g === gc ? null : { x: textLeft, y: gTop[g] + bookHdr(g), w: textWidth, h: BLURB_H });
   const L4b = (g) => (gTop[g] == null || !startsBook(g) ? null : { x: textLeft, y: gTop[g], w: textWidth, h: BOOK_HDR });
 
   // ---- stage 3: the current book's rows remain; division tiles above/below ----
@@ -258,7 +260,7 @@ export default function Peek({ peek, keepBand = false, sections, groups: groups0
   const lo = Math.max(0, index - 600), hi = Math.min(sections.length - 1, index + 600);
   const gLo = gidx[lo], gHi = gidx[hi];
   const onScreen = (b) => b && b.y + scroll + b.h > -80 && b.y + scroll < vh + 80;
-  const cards = [], cardHeaders = [], grid = [], gridHeaders = [], bookHeaders = [];
+  const cards = [], cardHeaders = [], grid = [], gridHeaders = [], bookHeaders = [], blurbs = [];
   if (s < 2 && !skipCards) {
     // swipe-from-the-top: the pinned stack owns the top, so nothing stacks above the current item
     for (let i = lo; i <= hi; i++) { if (topMode && i < index) continue; const b = L1(i); if (onScreen(b)) cards.push({ i, b }); }
@@ -273,6 +275,7 @@ export default function Peek({ peek, keepBand = false, sections, groups: groups0
       // the current book's headings become its rows once the hand-off starts
       if (!(s > 2 && isCurBook)) { const b = L4h(g); if (onScreen(b)) gridHeaders.push({ g, b }); }
       if (!(s > 2 && isCurBook)) { const bb = L4b(g); if (onScreen(bb)) bookHeaders.push({ g, b: bb }); }
+      if (!(s > 2 && isCurBook)) { const bt = L4t(g); if (onScreen(bt)) blurbs.push({ g, b: bt }); }
     }
   }
   // the current book's rows for stage 3 (morphing from the grid's headings)
@@ -299,7 +302,7 @@ export default function Peek({ peek, keepBand = false, sections, groups: groups0
   useLayoutEffect(() => {
     if (released && !peek.dragging) return;
     const stage = stageRef.current; if (!stage) return;
-    const sel = s >= 2.5 ? ".peek-outline, .peek-chip" : s >= 1.5 ? ".peek-grid" : ".peek-card";
+    const sel = s >= 2.5 ? ".peek-outline, .peek-chip" : s >= 1.5 ? ".peek-grid, .peek-blurb" : ".peek-card";
     const el = [...stage.querySelectorAll(sel)].find((b) => { const r = b.getBoundingClientRect(); return y >= r.top - 4 && y <= r.bottom + 4 && (s < 1.5 || (fx >= r.left - 4 && fx <= r.right + 4)); });
     if (!el) return;
     setLit(el.dataset.outline ? { kind: "outline", id: el.dataset.outline } : { kind: "section", index: Number(el.dataset.index) });
@@ -403,6 +406,16 @@ export default function Peek({ peek, keepBand = false, sections, groups: groups0
           <div key={`gh${g}`} className="peek-group" style={{ width: b.w, height: b.h, transform: `translate(${b.x + gridInX + away + outX}px, ${b.y + scroll}px)`, opacity: op * (1 - out) }}>
             {groups[g].name}
           </div>
+        );
+      })}
+      {blurbs.map(({ g, b }) => {
+        const i = groups[g].start, op = gridOp * (1 - t23);
+        return (
+          <button type="button" key={`b${g}`} data-index={i} className={`peek-item peek-blurb ${isLit("section", i) ? "lit" : ""}`}
+            style={{ width: b.w, height: b.h, transform: `translate(${b.x + gridInX + othersOutX + (pickedIs(i) ? 0 : outX)}px, ${b.y + scroll}px)`, opacity: op * (1 - out) }}
+            onClick={(e) => onPick(i, e.currentTarget.getBoundingClientRect().top)}>
+            <i>{sectionBlurb(sections[i])}</i>
+          </button>
         );
       })}
       {grid.map(({ i, b, inCur }) => {
