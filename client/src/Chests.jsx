@@ -44,8 +44,10 @@ export default function Chests({ places, sections, style = "cards", onStyle, onG
   const press = (k) => { clearTimeout(hide.current); setActive(k); };
   const lift = () => { hide.current = setTimeout(() => setActive(null), 1200); };
   const ring = style === "rings";
+  const radius = (n) => Math.max(75, Math.round((n * 44) / (2 * Math.PI)));   // a ring widens with its count so the icons keep clear of each other
+  const wide = ring && chests.some((c) => radius(c.items.length) > 80);     // rings too wide for two abreast go one under another
   return (
-    <div className={`chests style-${style}`} role="dialog" aria-label="Chests" onPointerDown={(e) => e.stopPropagation()}>
+    <div className={`chests style-${style} ${wide ? "wide" : ""}`} role="dialog" aria-label="Chests" onPointerDown={(e) => e.stopPropagation()}>
       <div className="chests-bar">
         <span className="chests-title">Chests</span>
         <button type="button" className="chests-close" aria-label="Close" onClick={onClose}>×</button>
@@ -62,7 +64,7 @@ export default function Chests({ places, sections, style = "cards", onStyle, onG
           return (
             <section key={b} className={`chest ${b}`} aria-label={name}>
               <div className="chest-head"><Shape bucket={b} /><span className="chest-name">{lit ? `${lit.bookName} ${lit.chapter}` : name}</span><i>{n || ""}</i></div>
-              <div className="chest-icons" style={ring ? { "--n": n } : undefined}>
+              <div className="chest-icons" style={ring ? { "--r": `${radius(n)}px` } : undefined}>
                 {items.map((p, i) => (
                   <button type="button" key={p.key} className={`chest-icon ${active === p.key ? "lit" : ""}`} aria-label={`${p.bookName} ${p.chapter}`}
                     style={ring ? { "--a": `${(360 * i) / Math.max(n, 1)}deg` } : { "--tile": p.tile }}
