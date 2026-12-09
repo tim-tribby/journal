@@ -99,7 +99,7 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
   }, [groups0, sections]);
   const cur = sections[index];
   // the page's leading (the body's line height at this screen size): the cards' text is set in the page's own type, five lines of it
-  const LH = parseFloat(getComputedStyle(document.body).lineHeight) || 33.25;
+  const LH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--lh")) || 33;
   const H1 = 50 + BLURB_LINES * LH, BLURB_H = 2 + BLURB_LINES * LH;
   // Where the current section's name sits in every stage: just above the band,
   // or (swipe-from-the-top) exactly where it is pinned.

@@ -16,13 +16,17 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
   font-family: "Inter", system-ui, sans-serif; margin: 0 0 8px; text-transform: uppercase;
 }
 .section h2::before { content: "Chapter "; }
-.section p { margin: 0; text-align: left; }
-.verse sup { font-family: "Inter", system-ui, sans-serif; font-size: 10px; color: #9aa0a1; margin-right: 4px; transition: color 1.1s ease; }
+.section p { margin: 0; text-align: left; line-height: var(--lh); }
+.verse sup { font-family: "Inter", system-ui, sans-serif; font-size: 10px; color: #9aa0a1; margin-right: 4px; transition: color 1.1s ease; vertical-align: baseline; position: relative; top: -0.55em; line-height: 0; }   /* raised without touching the line box: every line stays exactly --lh tall */
 .section h2 { transition: color 1.1s ease; }
 /* while the strip's chapter row is pressed or dragged, the chapter and verse numbers in the text stand out */
 .section.lit-chapters .verse sup, .section.lit-chapters h2 { color: #ffe9b8; transition-duration: 0.15s; }
 .status { color: #9aa0a1; padding: 80px 20px; }
+/* the text's leading is a whole number of pixels (not 1.75 × the size), so every line and every section sits on a whole pixel:
+   the peek's cards can then land the page exactly on themselves, with nothing to nudge */
+:root { --lh: 33px; }
 @media (max-width: 560px) {
+  :root { --lh: 30px; }
   body { font-size: 17px; }
   main { margin-left: 0; }
   .section h1 { font-size: 34px; }
@@ -51,16 +55,16 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
 .group-label.titled { display: flex; align-items: center; gap: 10px; }
 .group-label .chapter-num { flex: none; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; letter-spacing: 0; color: #c9ccc8; background: rgba(255, 255, 255, 0.07); }
 .section:first-child h1 { margin-top: 0; }
-.section p { margin: 0 0 0.6em; }
+.section p { margin: 0 0 10px; }   /* whole pixels, see --lh */
 .verse { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .section h3 {
   font-family: "Inter", system-ui, sans-serif; font-size: 14px; font-weight: 600;
-  color: #d6d8d8; margin: 0 0 6px; letter-spacing: 0.01em;
+  color: #d6d8d8; margin: 0 0 6px; letter-spacing: 0.01em; line-height: 24px;
 }
 :root {
   --pad-bottom: max(10px, env(safe-area-inset-bottom, 0px));   /* the keypad card's clearance from the bottom */
   --card-bottom: calc(var(--pad-bottom) + var(--dial-open, 0) * (var(--dial-top, 154px) + 10px - var(--pad-bottom)));   /* where the card's foot sits: on the bottom edge, or, as far as the strip is open, 10px above the strip */ --sat: env(safe-area-inset-top, 0px); }
-main { padding-top: calc(env(safe-area-inset-top, 0px) + 28px); padding-bottom: 60vh; }
+main { padding-top: calc(env(safe-area-inset-top, 0px) + 28px); padding-bottom: 100vh; }   /* room under the last section for it to land anywhere on the screen (a card picked near the end of the document) */
 .section h3 { display: flex; align-items: center; gap: 8px; }
 .section h3 .icon { flex: none; color: #9aa0a1; }
 .statusbar-shield {
@@ -265,7 +269,7 @@ main.peeking { opacity: 0; }
 }
 .peek-item i {
   display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
-  margin: 2px 0 0; font-family: "Fraunces", Georgia, serif; font-weight: 400; font-size: inherit; line-height: inherit; font-style: normal; color: #c9ccc8;   /* the page's own type and leading (the body's, at this screen size), so the page fades up onto it line for line */
+  margin: 2px 0 0; font-family: "Fraunces", Georgia, serif; font-weight: 400; font-size: inherit; line-height: var(--lh); font-style: normal; color: #c9ccc8;   /* the page's own type and leading (the body's, at this screen size), so the page fades up onto it line for line */
 }
 .peek-item.current b { color: #e2e2e2; }
 .peek-item.current .icon { color: #c9ccc8; }
