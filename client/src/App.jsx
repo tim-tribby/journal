@@ -1013,7 +1013,7 @@ export default function App() {
       {settings.bottomView === "buttons" && settings.keysStepped && <Clock api={clockApi} onOpenKeys={(bookId, at) => { if (!bookId || !keysApi.current) return; setFocus(null); setHole(null); setNav(null); keysApi.current.open(bookId, at); }} places={minutes} flash={lineFlash?.key ?? null} events={events} books={books} sections={sections} groups={groups} mainRef={mainRef} scrollRef={scrollRef} onChapter={jumpChapter} onGo={(p) => { if (p.y != null && scrollRef.current?.scrollTo) { setNav(null); setFocus(null); setHole(null); scrollRef.current.scrollTo(p.y); } else jumpChapter(p.bookId, p.chapter); }} hidden={!!nav || (!!peek && !peek.leaving)} />}
       {settings.bottomView === "buttons" && !settings.keysStepped && <Keypad api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
       <Settings settings={settings} onChange={setSettings} onResetSticky={() => scrollRef.current.stickyShrink?.reset()} onChests={() => setChests(true)} />
-      {chests && <Chests places={[...events, ...minutes, ...places]} sections={sections} onClose={() => setChests(false)} onGo={(p) => { setChests(false); jumpChapter(p.bookId, p.chapter); }} />}
+      {chests && <Chests places={[...events, ...minutes, ...places]} sections={sections} style={settings.chestsStyle} onStyle={(id) => setSettingsRaw({ ...settings, chestsStyle: id })} onClose={() => setChests(false)} onGo={(p) => { setChests(false); jumpChapter(p.bookId, p.chapter); }} />}
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
     </>
   );

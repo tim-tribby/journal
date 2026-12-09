@@ -715,3 +715,78 @@ main.body-scroll { cursor: grab; }
 .chest-icon.lit, .chest-icon:active { background: #4a4738; color: #ffe9b8; }
 .chest-empty { grid-column: 1 / -1; padding: 14px 4px; font-size: 12px; color: #5f6667; }
 @media (max-height: 600px) { .chests-grid { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; } }
+
+/* the row of styles to try the chests in */
+.chests-styles { display: flex; gap: 6px; overflow-x: auto; flex: none; margin: 0 -4px 12px; padding: 0 4px 4px; scrollbar-width: none; }
+.chests-styles::-webkit-scrollbar { display: none; }
+.chests-style { flex: none; font: 500 12px/1 "Inter", system-ui, sans-serif; color: #9aa0a1; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 999px; padding: 7px 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.chests-style.on { color: #ffe9b8; background: rgba(255, 233, 184, 0.1); border-color: rgba(255, 233, 184, 0.3); }
+
+/* drawers: the four stacked, each a wide drawer with a row of icons that scrolls sideways; the shape is its pull */
+.style-drawers .chests-grid { grid-template-columns: 1fr; grid-template-rows: repeat(4, 1fr); gap: 8px; }
+.style-drawers .chest { flex-direction: row; align-items: stretch; border-radius: 12px; background: linear-gradient(#20262a, #171c1e); border-color: rgba(255, 255, 255, 0.06); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 16px rgba(0, 0, 0, 0.35); }
+.style-drawers .chest-head { flex-direction: column; justify-content: center; width: 64px; flex: none; padding: 6px; border-right: 1px solid rgba(255, 255, 255, 0.06); gap: 6px; text-align: center; }
+.style-drawers .chest-head svg { width: 26px; height: 26px; }
+.style-drawers .chest-head .chest-name { white-space: normal; font-size: 10px; line-height: 1.2; }
+.style-drawers .chest-icons { display: flex; flex-wrap: wrap; align-content: flex-start; overflow-y: auto; padding: 8px; }
+.style-drawers .chest-icon { width: 40px; height: 40px; flex: none; }
+
+/* rings: each chest a dial, the shape at the centre and the icons around it, like the clock */
+.style-rings .chest { align-items: center; justify-content: center; background: none; border: 0; box-shadow: none; overflow: visible; }
+.style-rings .chest-head { position: absolute; flex-direction: column; gap: 4px; padding: 0; text-align: center; pointer-events: none; }
+.style-rings .chest-head svg { width: 28px; height: 28px; }
+.style-rings .chest-head .chest-name { max-width: 90px; white-space: normal; font-size: 10px; line-height: 1.2; }
+.style-rings .chest-head i { display: none; }
+.style-rings .chest { position: relative; }
+.style-rings .chest-icons { display: block; flex: none; position: relative; width: 150px; height: 150px; overflow: visible; padding: 0; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.08); }
+.style-rings .chest-icon { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; transform: rotate(var(--a)) translateY(-75px) rotate(calc(-1 * var(--a))); background: #1b2021; border: 1px solid rgba(255, 255, 255, 0.1); }
+.style-rings .chest-empty { position: absolute; left: 0; right: 0; top: 100%; text-align: center; padding: 10px 0; }
+
+/* chests: wooden boxes with a lid, the shape as the lock plate on the lid's lip */
+.style-chests .chest { border-radius: 10px 10px 14px 14px; background: linear-gradient(#5a4a3a, #4a3c2f 40%, #3e3227); border: 1px solid #2b2119; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06), 0 10px 24px rgba(0, 0, 0, 0.45); }
+.style-chests .chest-head { background: linear-gradient(#6a584a, #574637); border-bottom: 3px solid #2b2119; padding: 10px 12px; color: #d8c7a8; --shape-bg: #574637; }
+.style-chests .chest-head svg { color: #e8d39f; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.5)); }
+.style-chests .chest-head .chest-name { color: #efe2c7; font-family: "Fraunces", Georgia, serif; font-size: 13px; letter-spacing: 0.02em; }
+.style-chests .chest-head i { color: #b9a583; }
+.style-chests .chest-icons { background: radial-gradient(ellipse at top, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.45)); padding: 10px; }
+.style-chests .chest-icon { border-radius: 8px; background: #efe2c7; color: #4a3c2f; box-shadow: 0 2px 0 #b9a583, 0 4px 8px rgba(0, 0, 0, 0.35); }
+.style-chests .chest-icon.lit, .style-chests .chest-icon:active { background: #ffe9b8; color: #2b2119; transform: translateY(1px); box-shadow: 0 1px 0 #b9a583; }
+.style-chests .chest-empty { color: #a08d6b; }
+
+/* mosaic: no boxes; four runs of coloured tiles (a colour per book, like the spines), the shape heading each */
+.style-mosaic .chests-grid { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.style-mosaic .chest { flex: none; background: none; border: 0; box-shadow: none; border-radius: 0; }
+.style-mosaic .chest-head { padding: 0 2px 8px; }
+.style-mosaic .chest-head .chest-name { font: 500 13px/1 "Fraunces", Georgia, serif; font-style: italic; color: #c9ccc8; letter-spacing: 0.02em; }
+.style-mosaic .chest-icons { flex: none; overflow: visible; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 5px; padding: 0; }
+.style-mosaic .chest-icon { border-radius: 6px; background: var(--tile); color: #f4f3ef; position: relative; }
+.style-mosaic .chest-icon::before { content: ""; position: absolute; left: 5px; top: 7px; bottom: 7px; width: 2px; border-radius: 1px; background: rgba(255, 255, 255, 0.3); }
+.style-mosaic .chest-icon .icon { width: 22px; height: 22px; }
+.style-mosaic .chest-icon.lit, .style-mosaic .chest-icon:active { filter: brightness(1.25); color: #fff; }
+.style-mosaic .chest-empty { padding: 6px 2px; }
+
+/* columns: four side by side, like the places rail, the icons stacked down and the shape at the foot */
+.style-columns .chests-grid { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; gap: 8px; }
+.style-columns .chest { flex-direction: column-reverse; background: none; border: 0; box-shadow: none; border-radius: 0; }
+.style-columns .chest-head { flex-direction: column; justify-content: flex-end; gap: 6px; padding: 10px 0 0; text-align: center; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.style-columns .chest-head svg { width: 26px; height: 26px; }
+.style-columns .chest-head .chest-name { white-space: normal; font-size: 10px; line-height: 1.2; }
+.style-columns .chest-head i { display: none; }
+.style-columns .chest-icons { display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: 6px; padding: 4px 6px; }
+.style-columns .chest-icon { width: 100%; max-width: 56px; align-self: center; flex: none; border-radius: 12px; background: #363b3c; border: 1px solid rgba(255, 255, 255, 0.09); }
+.style-columns .chest-icon.lit, .style-columns .chest-icon:active { background: #4a4738; border-color: rgba(255, 233, 184, 0.3); }
+.style-columns .chest-empty { text-align: center; padding: 10px 0; }
+
+/* paper: cream and ink */
+.style-paper { background: #f1ebdd; color: #2b2a26; }
+.style-paper .chests-title, .style-paper .chests-style { color: #6b6557; }
+.style-paper .chests-style { background: rgba(0, 0, 0, 0.04); border-color: rgba(0, 0, 0, 0.1); }
+.style-paper .chests-style.on { color: #2b2a26; background: rgba(0, 0, 0, 0.08); border-color: rgba(0, 0, 0, 0.25); }
+.style-paper .chests-close { color: #2b2a26; background: rgba(0, 0, 0, 0.05); border-color: rgba(0, 0, 0, 0.12); }
+.style-paper .chest { background: #faf6ec; border-color: rgba(0, 0, 0, 0.1); box-shadow: 0 6px 20px rgba(80, 60, 20, 0.12); }
+.style-paper .chest-head { --shape-bg: #faf6ec; color: #2b2a26; }
+.style-paper .chest-head .chest-name { color: #2b2a26; font: 500 13px/1 "Fraunces", Georgia, serif; font-style: italic; }
+.style-paper .chest-head i { color: #9a9282; }
+.style-paper .chest-icon { background: rgba(0, 0, 0, 0.04); color: #2b2a26; border: 1px solid rgba(0, 0, 0, 0.06); }
+.style-paper .chest-icon.lit, .style-paper .chest-icon:active { background: #2b2a26; color: #f1ebdd; }
+.style-paper .chest-empty { color: #9a9282; }
