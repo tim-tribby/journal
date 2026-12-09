@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon, iconFor } from "./icons.jsx";
 import { viewH } from "./interaction/dom.js";
 
@@ -36,9 +36,10 @@ export function nearestStage(dx, vw, skipCards = false, skipAll = false) {
   return best;
 }
 
-const CARD_GAP = 52, H1 = 168, G1 = 8, HH1 = 30;  // stage 1: cards (a 40px head under 8px, then five lines of 23.2px) + group heading slots
+const CARD_GAP = 52, G1 = 8, HH1 = 30;            // stage 1: cards (a 40px head under 8px, 2px, then five lines of the page's own leading: H1 below) + group heading slots
+const BLURB_LINES = 5;
 const CELL = 40, G4 = 4, HDR = 30, GRP = 14, ROW = 34; // stage 2: icon grid, named current row
-const BOOK_HDR = 64, BLURB_H = 118;                      // book name above a book's first group; a whole book's five lines of text (23.2px each, plus 2px) under its name                                     // book name above a book's first group
+const BOOK_HDR = 64;                      // book name above a book's first group; a whole book's five lines of text (23.2px each, plus 2px) under its name                                     // book name above a book's first group
 const OUT_H = 34, OUT_BOOK_H = 52, OUT_DIV_H = 40;       // rows: group / book / division heading
 const CHIP_H = 28, CHIP_GAP = 4, TILE_PAD = 10;            // division tiles with book names (quiet)
 const LIB_H = 44;                                          // the shelf's name over the first of its tiles
@@ -49,11 +50,17 @@ const ease = (t) => { t = clamp01(t); return 1 - Math.pow(1 - t, 3); };
 const sectionTitle = (s) => s.heading ?? s.chapterTitle ?? `${s.bookName} ${s.chapter}`;   // a titled chapter is named by its title, not "Book N"
 // In chapter mode the item's mark is its number instead of an icon.
 const Mark = ({ sec }) => (sec.num != null ? <span className="peek-num">{sec.num}</span> : <Icon name={iconFor(sectionTitle(sec))} />);
-const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 600);
+// A section's opening text, marked up as the page marks it (a verse span per verse, the Bible's numbers when they are shown)
+// so its lines break where the page's do: the page can then fade up under it without a shift
+const Blurb = ({ sec, nums }) => {
+  const out = []; let n = 0;
+  for (const v of sec.verses) { if (n > 600) break; n += v.text.length; out.push(<Fragment key={v.verse}><span className="verse">{nums && sec.library === "bible" && <sup>{v.verse}</sup>}{v.text}</span>{" "}</Fragment>); }
+  return <i>{out}</i>;
+};
 
 const ABBR = { genesis: "Gen", exodus: "Exo", leviticus: "Lev", numbers: "Num", deuteronomy: "Deu", joshua: "Jos", judges: "Jdg", ruth: "Rut", "1samuel": "1Sa", "2samuel": "2Sa", "1kings": "1Ki", "2kings": "2Ki", "1chronicles": "1Ch", "2chronicles": "2Ch", ezra: "Ezr", nehemiah: "Neh", esther: "Est", job: "Job", psalms: "Psa", proverbs: "Pro", ecclesiastes: "Ecc", songofsolomon: "Sng", isaiah: "Isa", jeremiah: "Jer", lamentations: "Lam", ezekiel: "Ezk", daniel: "Dan", hosea: "Hos", joel: "Jol", amos: "Amo", obadiah: "Oba", jonah: "Jon", micah: "Mic", nahum: "Nah", habakkuk: "Hab", zephaniah: "Zep", haggai: "Hag", zechariah: "Zec", malachi: "Mal", matthew: "Mat", mark: "Mrk", luke: "Luk", john: "Jhn", acts: "Act", romans: "Rom", "1corinthians": "1Co", "2corinthians": "2Co", galatians: "Gal", ephesians: "Eph", philippians: "Php", colossians: "Col", "1thessalonians": "1Th", "2thessalonians": "2Th", "1timothy": "1Ti", "2timothy": "2Ti", titus: "Tit", philemon: "Phm", hebrews: "Heb", james: "Jas", "1peter": "1Pe", "2peter": "2Pe", "1john": "1Jn", "2john": "2Jn", "3john": "3Jn", jude: "Jud", revelation: "Rev" };
 
-export default function Peek({ peek, keepBand = false, sections, groups: groups0, books, skipCards = false, skipAll = false, bookLayout = "flow", onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
+export default function Peek({ peek, keepBand = false, verseNumbers = false, sections, groups: groups0, books, skipCards = false, skipAll = false, bookLayout = "flow", onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
   const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null, topMode = null, stackBottom = 0 } = peek;
   const vw = window.innerWidth, vh = viewH();
   const B = breakpoints(vw, skipCards, skipAll);
@@ -82,6 +89,9 @@ export default function Peek({ peek, keepBand = false, sections, groups: groups0
     return { groups: out, gidx };
   }, [groups0, sections]);
   const cur = sections[index];
+  // the page's leading (the body's line height at this screen size): the cards' text is set in the page's own type, five lines of it
+  const LH = parseFloat(getComputedStyle(document.body).lineHeight) || 33.25;
+  const H1 = 50 + BLURB_LINES * LH, BLURB_H = 2 + BLURB_LINES * LH;
   // Where the current section's name sits in every stage: just above the band,
   // or (swipe-from-the-top) exactly where it is pinned.
   const anchorY = topMode ? topMode.anchorY - (34 - topMode.anchorH) / 2 : winTop - 34;
@@ -386,7 +396,7 @@ export default function Peek({ peek, keepBand = false, sections, groups: groups0
                 ? <span className="group-label titled" style={{ maxWidth: Math.max(0, b.w - 14) }}><span className="chapter-num">{sec.chapter}</span><span className="group-label-text">{sec.chapterTitle}</span></span>   /* a titled chapter's heading, just as the document draws it */
                 : <><Mark sec={sec} /><b style={{ maxWidth: Math.max(0, b.w - 44) }}>{sectionTitle(sec)}</b></>}
             </span>
-            {!curBlurb(i) && <i>{sectionBlurb(sec)}</i>}
+            {!curBlurb(i) && <Blurb sec={sec} nums={verseNumbers} />}
           </button>
         );
       })}
@@ -414,7 +424,7 @@ export default function Peek({ peek, keepBand = false, sections, groups: groups0
           <button type="button" key={`b${g}`} data-index={i} className={`peek-item peek-blurb ${isLit("section", i) ? "lit" : ""}`}
             style={{ width: b.w, height: b.h, transform: `translate(${b.x + gridInX + othersOutX + (pickedIs(i) ? 0 : outX)}px, ${b.y + scroll}px)`, opacity: op * (1 - out) }}
             onClick={(e) => onPick(i, e.currentTarget.getBoundingClientRect().top)}>
-            <i>{sectionBlurb(sections[i])}</i>
+            <Blurb sec={sections[i]} nums={verseNumbers} />
           </button>
         );
       })}

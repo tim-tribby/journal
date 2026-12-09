@@ -151,7 +151,8 @@ const Section = memo(function Section({ s, i, parts, holeRef, holeOffset, holeNo
         {s.verses.map((v) => (
           <Fragment key={v.verse}>
           <span className="verse" id={`v-${v.ref}`} data-ref={v.ref}>
-            {showNumbers && s.library === "bible" && <sup>{v.verse}</sup>}   {/* verse numbers are the Bible's; the shelves' books show none */}
+            {/* verse numbers are the Bible's; the shelves' books show none */}
+            {showNumbers && s.library === "bible" && <sup>{v.verse}</sup>}
             <VerseBody
               text={v.text}
               parts={parts?.[v.ref] ?? null}
@@ -705,9 +706,10 @@ export default function App() {
     // from the cards: the picked card stays frozen and the page fades up under it, its heading centred on the card's head (32px below the card's top);
     // only the blurb's trailing dots give way to the text. From the grid the page slides in from the right as before
     const onCards = !!peek && !peek.skipAll && !peek.skip && !settings.skipCards && stageOf(peek.dx, window.innerWidth) < 1.5;
-    const head = onCards && el ? el.querySelector(".group-label, h2, h3") : null;
-    const landTop = head
-      ? (cardTop ?? 24) + 32 - (head.getBoundingClientRect().top - el.getBoundingClientRect().top + head.getBoundingClientRect().height / 2)
+    // the card's text (the page's own type and leading) starts 50px under the card's top: the page's first line lands on it
+    const para = onCards && el ? el.querySelector("p") : null;
+    const landTop = para
+      ? (cardTop ?? 24) + 50 - (para.getBoundingClientRect().top - el.getBoundingClientRect().top)
       : (cardTop ?? 24) + 8;
     leavePeek(el, landTop, { kind: "section", index: i }, !onCards);
   };
@@ -1000,7 +1002,7 @@ export default function App() {
           onPickVerse={(ref) => { exitBreak(); jump(ref); }} />
       )} />
       {peek && (
-        <Peek peek={peek} keepBand={!!settings.peekKeepBand} sections={sections} groups={groups} books={books} skipCards={settings.skipCards || !!peek.skip} skipAll={!!peek.skipAll} bookLayout={settings.bookLayout} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
+        <Peek peek={peek} keepBand={!!settings.peekKeepBand} verseNumbers={!!settings.verseNumbers} sections={sections} groups={groups} books={books} skipCards={settings.skipCards || !!peek.skip} skipAll={!!peek.skipAll} bookLayout={settings.bookLayout} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
           onScrollBy={(dy) => setPeek((p) => (p ? { ...p, scroll: (p.scroll ?? 0) + dy } : p))}
           onDragX={dragPeekX} onDragXEnd={() => snapPeek(peekDx.current)} />
       )}

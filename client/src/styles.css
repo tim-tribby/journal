@@ -245,10 +245,10 @@ main.peeking { opacity: 0; }
 .peek-item, .peek-book { pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .peek-item {
   position: absolute; left: 0; top: 0; display: block; text-align: left; box-sizing: border-box; overflow: hidden;
-  background: none; border: 0; padding: 0; color: #e2e2e2; will-change: transform;
+  background: none; border: 0; padding: 0; color: #e2e2e2; will-change: transform; font: inherit;   /* a button: take the body's type, not the button default */
 }
 /* stage 1 cards sit bare on the grey, like the current one (the band's label): no tile, no border; a lit one shows in its text */
-.peek-card:not(.current) { padding: 8px 6px 0 0; }   /* no left padding: the neighbours' badges and names line up with the current one's */
+.peek-card:not(.current) { padding: 8px 0 0; }   /* no side padding: the badges and names line up with the current one's, the text runs the page's full measure */
 .peek-item-head { display: flex; align-items: center; gap: 8px; padding: 0 0 0 11px; }
 .peek-item-head .icon { flex: none; color: #7f8586; transition: color 0.2s; }
 .peek-num {
@@ -265,7 +265,7 @@ main.peeking { opacity: 0; }
 }
 .peek-item i {
   display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
-  margin: 2px 0 0; font: 400 16px/1.45 "Fraunces", Georgia, serif; font-style: normal; color: #c9ccc8;
+  margin: 2px 0 0; font-family: "Fraunces", Georgia, serif; font-weight: 400; font-size: inherit; line-height: inherit; font-style: normal; color: #c9ccc8;   /* the page's own type and leading (the body's, at this screen size), so the page fades up onto it line for line */
 }
 .peek-item.current b { color: #e2e2e2; }
 .peek-item.current .icon { color: #c9ccc8; }
