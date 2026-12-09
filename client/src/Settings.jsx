@@ -24,7 +24,7 @@ export function loadSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { return { ...DEFAULTS }; }
 }
 
-export default function Settings({ settings, onChange, onResetSticky }) {
+export default function Settings({ settings, onChange, onResetSticky, onChests }) {
   const [open, setOpen] = useState(false);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(settings)); }, [settings]);
 
@@ -44,6 +44,13 @@ export default function Settings({ settings, onChange, onResetSticky }) {
       {open && (
         <div className="settings-sheet" role="dialog" aria-label="Settings">
           <div className="settings-title">Settings</div>
+          <div className="settings-row">
+            <span>
+              <b>Chests</b>
+              <small>Four chests of icons, one per chapter you have read: the hour, the day, the week and older. Tap one to go there.</small>
+            </span>
+            <button type="button" className="settings-btn" onClick={() => { setOpen(false); onChests?.(); }}>Open</button>
+          </div>
           <label className="settings-row">
             <span>
               <b>By chapter</b>

@@ -69,11 +69,11 @@ const H = 3600e3, D = 24 * H, W = 7 * D;
 export const bucketOf = (at, now) => { const age = now - at; return age < H ? "hour" : age < D ? "day" : age < W ? "week" : "month"; };
 
 // solid shapes: a filled rounded square with the bucket's mark cut out of it
-function Shape({ bucket }) {
+export function Shape({ bucket }) {
   return (
     <svg viewBox="0 0 26 26" width="26" height="26" fill="currentColor" aria-hidden="true">
       {bucket === "hour" ? <circle cx="13" cy="13" r="11" /> : <rect x="2" y="2" width="22" height="22" rx="7" />}
-      <g fill="#2b3031">
+      <g fill="var(--shape-bg, #2b3031)">
         {/* the marks keep the same 4px from the square's edges: the dot top-left, the bar top-left-right, the square all round */}
         {bucket === "day" && <circle cx="9.4" cy="9.4" r="3.4" />}
         {bucket === "week" && <rect x="6" y="6" width="14" height="7" rx="3.5" />}

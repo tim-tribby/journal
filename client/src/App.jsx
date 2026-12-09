@@ -15,6 +15,7 @@ import Hole from "./Hole.jsx";
 import Peek, { breakpoints, nearestStage } from "./Peek.jsx";
 import Settings, { loadSettings } from "./Settings.jsx";
 import Sticky from "./Sticky.jsx";
+import Chests from "./Chests.jsx";
 import SpotInfo from "./SpotInfo.jsx";
 import { categorise, CATEGORIES } from "./interaction/context.js";
 import Breakout, { B_STAGES, bNearest, lineFragments } from "./Breakout.jsx";
@@ -490,6 +491,7 @@ export default function App() {
   useEffect(() => { savePlaces(places); }, [places]);
   // every arrival is also logged with how long it was then read, for the clock's hours (the chapter that took most of each hour)
   const [events, setEvents] = useState(loadEvents);
+  const [chests, setChests] = useState(false);                // the four chests of icons (from the settings)
   useEffect(() => { saveEvents(events); }, [events]);
   const clockApi = useRef(null);                              // the clock: its column of events (brought up by holding the keypad's plus), and word of an arrival
   const arrive = (bookId, chapter) => {
@@ -1010,7 +1012,8 @@ export default function App() {
       {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} clockApi={clockApi} onArrive={arrive} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
       {settings.bottomView === "buttons" && settings.keysStepped && <Clock api={clockApi} onOpenKeys={(bookId, at) => { if (!bookId || !keysApi.current) return; setFocus(null); setHole(null); setNav(null); keysApi.current.open(bookId, at); }} places={minutes} flash={lineFlash?.key ?? null} events={events} books={books} sections={sections} groups={groups} mainRef={mainRef} scrollRef={scrollRef} onChapter={jumpChapter} onGo={(p) => { if (p.y != null && scrollRef.current?.scrollTo) { setNav(null); setFocus(null); setHole(null); scrollRef.current.scrollTo(p.y); } else jumpChapter(p.bookId, p.chapter); }} hidden={!!nav || (!!peek && !peek.leaving)} />}
       {settings.bottomView === "buttons" && !settings.keysStepped && <Keypad api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
-      <Settings settings={settings} onChange={setSettings} onResetSticky={() => scrollRef.current.stickyShrink?.reset()} />
+      <Settings settings={settings} onChange={setSettings} onResetSticky={() => scrollRef.current.stickyShrink?.reset()} onChests={() => setChests(true)} />
+      {chests && <Chests places={[...events, ...minutes, ...places]} sections={sections} onClose={() => setChests(false)} onGo={(p) => { setChests(false); jumpChapter(p.bookId, p.chapter); }} />}
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
     </>
   );
