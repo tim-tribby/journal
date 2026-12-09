@@ -387,6 +387,8 @@ main.body-scroll { cursor: grab; }
 .peek-card .icon, .peek-card.lit .icon, .peek-card.current .icon { color: #c9ccc8; }
 .peek-card i { color: #e2e2e2; }
 .peek-card .peek-num, .peek-card.lit .peek-num, .peek-card.current .peek-num { color: #2b3031; background: #e2e2e2; }
+.peek-card .group-label { margin: 0; min-width: 0; }   /* a titled chapter's heading on a card: the document's own, colour and all */
+.peek-card .group-label-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sticky-backdrop { position: absolute; top: 0; left: 0; right: 0; height: var(--stack-bottom, 0px); background: #2b3031; }
 .sticky.empty .sticky-backdrop { height: var(--sat); }
 .sticky-slot { position: absolute; left: 0; right: 0; overflow: hidden; visibility: hidden; }

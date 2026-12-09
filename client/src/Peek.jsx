@@ -366,8 +366,9 @@ export default function Peek({ peek, keepBand = false, sections, groups, books, 
             style={{ width: b.w, height: b.h, transform: `translate(${b.x + sx + (pickedIs(i) ? 0 : outX)}px, ${b.y + scroll}px)`, opacity: op * (1 - out) }}
             onClick={(e) => onPick(i, e.currentTarget.getBoundingClientRect().top)}>
             <span className="peek-item-head" style={{ height: Math.min(b.h, 40) }}>
-              <Mark sec={sec} />
-              <b style={{ maxWidth: Math.max(0, b.w - 44) }}>{sectionTitle(sec)}</b>
+              {sec.chapterTitle
+                ? <span className="group-label titled" style={{ maxWidth: Math.max(0, b.w - 14) }}><span className="chapter-num">{sec.chapter}</span><span className="group-label-text">{sec.chapterTitle}</span></span>   /* a titled chapter's heading, just as the document draws it */
+                : <><Mark sec={sec} /><b style={{ maxWidth: Math.max(0, b.w - 44) }}>{sectionTitle(sec)}</b></>}
             </span>
             {!curBlurb(i) && <i>{sectionBlurb(sec)}</i>}
           </button>
