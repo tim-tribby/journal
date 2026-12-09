@@ -68,9 +68,10 @@ export default function Trackpad({ mainRef, scrollRef, onTap, hidden = false, re
   // Block every other way of moving the page.
   useEffect(() => {
     const inside = (t) => ref.current && ref.current.contains(t);
-    const onTouchMove = (e) => { if (!e.target.closest?.(".navrail, .settings-sheet")) e.preventDefault(); };
-    const onWheel = (e) => { e.preventDefault(); if (inside(e.target)) queueScroll(e.deltaY); };
+    const onTouchMove = (e) => { if (!e.target.closest?.(".navrail, .settings-sheet, .write")) e.preventDefault(); };   // the writing page scrolls itself
+    const onWheel = (e) => { if (e.target.closest?.(".write")) return; e.preventDefault(); if (inside(e.target)) queueScroll(e.deltaY); };
     const onKey = (e) => {
+      if (e.target.closest?.("textarea, input, [contenteditable]")) return;   // typing: the space is a space
       if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(e.key)) e.preventDefault();
     };
     document.addEventListener("touchmove", onTouchMove, { passive: false });

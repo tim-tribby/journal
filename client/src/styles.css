@@ -237,7 +237,7 @@ main.peeking { opacity: 0; }
 .peek.scrollable { cursor: grab; }
 .peek.leaving, .peek.leaving * { pointer-events: none !important; }
 .peek-bg { position: absolute; inset: 0; background: #2b3031; pointer-events: none; }   /* the document's grey, not black */
-.peek ~ .clock, .peek ~ .dial, .peek ~ .steps-plus, .peek ~ .steps-open, .peek ~ .keys.steps, .peek ~ .steps-where-to { z-index: 26; }   /* the clock, the dial and the plus stay in view over the peek, and the pad the plus opens comes up over it */
+.peek ~ .clock, .peek ~ .dial, .peek ~ .steps-plus, .peek ~ .steps-write, .peek ~ .steps-open, .peek ~ .keys.steps, .peek ~ .steps-where-to { z-index: 26; }   /* the clock, the dial and the plus stay in view over the peek, and the pad the plus opens comes up over it */
 .peek-layer { position: absolute; inset: 0; will-change: transform, opacity; pointer-events: none; }
 .peek-doc { position: absolute; top: 0; }
 .peek-doc .section { position: absolute; left: var(--pl, 20px); right: var(--pr, 20px); margin: 0; }
@@ -822,3 +822,22 @@ main.body-scroll { cursor: grab; }
 .style-pinned .chest-icons { flex: none; overflow: visible; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; padding: 6px 12px 14px; }
 .style-pinned .chest-icon { border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.06); }
 .style-pinned .chest-empty { text-align: center; padding: 8px 0 12px; }
+
+/* ---- writing: the pen above the plus, and the blank page it opens ---- */
+.steps-write {
+  position: absolute; z-index: 16; right: 15px; bottom: calc(var(--dial-top, 154px) + 12px + 42px + 12px); width: 36px; height: 36px; border-radius: 50%; padding: 0; margin: 0;   /* 12px above the plus */
+  display: flex; align-items: center; justify-content: center; border: 0; background: #1b2021; color: #ffe9b8; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4); animation: steps-pop 0.2s cubic-bezier(.2,.8,.2,1); transition: opacity 0.15s, transform 0.12s;
+}
+.steps-write .icon { width: 18px; height: 18px; }
+.steps-write:active { transform: scale(0.92); }
+.write { position: absolute; inset: 0; z-index: 44; background: #2b3031; display: flex; flex-direction: column; }
+.write-bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 4px; }
+.write-bar button { background: none; border: 0; color: #ffe9b8; font: 500 15px/1 "Inter", system-ui, sans-serif; padding: 8px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.write-bar button:disabled { opacity: 0.5; }
+.write-title { font: 600 12px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.16em; text-transform: uppercase; color: #c9ccc8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.write-error { flex: none; padding: 0 20px 6px; color: #ffb4a8; font: 400 13px/1.4 "Inter", system-ui, sans-serif; }
+.write-area {
+  flex: 1; width: 100%; min-height: 0; box-sizing: border-box; margin: 0; padding: 12px 20px calc(env(safe-area-inset-bottom, 0px) + 20px); border: 0; border-radius: 0; outline: 0; resize: none;
+  background: transparent; color: #e2e2e2; caret-color: #ffe9b8; font: inherit; -webkit-appearance: none; appearance: none;   /* the page's own type, from the body */
+}

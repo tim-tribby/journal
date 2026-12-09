@@ -1,5 +1,7 @@
 import { Fragment, forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { fetchGospels } from "./api.js";
+import Write from "./Write.jsx";
 import { Icon, iconFor } from "./icons.jsx";
 import Trackpad from "./Trackpad.jsx";
 import Dials from "./Dials.jsx";
@@ -494,7 +496,24 @@ export default function App() {
   useEffect(() => { savePlaces(places); }, [places]);
   // every arrival is also logged with how long it was then read, for the clock's hours (the chapter that took most of each hour)
   const [events, setEvents] = useState(loadEvents);
-  const [chests, setChests] = useState(false);                // the four chests of icons (from the settings)
+  const [chests, setChests] = useState(false);
+  // writing a journal entry: the blank page, and where to go once the entry is in the book
+  const [writing, setWriting] = useState(false);
+  const writeArea = useRef(null), pendingJump = useRef(null);
+  const openWrite = () => { setFocus(null); setHole(null); setNav(null); flushSync(() => setWriting(true)); writeArea.current?.focus(); };   // focused in the tap itself, so the keyboard comes up
+  const entryDate = new Date();
+  const entryTitle = entryDate.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });   // "Wednesday 9 December", as the journal names its days
+  const saveEntry = async (text) => {
+    const d = new Date();
+    const body = { text, title: d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), month: d.toLocaleDateString("en-GB", { month: "long", year: "numeric" }), monthId: `journal${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}`, year: d.getFullYear() };
+    const res = await fetch("/api/journal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `Could not save (${res.status})`);
+    const where = await res.json();
+    const fresh = await fetchGospels();
+    pendingJump.current = where;
+    setWriting(false); setBooks(fresh);
+  };
+  useEffect(() => { const p = pendingJump.current; if (!p || !books) return; pendingJump.current = null; requestAnimationFrame(() => jumpChapter(p.bookId, p.chapter)); }, [books]);   // eslint-disable-line react-hooks/exhaustive-deps                // the four chests of icons (from the settings)
   useEffect(() => { saveEvents(events); }, [events]);
   const clockApi = useRef(null);                              // the clock: its column of events (brought up by holding the keypad's plus), and word of an arrival
   const arrive = (bookId, chapter) => {
@@ -1025,10 +1044,11 @@ export default function App() {
       <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} hidden={settings.bodyScroll}
         redirect={(dy) => { if (!coverRef.current?.classList.contains("on")) return false; coverScrollBy(dy); return true; }} />
       {settings.bottomView === "dial" && <Dials sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} lockLanes={!!settings.dialLock} />}
-      {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} clockApi={clockApi} onArrive={arrive} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
+      {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} clockApi={clockApi} onArrive={arrive} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} onWrite={openWrite} />}
       {settings.bottomView === "buttons" && settings.keysStepped && <Clock api={clockApi} onOpenKeys={(bookId, at) => { if (!bookId || !keysApi.current) return; setFocus(null); setHole(null); setNav(null); keysApi.current.open(bookId, at); }} places={minutes} flash={lineFlash?.key ?? null} events={events} books={books} sections={sections} groups={groups} mainRef={mainRef} scrollRef={scrollRef} onChapter={jumpChapter} onGo={(p) => { if (p.y != null && scrollRef.current?.scrollTo) { setNav(null); setFocus(null); setHole(null); scrollRef.current.scrollTo(p.y); } else jumpChapter(p.bookId, p.chapter); }} hidden={!!nav} />}   /* the clock stays up through the peek */
       {settings.bottomView === "buttons" && !settings.keysStepped && <Keypad api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
       <Settings settings={settings} onChange={setSettings} onResetSticky={() => scrollRef.current.stickyShrink?.reset()} onChests={() => setChests(true)} />
+      {writing && <Write areaRef={writeArea} title={entryTitle} onClose={() => setWriting(false)} onSave={saveEntry} />}
       {chests && <Chests places={[...events, ...minutes, ...places]} sections={sections} style={settings.chestsStyle} onStyle={(id) => setSettingsRaw({ ...settings, chestsStyle: id })} onClose={() => setChests(false)} onGo={(p) => { setChests(false); jumpChapter(p.bookId, p.chapter); }} />}
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
     </>

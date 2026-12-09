@@ -37,7 +37,7 @@ const bible = BOOKS.map((name) => {
   };
 });
 
-const shelves = SHELVES.flatMap((id) => {
+const loadShelves = () => SHELVES.flatMap((id) => {
   const lib = JSON.parse(readFileSync(join(__dirname, "data", "library", `${id}.json`), "utf8"));
   return lib.divisions.flatMap((d, di) => d.books.map((b, bi) => ({
     id: b.id,
@@ -50,8 +50,15 @@ const shelves = SHELVES.flatMap((id) => {
     chapters: b.chapters.map((c) => ({ chapter: Number(c.chapter), title: c.title, verses: c.verses.map((v) => ({ verse: Number(v.verse), text: v.text, ...(v.heading ? { heading: v.heading } : {}) })) })),
   })));
 });
+let shelves = loadShelves();
 export const gospels = [...bible, ...shelves];
 export const libraries = [BIBLE, ...SHELVES.map((id) => { const b = shelves.find((x) => x.library.id === id); return { id, name: b.library.name, icon: b.library.icon }; })];
+// The shelves' files change (a journal entry is written): read them again and rebuild the list and the index in place
+export function reloadShelves() {
+  shelves = loadShelves();
+  gospels.length = 0; gospels.push(...bible, ...shelves);
+  buildIndex();
+}
 
 // ---- flat index for search and parallels ----------------------------------
 
@@ -64,24 +71,27 @@ const STOP = new Set(("a an and the of to in that he him his unto for it is was 
 const tokenize = (text) => text.toLowerCase().replace(/[^a-z' ]+/g, " ").split(/\s+/).filter(Boolean);
 
 export const verses = [];
-for (const b of gospels) {
-  for (const c of b.chapters) {
-    for (const v of c.verses) {
-      const words = tokenize(v.text);
-      verses.push({
-        ref: `${b.id}-${c.chapter}-${v.verse}`,
-        bookId: b.id, book: b.name, chapter: c.chapter, verse: v.verse, text: v.text,
-        words,
-        sig: new Set(words.filter((w) => !STOP.has(w) && w.length > 2)),
-      });
+const byRef = new Map();
+const df = new Map();   // document frequency: so rare shared words count for more
+function buildIndex() {
+  verses.length = 0; byRef.clear(); df.clear();
+  for (const b of gospels) {
+    for (const c of b.chapters) {
+      for (const v of c.verses) {
+        const words = tokenize(v.text);
+        verses.push({
+          ref: `${b.id}-${c.chapter}-${v.verse}`,
+          bookId: b.id, book: b.name, chapter: c.chapter, verse: v.verse, text: v.text,
+          words,
+          sig: new Set(words.filter((w) => !STOP.has(w) && w.length > 2)),
+        });
+      }
     }
   }
+  for (const v of verses) byRef.set(v.ref, v);
+  for (const v of verses) for (const w of v.sig) df.set(w, (df.get(w) ?? 0) + 1);
 }
-const byRef = new Map(verses.map((v) => [v.ref, v]));
-
-// Inverse document frequency so rare shared words count for more.
-const df = new Map();
-for (const v of verses) for (const w of v.sig) df.set(w, (df.get(w) ?? 0) + 1);
+buildIndex();
 const idf = (w) => Math.log(verses.length / (df.get(w) ?? 1));
 
 export function getVerse(ref) {
