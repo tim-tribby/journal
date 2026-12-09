@@ -12,14 +12,19 @@ const groupsData = JSON.parse(readFileSync(join(__dirname, "data", "groups.json"
 const divisions = JSON.parse(readFileSync(join(__dirname, "data", "divisions.json"), "utf8"));
 const divisionOf = (bookId) => divisions.find((d) => d.books.includes(bookId));
 const parseStart = (v) => { const [c, vs] = String(v).split(":"); return { chapter: Number(c), verse: Number(vs ?? 1) }; };
+// The shelves of the library, in order: the Bible first, then the other collections (server/data/library/<id>.json,
+// each a list of divisions with their books; a book's chapters may carry a title). Every book carries its shelf.
+const BIBLE = { id: "bible", name: "The Bible", icon: "book" };
+const SHELVES = ["books", "wikipedia", "recipes", "journal"];
 
-export const gospels = BOOKS.map((name) => {
+const bible = BOOKS.map((name) => {
   const raw = JSON.parse(readFileSync(join(__dirname, "data", "kjv", `${name.replace(/\s+/g, "")}.json`), "utf8"));
   return {
     id: idOf(name),
     name,
+    library: { ...BIBLE, first: idOf(name) === "genesis" },
     groups: (groupsData[idOf(name)] ?? []).map(([gname, start]) => ({ name: gname, ...parseStart(start) })),
-    division: (() => { const d = divisionOf(idOf(name)); return d ? { name: d.name, icon: d.icon, first: d.books[0] === idOf(name) } : null; })(),
+    division: (() => { const d = divisionOf(idOf(name)); return d ? { name: d.name, icon: d.icon, first: d.books[0] === idOf(name), library: BIBLE.id } : null; })(),
     chapters: raw.chapters.map((c) => ({
       chapter: Number(c.chapter),
       verses: c.verses.map((v) => {
@@ -31,6 +36,22 @@ export const gospels = BOOKS.map((name) => {
     })),
   };
 });
+
+const shelves = SHELVES.flatMap((id) => {
+  const lib = JSON.parse(readFileSync(join(__dirname, "data", "library", `${id}.json`), "utf8"));
+  return lib.divisions.flatMap((d, di) => d.books.map((b, bi) => ({
+    id: b.id,
+    name: b.name,
+    author: b.author,
+    source: b.source,
+    library: { id: lib.id, name: lib.name, icon: lib.icon, first: di === 0 && bi === 0 },
+    groups: b.groups ?? [],
+    division: { name: d.name, icon: d.icon, first: bi === 0, library: lib.id },
+    chapters: b.chapters.map((c) => ({ chapter: Number(c.chapter), title: c.title, verses: c.verses.map((v) => ({ verse: Number(v.verse), text: v.text, ...(v.heading ? { heading: v.heading } : {}) })) })),
+  })));
+});
+export const gospels = [...bible, ...shelves];
+export const libraries = [BIBLE, ...SHELVES.map((id) => { const b = shelves.find((x) => x.library.id === id); return { id, name: b.library.name, icon: b.library.icon }; })];
 
 // ---- flat index for search and parallels ----------------------------------
 

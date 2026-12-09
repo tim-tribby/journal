@@ -1,6 +1,9 @@
 // Minimal 16px line icons. Each entry: [regex over heading text, svg path(s)].
 const P = {
   cross: "M12 3v18M6 9h12",
+  globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c-3 3-3 15 0 18M12 3c3 3 3 15 0 18",
+  pen: "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3",
+  shelf: "M4 4v16M20 4v16M4 20h16M7 8h3v9H7zM11 7h3v10h-3zM15 9l3-1 1 9-3 1z",
   sunrise: "M4 18h16M12 10V6M7 13l-1.5-1.5M17 13l1.5-1.5M8 18a4 4 0 0 1 8 0",
   seed: "M12 20c-5 0-8-4-8-8 0-2 1-5 4-6 3 2 4 5 4 9M12 20c5 0 8-4 8-8 0-2-1-5-4-6-3 2-4 5-4 9M12 20v-6",
   heart: "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z",

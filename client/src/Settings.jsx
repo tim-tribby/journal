@@ -7,7 +7,7 @@ const KEY = "gospels.settings";
 const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons", keysGroups: false, keysStepped: false, tapsToKeypad: false, peekKeepBand: true };
 
 export const BOTTOM_VIEWS = [
-  { id: "buttons", name: "Buttons", hint: "Rows of buttons: chapter digits, sections, books and divisions. The lit ones are where you are." },
+  { id: "buttons", name: "Buttons", hint: "Rows of buttons: chapter digits, sections, books, divisions and the shelves of the library. The lit ones are where you are." },
   { id: "dial", name: "Dial", hint: "A quarter dial in the corner that opens into a strip (with Scroll on body)." },
   { id: "none", name: "Hidden", hint: "Nothing along the bottom." },
 ];
@@ -106,7 +106,7 @@ export default function Settings({ settings, onChange, onResetSticky }) {
           {settings.bottomView === "buttons" && <label className="settings-row">
             <span>
               <b>One level at a time</b>
-              <small>{settings.keysStepped ? "A 12-key pad: pick a division, then a book, then type the chapter." : "Every level at once: a row of keys for each."}</small>
+              <small>{settings.keysStepped ? "A 12-key pad: pick a shelf, a division, then a book, then type the chapter." : "Every level at once: a row of keys for each."}</small>
             </span>
             <button type="button" role="switch" aria-checked={settings.keysStepped} className={`switch ${settings.keysStepped ? "on" : ""}`}
               onClick={() => toggle("keysStepped")}>

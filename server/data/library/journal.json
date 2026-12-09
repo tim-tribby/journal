@@ -1,0 +1,50 @@
+{
+"_readme": "Sample data: one reader's journal. A library of notebooks (divisions), one book per month, one chapter per entry, one verse per paragraph. Each chapter's title is shown as its label; a verse's heading is shown above it.",
+"id": "journal", "name": "Journal", "icon": "pen",
+"divisions": [
+{ "name": "Notebook 2026", "icon": "pen", "books": [
+  { "id": "journal202611", "name": "November 2026", "chapters": [
+    { "chapter": 1, "title": "Sunday 1 November", "verses": [
+      { "verse": 1, "heading": "Starting again", "text": "First morning with the new reader. I have decided to go through the whole Bible this year at a walking pace, one chapter in the morning and whatever I want in the evening. No plan beyond that. The plan is always the thing that fails." },
+      { "verse": 2, "text": "Genesis 1 this morning. What struck me was the rhythm of it, the evening and the morning, over and over. It reads like something meant to be said out loud, which of course it was." },
+      { "verse": 3, "text": "Rain all afternoon. Made soup from what was left in the fridge: two carrots, half an onion, a soft tomato. Better than it had any right to be. Wrote the recipe down in the recipes shelf so I stop losing it." }
+    ] },
+    { "chapter": 2, "title": "Tuesday 3 November", "verses": [
+      { "verse": 1, "heading": "On the flood", "text": "Genesis 6 to 9. I had forgotten how short the flood is on the page. Forty days of rain is a sentence and a half. The long part is the waiting afterwards, the raven and the dove, the water going down a little at a time." },
+      { "verse": 2, "text": "Noted the covenant with Noah for later. The bow in the cloud is the first time God says he will remember something." },
+      { "verse": 3, "text": "Read the Wikipedia article on the Dead Sea Scrolls over lunch. The Great Isaiah Scroll is nearly complete and about a thousand years older than the next oldest copy, and the text barely moved. That is a comfort I did not expect from an encyclopedia." }
+    ] },
+    { "chapter": 3, "title": "Saturday 7 November", "verses": [
+      { "verse": 1, "heading": "Abraham", "text": "Genesis 12. 'Get thee out of thy country.' No destination given. Just go, and I will show you. I keep circling back to how little Abraham is told." },
+      { "verse": 2, "text": "Walked to the market early. Bought olive oil from the stall at the end, the green peppery kind that catches in the throat. The seller said the olives were picked three weeks ago. Looked up olive oil on Wikipedia afterwards; the pressing has not really changed in two thousand years, only the machines." },
+      { "verse": 3, "text": "Baked bread in the evening. The no-knead loaf again. It wants a long slow rise, which suits a day with nothing in it." }
+    ] },
+    { "chapter": 4, "title": "Thursday 12 November", "verses": [
+      { "verse": 1, "heading": "Jacob at the ford", "text": "Genesis 32. Jacob wrestles all night with a man and will not let go without a blessing. He is given a new name and a limp. I think about the limp more than the name." },
+      { "verse": 2, "text": "Tired today. Slept badly. Read a few pages of A Christmas Carol before bed because it is nearly the season and because Dickens is kind to tired people." }
+    ] },
+    { "chapter": 5, "title": "Sunday 22 November", "verses": [
+      { "verse": 1, "heading": "Joseph", "text": "Finished Genesis. Joseph forgiving his brothers, 'ye thought evil against me; but God meant it unto good.' The whole book has been building to that sentence and I did not see it coming until it arrived." },
+      { "verse": 2, "text": "Marked the verse. Tried the parallels tool and it found the echo in Romans, 'all things work together for good.' Twenty-two days from the creation to this. Exodus tomorrow." },
+      { "verse": 3, "text": "Honey cake for the neighbours. Recipe in the sweets book. Used the dark buckwheat honey, which made it almost bitter in a good way." }
+    ] }
+  ] },
+  { "id": "journal202612", "name": "December 2026", "chapters": [
+    { "chapter": 1, "title": "Tuesday 1 December", "verses": [
+      { "verse": 1, "heading": "Exodus and the cold", "text": "First frost. Exodus 3, the bush that burns and is not consumed. Moses takes his shoes off. I notice that the reader puts a little flame icon beside the heading, which made me smile." },
+      { "verse": 2, "text": "Started The Art of War in the evening, the Giles translation. 'All warfare is based on deception.' It is strange to read beside Exodus, and I am not sure yet what the two have to say to each other." }
+    ] },
+    { "chapter": 2, "title": "Friday 4 December", "verses": [
+      { "verse": 1, "heading": "The sea", "text": "Exodus 14. The sea parts and closes. I read it twice, once fast, once slow. The slow reading is the better one; the water is a wall on the right and on the left." },
+      { "verse": 2, "text": "Made the lentil soup for a friend who has flu. She said it was the first thing she had tasted in three days. Noted: more lemon next time." },
+      { "verse": 3, "text": "Read the Jerusalem article, the section on the names of the city. Shalem, Jebus, Yerushalayim, al-Quds. Every people that has held it has named it for peace or holiness, and then fought over it." }
+    ] },
+    { "chapter": 3, "title": "Monday 7 December", "verses": [
+      { "verse": 1, "heading": "The ten words", "text": "Exodus 20. The commandments are shorter than I remembered. The whole of the law in a few lines, and then chapters of detail about altars and oxen and the edge of a field." },
+      { "verse": 2, "text": "Alice in the evening, the Mad Tea-Party, because I needed something that did not mean anything. 'We're all mad here.' Laughed out loud in an empty house." },
+      { "verse": 3, "text": "Tomorrow: the bread again, and Exodus 25, the pattern of the tabernacle. I want to see whether the measurements make a picture if I draw them." }
+    ] }
+  ] }
+] }
+]
+}

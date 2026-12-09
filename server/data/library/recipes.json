@@ -1,0 +1,65 @@
+{
+"_readme": "Sample data: a small recipe collection. Divisions are the kinds of cooking, books are the kinds of dish, chapters are recipes (titled), verses are paragraphs; the ingredients and the method get headings.",
+"id": "recipes", "name": "Recipes", "icon": "bread",
+"divisions": [
+{ "name": "Everyday Cooking", "icon": "bread", "books": [
+  { "id": "breads", "name": "Breads", "chapters": [
+    { "chapter": 1, "title": "No-Knead Loaf", "verses": [
+      { "verse": 1, "text": "A loaf for a day with nothing in it. It rises slowly on its own and bakes in a hot covered pot, which gives it a crackling crust and an open crumb with almost no work." },
+      { "verse": 2, "heading": "Ingredients", "text": "400 g strong white flour, 8 g salt, a quarter teaspoon of instant yeast, 300 ml cool water. A little extra flour for shaping." },
+      { "verse": 3, "heading": "Method", "text": "Stir the flour, salt and yeast together in a large bowl. Pour in the water and mix with a spoon until there is no dry flour left; the dough will be shaggy and sticky. Cover the bowl and leave it on the counter for twelve to eighteen hours, until it has doubled and the surface is covered in bubbles." },
+      { "verse": 4, "text": "Turn the dough out onto a floured surface, fold it over itself twice, and shape it loosely into a round. Rest it, seam side down, on a floured cloth for an hour and a half." },
+      { "verse": 5, "text": "Half an hour before baking, put a heavy lidded pot into the oven and heat it to 230 degrees. Drop the dough into the hot pot, cover, and bake for thirty minutes. Take the lid off and bake fifteen minutes more, until the crust is deep brown. Cool on a rack before cutting, however hard that is." }
+    ] },
+    { "chapter": 2, "title": "Flatbreads", "verses": [
+      { "verse": 1, "text": "Quick bread for a weeknight, cooked in a dry pan in minutes. Good torn and dipped into soup or wrapped around whatever is on the table." },
+      { "verse": 2, "heading": "Ingredients", "text": "250 g plain flour, half a teaspoon of salt, a teaspoon of baking powder, 150 g plain yoghurt, a tablespoon of olive oil." },
+      { "verse": 3, "heading": "Method", "text": "Mix the dry ingredients, then stir in the yoghurt and oil until a soft dough forms. Knead for a minute, divide into six, and roll each piece thin. Cook one at a time in a hot dry frying pan for about a minute a side, until blistered and spotted brown. Keep them under a cloth while the rest cook." }
+    ] },
+    { "chapter": 3, "title": "Oat Soda Bread", "verses": [
+      { "verse": 1, "text": "No yeast and no waiting. Mixed and in the oven in ten minutes, and best eaten the same day with butter and honey." },
+      { "verse": 2, "heading": "Ingredients", "text": "300 g wholemeal flour, 100 g rolled oats, a teaspoon of bicarbonate of soda, a teaspoon of salt, 400 ml buttermilk, or milk with a tablespoon of lemon juice stirred in and left for five minutes." },
+      { "verse": 3, "heading": "Method", "text": "Heat the oven to 200 degrees. Mix the dry ingredients, pour in the buttermilk, and bring it together quickly into a soft dough; do not knead. Shape into a round on a floured tray, cut a deep cross in the top, and bake for forty minutes, until it sounds hollow when tapped underneath." }
+    ] }
+  ] },
+  { "id": "soups", "name": "Soups and Stews", "chapters": [
+    { "chapter": 1, "title": "Leftover Vegetable Soup", "verses": [
+      { "verse": 1, "text": "The soup for whatever is left in the fridge on a rainy Sunday. The quantities are suggestions; the method is the recipe." },
+      { "verse": 2, "heading": "Ingredients", "text": "An onion or half of one, two carrots, a soft tomato or two, a potato, a clove of garlic, a tablespoon of olive oil, a litre of water or stock, salt, pepper, and any herb that is to hand." },
+      { "verse": 3, "heading": "Method", "text": "Chop everything roughly. Warm the oil in a pot and soften the onion and garlic for five minutes without browning. Add the rest of the vegetables and stir for a minute, then pour in the water, season, and simmer for twenty-five minutes until the potato is soft." },
+      { "verse": 4, "text": "Blend half of it and stir it back in for a soup that is thick but still has pieces, or blend all of it, or none. Finish with a thread of good olive oil and the herb." }
+    ] },
+    { "chapter": 2, "title": "Red Lentil Soup", "verses": [
+      { "verse": 1, "text": "Warming, cheap, and ready in half an hour. The lemon at the end is not optional; it is what makes the soup taste of something." },
+      { "verse": 2, "heading": "Ingredients", "text": "200 g red lentils, an onion, two cloves of garlic, a teaspoon of ground cumin, half a teaspoon of ground coriander, a tablespoon of olive oil, a litre of stock, the juice of a lemon, salt." },
+      { "verse": 3, "heading": "Method", "text": "Soften the chopped onion and garlic in the oil, then stir in the spices for thirty seconds. Add the rinsed lentils and the stock and simmer for twenty minutes, until the lentils have collapsed. Blend if you like it smooth. Season, and add the lemon juice just before serving, tasting as you go; it will want more than you think." }
+    ] },
+    { "chapter": 3, "title": "Barley and Mushroom Stew", "verses": [
+      { "verse": 1, "text": "A slow pot for a cold evening. The barley swells and thickens the broth so it needs nothing else to go with it but bread." },
+      { "verse": 2, "heading": "Ingredients", "text": "150 g pearl barley, 300 g mushrooms, an onion, two carrots, two sticks of celery, two cloves of garlic, a tablespoon of tomato purée, a sprig of thyme, a bay leaf, 1.2 litres of stock, oil, salt and pepper." },
+      { "verse": 3, "heading": "Method", "text": "Brown the sliced mushrooms hard in a little oil and set them aside. In the same pot soften the onion, carrot, celery and garlic for ten minutes. Stir in the purée, then the barley, herbs and stock. Simmer gently for forty-five minutes, until the barley is tender, then return the mushrooms and warm them through. Season well." }
+    ] }
+  ] }
+] },
+{ "name": "Sweets and Baking", "icon": "cup", "books": [
+  { "id": "sweets", "name": "Sweets", "chapters": [
+    { "chapter": 1, "title": "Honey Cake", "verses": [
+      { "verse": 1, "text": "A dark, moist cake that keeps for days and improves for the first two of them. A strong honey, buckwheat or chestnut, gives it depth; a light one gives something gentler." },
+      { "verse": 2, "heading": "Ingredients", "text": "250 g honey, 100 g dark brown sugar, 120 ml vegetable oil, 2 eggs, 240 ml strong black tea, cooled, 350 g plain flour, a teaspoon of baking powder, a teaspoon of bicarbonate of soda, a teaspoon of cinnamon, half a teaspoon of ground ginger, a pinch of salt." },
+      { "verse": 3, "heading": "Method", "text": "Heat the oven to 170 degrees and line a deep 20 cm tin. Whisk the honey, sugar, oil and eggs together until smooth, then whisk in the tea. Sift the dry ingredients over the top and fold until just combined." },
+      { "verse": 4, "text": "Pour into the tin and bake for fifty to sixty minutes, until a skewer comes out clean. The top may crack; that is fine. Cool in the tin for twenty minutes, then turn out. Wrap and leave until tomorrow if you can bear it." }
+    ] },
+    { "chapter": 2, "title": "Baked Apples", "verses": [
+      { "verse": 1, "text": "The simplest hot pudding there is. Put them in the oven when the bread comes out and they are ready by the end of dinner." },
+      { "verse": 2, "heading": "Ingredients", "text": "Four large cooking apples, four tablespoons of brown sugar or honey, a handful of raisins, a knob of butter for each apple, a pinch of cinnamon, a splash of water for the dish." },
+      { "verse": 3, "heading": "Method", "text": "Core the apples and score a line around the middle of each so the skin does not burst. Stand them in a baking dish, fill the holes with raisins and sugar, top each with butter and cinnamon, and pour a little water around them. Bake at 180 degrees for forty to fifty minutes, until soft right through. Serve with the juices from the dish and cold cream." }
+    ] },
+    { "chapter": 3, "title": "Oatmeal Biscuits", "verses": [
+      { "verse": 1, "text": "Plain, crisp, and good with cheese as well as with tea. They keep for a week in a tin." },
+      { "verse": 2, "heading": "Ingredients", "text": "150 g rolled oats, 100 g plain flour, 75 g butter, 50 g sugar, half a teaspoon of salt, half a teaspoon of bicarbonate of soda, two to three tablespoons of milk." },
+      { "verse": 3, "heading": "Method", "text": "Rub the butter into the flour, oats, sugar, salt and soda until it looks like damp sand. Add just enough milk to bring it together, roll out thinly, and cut into rounds. Bake at 180 degrees for twelve to fifteen minutes, until pale gold at the edges. Cool on a rack; they crisp as they cool." }
+    ] }
+  ] }
+] }
+]
+}

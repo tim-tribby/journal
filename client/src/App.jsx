@@ -64,7 +64,7 @@ const dbg = (...a) => { const g = window.__gospels; g.log.push(a); if (g.log.len
 function flatten(books, byChapter = false) {
   const out = [], groups = [];
   for (const b of books) {
-    const defs = b.groups?.length ? b.groups : b.chapters.map((c) => ({ name: `${b.name} ${c.chapter}`, chapter: c.chapter, verse: 1 }));
+    const defs = b.groups?.length ? b.groups : b.chapters.map((c) => ({ name: c.title ?? `${b.name} ${c.chapter}`, chapter: c.chapter, verse: 1 }));   // a titled chapter (an article's section, a story's chapter, a recipe, a day) is its own group, named by its title
     let gi = -1;
     b.chapters.forEach((c, ci) => {
       let cur = null;
@@ -73,7 +73,7 @@ function flatten(books, byChapter = false) {
         while (gi + 1 < defs.length && (c.chapter > defs[gi + 1].chapter || (c.chapter === defs[gi + 1].chapter && v.verse >= defs[gi + 1].verse))) {
           gi++;
           groups.push({ key: `${b.id}:${gi}`, name: defs[gi].name, bookId: b.id, bookName: b.name, start: out.length, end: out.length - 1,
-            division: b.division ?? null, startsDivision: !!(b.division?.first && gi === 0) });
+            division: b.division ?? null, startsDivision: !!(b.division?.first && gi === 0), library: b.library ?? null });
         }
         if ((byChapter ? vi === 0 : v.heading) || !cur) {
           cur = {
@@ -81,6 +81,7 @@ function flatten(books, byChapter = false) {
             bookId: b.id, bookName: b.name, chapter: c.chapter,
             firstOfBook: ci === 0 && vi === 0, firstOfChapter: vi === 0,
             firstOfDivision: ci === 0 && vi === 0 && !!b.division?.first, divisionName: b.division?.name ?? null,
+            firstOfLibrary: ci === 0 && vi === 0 && !!b.library?.first, libraryName: b.library?.name ?? null,
             heading: byChapter ? null : v.heading ?? null, num: byChapter ? c.chapter : null,
             verses: [], refs: [], gidx: groups.length - 1,
             groupName: groups[groups.length - 1].name,
@@ -137,6 +138,7 @@ const Section = memo(function Section({ s, i, parts, holeRef, holeOffset, holeNo
       data-refs={s.refs.join(",")}
       id={s.firstOfChapter ? `${s.bookId}-${s.chapter}` : undefined}
     >
+      {s.firstOfLibrary && <div className="library-label">{s.libraryName}</div>}
       {s.firstOfDivision && <div className="division-label">{s.divisionName}</div>}
       {s.firstOfBook && <h1 id={s.bookId}>{s.bookName}</h1>}
       {s.firstOfGroup && <div className="group-label">{s.groupName}</div>}
@@ -213,7 +215,7 @@ export default function App() {
   // exactly into its pinned slot (book / group / chapter / section), so the
   // stack above it reads correctly on arrival. Slot tops mirror Sticky.jsx.
   const safeTop = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sat")) || 0;
-  const FALLBACK = { division: 8, h1: 30, group: 80, h2: 98, h3: 116 };
+  const FALLBACK = { library: 8, division: 30, h1: 52, group: 102, h2: 120, h3: 138 };
   const slotTop = (k) => scrollRef.current.stickySlots?.[k] ?? safeTop() + FALLBACK[k];
   const topPad = (el) => {
     // land the section's lowest heading a hair above its slot; everything above it pins
@@ -554,14 +556,14 @@ export default function App() {
 
   // A pointer-down / tap on a chapter or section heading, on the page or in
   // the pinned stack. Returns { index, pinned } or null.
-  // what a tap landed on: a heading in the body or a pinned line; `line` names its level (division / h1 / group / h2 / h3)
+  // what a tap landed on: a heading in the body or a pinned line; `line` names its level (library / division / h1 / group / h2 / h3)
   const headingHit = (pt, target) => {
     const el = target?.nodeType === 1 ? target : target?.parentElement;
-    const sel = settings.tapsToKeypad ? ".section > .division-label, .section > h1, .section > .group-label, .section > h2, .section > h3" : ".section > h1, .section > h2, .section > h3";
+    const sel = settings.tapsToKeypad ? ".section > .library-label, .section > .division-label, .section > h1, .section > .group-label, .section > h2, .section > h3" : ".section > h1, .section > h2, .section > h3";
     const h = el?.closest?.(sel);
-    if (h && main().contains(h)) return { index: Number(h.closest(".section").dataset.index), pinned: false, book: h.tagName === "H1", line: h.tagName === "H1" ? "h1" : h.tagName === "H2" ? "h2" : h.tagName === "H3" ? "h3" : h.classList.contains("group-label") ? "group" : "division" };
+    if (h && main().contains(h)) return { index: Number(h.closest(".section").dataset.index), pinned: false, book: h.tagName === "H1", line: h.tagName === "H1" ? "h1" : h.tagName === "H2" ? "h2" : h.tagName === "H3" ? "h3" : h.classList.contains("group-label") ? "group" : h.classList.contains("library-label") ? "library" : "division" };
     const pinned = scrollRef.current.pinned;
-    for (const k of settings.tapsToKeypad ? ["h3", "h2", "group", "h1", "division"] : ["h3", "h2", "h1"]) {   // with the keypad toggle, every pinned line is a target
+    for (const k of settings.tapsToKeypad ? ["h3", "h2", "group", "h1", "division", "library"] : ["h3", "h2", "h1"]) {   // with the keypad toggle, every pinned line is a target
       const slot = pinned?.[k];
       if (slot && pt.y >= slot.top - 4 && pt.y <= slot.top + slot.height + 4) return { index: slot.index, pinned: true, book: k === "h1", line: k };
     }
@@ -704,11 +706,11 @@ export default function App() {
 
   // with "Taps open the keypad" on, a tap that would open the rail or the grid opens the keypad at that book instead
   const keysApi = useRef(null);
-  // `line`: which level to open at (the tapped line's: division → the divisions, h1 → the books, group → the groups, else the chapter pad)
+  // `line`: which level to open at (the tapped line's: library → the shelves, division → the divisions, h1 → the books, group → the groups, else the chapter pad)
   const openKeysFor = (bookId, line = "h3") => {
     if (!settings.tapsToKeypad || settings.bottomView !== "buttons" || !keysApi.current) return false;
     setFocus(null); setHole(null); setNav(null);
-    keysApi.current.open(bookId, line === "division" ? "div" : line === "h1" ? "book" : line === "group" ? "group" : "chapter");
+    keysApi.current.open(bookId, line === "library" ? "lib" : line === "division" ? "div" : line === "h1" ? "book" : line === "group" ? "group" : "chapter");
     return true;
   };
   const openNavAt = (y) => {

@@ -6,6 +6,18 @@ the four Gospels, and from the public-domain Berean Standard Bible for the
 other 62 books (`server/data/headings.json`, about 3,000 in all). Each heading
 gets a small icon chosen by keyword (`client/src/icons.jsx`).
 
+After the Bible come the other shelves of the library, on the same page
+(`server/data/library/<shelf>.json`, loaded in the order in `server/gospels.js`):
+a few public-domain books from Project Gutenberg, some Wikipedia articles
+(CC BY-SA), a small recipe collection and a sample reader's journal. Every
+shelf is divisions of books, as the Bible is; a book's chapters may carry a
+title (an article's section, a story's chapter, a recipe, a day), which is
+shown as the chapter's group label. The shelf is the level above the
+division everywhere: a label in the text, a line in the pinned stack, the
+first level of the keypad, a row of the button keypad and a heading over the
+tiles of the book view. The Gutenberg and Wikipedia files are built by a
+script from the sources; the recipes and journal are written by hand.
+
 - **Frontend:** React + Vite
 - **Backend:** Express serving the text from bundled JSON (`server/data/kjv`,
   one file per book, order from `server/data/Books.json`), gzip-compressed

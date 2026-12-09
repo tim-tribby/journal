@@ -41,6 +41,7 @@ const CELL = 40, G4 = 4, HDR = 30, GRP = 14, ROW = 34; // stage 2: icon grid, na
 const BOOK_HDR = 64;                                     // book name above a book's first group
 const OUT_H = 34, OUT_BOOK_H = 52, OUT_DIV_H = 40;       // rows: group / book / division heading
 const CHIP_H = 28, CHIP_GAP = 4, TILE_PAD = 10;            // division tiles with book names (quiet)
+const LIB_H = 44;                                          // the shelf's name over the first of its tiles
 const TRAIL = 0.14;
 
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
@@ -167,12 +168,17 @@ export default function Peek({ peek, keepBand = false, sections, groups, books, 
     const name = b.division?.name ?? "Other";
     const last = divisions[divisions.length - 1];
     const entry = { id: b.id, name: b.name, g: groups.findIndex((gr) => gr.bookId === b.id), chapters: b.chapters.length };
-    if (last && last.name === name) last.books.push(entry); else divisions.push({ name, icon: b.division?.icon, books: [entry] });
+    if (last && last.name === name) last.books.push(entry); else divisions.push({ name, icon: b.division?.icon, books: [entry], lib: b.library?.first ? b.library : null });   // the first division of a shelf carries the shelf
   }
   const chipW = (name) => Math.min(textWidth, 22 + name.length * 9);
   // One of several layouts for a division's books (settings → Books layout).
   // Each returns { rows: [[{...bk, x, w, (y, h, label, rot)}]], h, hdr }.
   const tileLayout = (d) => {
+    const t = tileLayout0(d); if (!d.lib) return t;
+    for (const r of t.rows) for (const bk of r) bk.y += LIB_H;      // room for the shelf's name above the division's
+    return { ...t, h: t.h + LIB_H, hdr: t.hdr + LIB_H };
+  };
+  const tileLayout0 = (d) => {
     const hdr = OUT_DIV_H;
     if (bookLayout === "columns") {          // three columns: left / centre / right aligned, filled down each column
       const n = d.books.length, per = Math.ceil(n / 3), colW = textWidth / 3, rowH = 24;
@@ -427,7 +433,8 @@ export default function Peek({ peek, keepBand = false, sections, groups, books, 
       ))}
       {tileRows.map(({ d, rows, b }) => (
         <div key={`t${d}`} className={`peek-tile layout-${bookLayout} ${d === dCur ? "current" : ""}`} style={{ width: b.w, height: b.h, transform: `translate(${b.x + tilesInX + outX}px, ${b.y + scroll}px)`, opacity: t23 * (1 - out) }}>
-          <div className="peek-tile-head">{divisions[d].icon && <Icon name={divisions[d].icon} />}<span>{divisions[d].name}</span></div>
+          {divisions[d].lib && <div className="peek-lib-head"><Icon name={divisions[d].lib.icon ?? "book"} /><span>{divisions[d].lib.name}</span></div>}
+          <div className="peek-tile-head" style={divisions[d].lib ? { top: LIB_H } : undefined}>{divisions[d].icon && <Icon name={divisions[d].icon} />}<span>{divisions[d].name}</span></div>
           {rows.map((row) => row.map((bk) => (
             <button type="button" key={bk.id} data-outline={`chip:${bk.id}`}
               className={`peek-chip ${bk.cls ?? ""} ${bk.id === cur.bookId ? "current" : ""} ${isLit("outline", `chip:${bk.id}`) ? "lit" : ""}`}

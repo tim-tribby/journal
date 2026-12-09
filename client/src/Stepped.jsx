@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { Icon, iconFor, bookIcon } from "./icons.jsx";
 import { useCurrentSection, useDivisions } from "./Keypad.jsx";
 // the divisions drawn as the spines of books on a shelf: muted bindings in the picture's tones, with a short name on each
-const TILE_NAME = { "Pentateuch": "Law", "Historical Books": "History", "Wisdom and Poetry": "Poetry", "Major Prophets": "Prophets", "Minor Prophets": "Minor", "Gospels": "Gospels", "Acts": "Acts", "Paul's Letters": "Paul", "General Letters": "Letters", "Revelation": "Rev." };
+const TILE_NAME = { "Pentateuch": "Law", "Historical Books": "History", "Wisdom and Poetry": "Poetry", "Major Prophets": "Prophets", "Minor Prophets": "Minor", "Gospels": "Gospels", "Acts": "Acts", "Paul's Letters": "Paul", "General Letters": "Letters", "Revelation": "Rev.",
+  "Scripture and History": "History", "Food and Nature": "Food", "Everyday Cooking": "Everyday", "Sweets and Baking": "Sweets", "Notebook 2026": "2026" };
 const TILE_COLOR = ["#857866", "#6b7e78", "#86707a", "#6d7585", "#a8b5a0", "#788590", "#8e8577", "#7b7489", "#6e8177", "#8a7a6d"];
 
 // The keypad one level at a time, like a phone's 12-key pad: first the
-// divisions of the Bible, then the books of the one you picked, then (with the
+// shelves of the library (the Bible, books, Wikipedia, recipes, the journal),
+// then the divisions of the shelf you picked (a shelf with a single division
+// skips to its books), then the books of the one you picked, then (with the
 // groups toggle on) the groups of that book, then a number pad to type the
 // chapter. Each level is a grid of big keys with icons and names, four rows
 // tall whatever it holds (a level with more than twelve keys goes four across). Nothing is
@@ -19,20 +22,21 @@ const TILE_COLOR = ["#857866", "#6b7e78", "#86707a", "#6d7585", "#a8b5a0", "#788
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export default function Stepped({ clockApi, api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter, onArrive }) {
-  const { divisions, bookStart } = useDivisions(books, sections);
+  const { divisions, libraries, bookStart } = useDivisions(books, sections);
   const cur = useCurrentSection(sections, mainRef, scrollRef);   // only to know there is a page to stand on
-  const [pick, setPick] = useState({ level: "div", div: null, book: null });   // the path chosen so far (names / ids) and the level on show
+  const START = { level: "lib", lib: null, div: null, book: null };
+  const [pick, setPick] = useState(START);                   // the path chosen so far (ids / names) and the level on show
   const [typed, setTyped] = useState(0);                     // the chapter number being typed, 0 while none is
   const [arrival, setArrival] = useState(null);              // the place just arrived at: its name floats down from the card to the top of the dial, then fades
   useEffect(() => { if (!arrival) return; const id = setTimeout(() => setArrival(null), 3600); return () => clearTimeout(id); }, [arrival]);
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);              // the pad is sliding away; it unmounts when the slide ends
   const close = () => { if (open) setLeaving(true); };
-  // opened from a tap on the page, at the tapped line's level: the divisions, that book's division, its groups, or its chapter pad
+  // opened from a tap on the page, at the tapped line's level: the shelves, that book's shelf's divisions, its division's books, its groups, or its chapter pad
   if (api) api.current = { open: (bookId, at = "chapter") => {
-    const b = (books ?? []).find((x) => x.id === bookId), d = b && divisions.find((x) => x.books.includes(b));
-    const level = !d || at === "div" ? "div" : at === "book" ? "book" : at === "group" && showGroups ? "group" : "chapter";
-    setPick(level === "div" ? { level, div: null, book: null } : { level, div: d.name, book: level === "book" ? null : b.id });
+    const b = (books ?? []).find((x) => x.id === bookId), d = b && divisions.find((x) => x.books.includes(b)), l = d && libraries.find((x) => x.divisions.includes(d));
+    const level = !d || at === "lib" ? "lib" : at === "div" ? "div" : at === "book" ? "book" : at === "group" && showGroups ? "group" : "chapter";
+    setPick(level === "lib" ? START : { level, lib: l?.id ?? null, div: level === "div" ? null : d.name, book: level === "div" || level === "book" ? null : b.id });
     setLeaving(false); setOpen(true);
   } };
   // swipe the pad down, or off to the right, to dismiss it: it follows the finger on whichever axis the drag starts along, and goes if let go far enough
@@ -80,17 +84,21 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
     </button>
   </>);
+  const lib = libraries.find((l) => l.id === pick.lib) ?? null;
   const div = divisions.find((d) => d.name === pick.div) ?? null;
   const book = books.find((b) => b.id === pick.book) ?? null;
-  const level = pick.level === "div" || (pick.level !== "div" && !div) ? "div" : (pick.level === "chapter" || pick.level === "group") && !book ? "book" : pick.level;
+  const level = pick.level === "lib" || !lib ? "lib" : pick.level === "div" || !div ? "div" : (pick.level === "chapter" || pick.level === "group") && !book ? "book" : pick.level;
 
-  const goDiv = (d) => { setPick({ level: "book", div: d.name, book: null }); onSection?.(bookStart.get(d.books[0].id) ?? 0); };
-  const goBook = (b) => { setPick({ level: showGroups ? "group" : "chapter", div: div.name, book: b.id }); onSection?.(bookStart.get(b.id) ?? 0); };
+  const goLib = (l) => { setPick(l.divisions.length === 1 ? { level: "book", lib: l.id, div: l.divisions[0].name, book: null } : { level: "div", lib: l.id, div: null, book: null }); onSection?.(bookStart.get(l.divisions[0].books[0].id) ?? 0); };   // one division only: straight to its books
+  const goDiv = (d) => { setPick({ level: "book", lib: lib.id, div: d.name, book: null }); onSection?.(bookStart.get(d.books[0].id) ?? 0); };
+  const goBook = (b) => { setPick({ level: showGroups ? "group" : "chapter", lib: lib.id, div: div.name, book: b.id }); onSection?.(bookStart.get(b.id) ?? 0); };
   const goGroup = (g) => { setPick({ ...pick, level: "chapter" }); onSection?.(g.start); };
 
   let keys = [];
-  if (level === "div") {
-    keys = divisions.map((d, i) => ({ key: d.name, label: TILE_NAME[d.name.replace(/^The /, "")] ?? d.name.replace(/^The /, ""), tile: TILE_COLOR[i % TILE_COLOR.length], go: () => goDiv(d) }));   // the divisions as book spines: a muted colour each, a short name, no icon
+  if (level === "lib") {
+    keys = libraries.map((l) => ({ key: l.id, icon: l.icon, label: l.name.replace(/^The /, ""), go: () => goLib(l) }));   // the shelves: an icon and a name each
+  } else if (level === "div") {
+    keys = lib.divisions.map((d) => ({ key: d.name, label: TILE_NAME[d.name.replace(/^The /, "")] ?? d.name.replace(/^The /, ""), tile: TILE_COLOR[divisions.indexOf(d) % TILE_COLOR.length], go: () => goDiv(d) }));   // the shelf's divisions as book spines: a muted colour each, a short name, no icon
   } else if (level === "book") {
     keys = div.books.map((b) => ({ key: b.id, icon: bookIcon(b.id), label: b.name, go: () => goBook(b) }));
   } else {
@@ -98,7 +106,7 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
       keys = groups.map((g, i) => [g, i]).filter(([g]) => g.bookId === book.id).map(([g, i]) => ({ key: g.key, icon: iconFor(g.name), label: g.name, go: () => goGroup(g) }));
     } else {
       const maxCh = book.chapters.length;
-      const send = (n) => { setTyped(0); if (n > 0) { onChapter?.(book.id, clamp(n, 1, maxCh)); onArrive?.(book.id, clamp(n, 1, maxCh)); setArrival({ text: `${book.name} ${clamp(n, 1, maxCh)}`, at: Date.now() }); close(); setPick({ level: "div", div: null, book: null }); } };   // arrived: the pad goes away and starts over from the Bible next time
+      const send = (n) => { setTyped(0); if (n > 0) { onChapter?.(book.id, clamp(n, 1, maxCh)); onArrive?.(book.id, clamp(n, 1, maxCh)); setArrival({ text: `${book.name} ${clamp(n, 1, maxCh)}`, at: Date.now() }); close(); setPick(START); } };   // arrived: the pad goes away and starts over from the shelves next time
       const type = (d) => { const n = typed * 10 + d; if (n === 0) return; if (n * 10 > maxCh) send(n); else setTyped(n); };
       const digit = (d) => ({ key: d, label: String(d), big: true, go: () => type(d) });
       keys = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(digit);
@@ -107,8 +115,8 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   }
   return (<>
     {/* where we are going, floating above the card's top right corner, outside it: it fills in as the levels are picked through */}
-    <div className={`steps-where-to ${level === "div" ? "ask" : ""} ${leaving ? "leaving" : ""}`} aria-live="polite">
-      {level === "div" ? "Where to?" : level === "book" ? <>{(div?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "group" ? <>{book?.name} <i>›</i></> : <>{book?.name} {typed ? <b>{typed}</b> : <i>…</i>}</>}
+    <div className={`steps-where-to ${level === "lib" ? "ask" : ""} ${leaving ? "leaving" : ""}`} aria-live="polite">
+      {level === "lib" ? "Where to?" : level === "div" ? <>{(lib?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "book" ? <>{(div?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "group" ? <>{book?.name} <i>›</i></> : <>{book?.name} {typed ? <b>{typed}</b> : <i>…</i>}</>}
     </div>
     <div ref={rootRef} className={`keys steps ${besidePad ? "beside-pad" : ""} ${leaving ? "leaving" : ""}`}
       onPointerDown={swipeDown} onPointerMove={swipeMove} onPointerUp={(e) => swipeUp(e, false)} onPointerCancel={(e) => swipeUp(e, true)}
