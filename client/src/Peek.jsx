@@ -38,7 +38,7 @@ export function nearestStage(dx, vw, skipCards = false, skipAll = false) {
 
 const CARD_GAP = 52, H1 = 168, G1 = 8, HH1 = 30;  // stage 1: cards (a 40px head under 8px, then five lines of 23.2px) + group heading slots
 const CELL = 40, G4 = 4, HDR = 30, GRP = 14, ROW = 34; // stage 2: icon grid, named current row
-const BOOK_HDR = 64, BLURB_H = 52;                       // book name above a book's first group; a whole book's two lines of text under its name                                     // book name above a book's first group
+const BOOK_HDR = 64, BLURB_H = 118;                      // book name above a book's first group; a whole book's five lines of text (23.2px each, plus 2px) under its name                                     // book name above a book's first group
 const OUT_H = 34, OUT_BOOK_H = 52, OUT_DIV_H = 40;       // rows: group / book / division heading
 const CHIP_H = 28, CHIP_GAP = 4, TILE_PAD = 10;            // division tiles with book names (quiet)
 const LIB_H = 44;                                          // the shelf's name over the first of its tiles
