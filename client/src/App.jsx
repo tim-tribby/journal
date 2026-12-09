@@ -82,7 +82,7 @@ function flatten(books, byChapter = false) {
             bookId: b.id, bookName: b.name, chapter: c.chapter,
             firstOfBook: ci === 0 && vi === 0, firstOfChapter: vi === 0,
             firstOfDivision: ci === 0 && vi === 0 && !!b.division?.first, divisionName: b.division?.name ?? null,
-            firstOfLibrary: ci === 0 && vi === 0 && !!b.library?.first, libraryName: b.library?.name ?? null,
+            firstOfLibrary: ci === 0 && vi === 0 && !!b.library?.first, libraryName: b.library?.name ?? null, library: b.library?.id ?? "bible",
             heading: byChapter ? null : v.heading ?? null, num: byChapter ? c.chapter : null,
             chapterTitle: vi === 0 && !b.groups?.length ? c.title ?? null : null,   // a titled chapter: its number and name share one heading row
             verses: [], refs: [], gidx: groups.length - 1,
@@ -151,7 +151,7 @@ const Section = memo(function Section({ s, i, parts, holeRef, holeOffset, holeNo
         {s.verses.map((v) => (
           <Fragment key={v.verse}>
           <span className="verse" id={`v-${v.ref}`} data-ref={v.ref}>
-            {showNumbers && <sup>{v.verse}</sup>}
+            {showNumbers && s.library === "bible" && <sup>{v.verse}</sup>}   {/* verse numbers are the Bible's; the shelves' books show none */}
             <VerseBody
               text={v.text}
               parts={parts?.[v.ref] ?? null}

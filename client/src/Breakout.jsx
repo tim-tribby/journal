@@ -331,7 +331,7 @@ export default function Breakout({ brk, model, section, api, onExit, onScrollBy,
 
   const rowProps = { section, byVerse, textLeft, textWidth, onPickVerse };
   return (
-    <div className={`breakout ${brk.released ? "scrollable" : ""}`} ref={stageRef}
+    <div className={`breakout ${brk.released ? "scrollable" : ""} ${section.library !== "bible" ? "no-nums" : ""}`} ref={stageRef}
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}>
       <div className="bk-bg" ref={bgRef} />
       <div className="bk-origins" ref={origRef} />

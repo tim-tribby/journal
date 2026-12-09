@@ -481,6 +481,7 @@ main.body-scroll { cursor: grab; }
 .bk-head { font: 600 14px/1.2 "Inter", system-ui, sans-serif; color: #d6d8d8; margin-bottom: 14px; }
 .bk-col.lines .bk-head { opacity: var(--t01); }
 .bk-verse { position: relative; display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.breakout.no-nums .bk-num { visibility: hidden; }   /* no verse numbers outside the Bible (kept in the layout: the rows are measured with them) */
 .bk-num { position: absolute; left: -30px; top: 7px; width: 22px; font: 400 10px/normal "Inter", system-ui, sans-serif; color: #9aa0a1; text-align: right; }
 .bk-col.lines .bk-num { opacity: calc(var(--t01) * 2); }
 .bk-col.lines.has-nums .bk-num { opacity: 1; }
