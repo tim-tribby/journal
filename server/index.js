@@ -63,7 +63,7 @@ app.post("/api/journal", (req, res) => {
   try {
     const where = addEntry({ text, title, month, monthId, year });
     reloadShelves();
-    noStore(res); res.json(where);
+    noStore(res); res.json({ ...where, books: gospels.filter((b) => b.library.id === "journal") });   // the journal's books as they now stand, so the page patches them in without fetching the whole library
   } catch (e) { res.status(500).json({ error: String(e.message ?? e) }); }
 });
 

@@ -499,7 +499,7 @@ export default function App() {
   const [chests, setChests] = useState(false);
   // writing a journal entry: the blank page, and where to go once the entry is in the book
   const [writing, setWriting] = useState(false);
-  const writeArea = useRef(null), pendingJump = useRef(null);
+  const writeArea = useRef(null);
   const openWrite = () => { setFocus(null); setHole(null); setNav(null); flushSync(() => setWriting(true)); writeArea.current?.focus(); };   // focused in the tap itself, so the keyboard comes up
   const entryDate = new Date();
   const entryTitle = entryDate.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });   // "Wednesday 9 December", as the journal names its days
@@ -510,12 +510,15 @@ export default function App() {
     const body = { text, title: d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }), month: d.toLocaleDateString("en-GB", { month: "long", year: "numeric" }), monthId: `journal${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}`, year: d.getFullYear() };
     const res = await fetch("/api/journal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? `Could not save (${res.status})`);
-    const where = await res.json();
-    const fresh = await fetchGospels();
-    pendingJump.current = where;
-    setWriting(false); setBooks(fresh);
+    const { books: journal, ...where } = await res.json();
+    // the journal's books as they now stand go in where the shelf was (at the end if it is new); the page is laid out and
+    // put on the entry in the same frame the writing page goes, so nothing of the old place shows between
+    flushSync(() => setBooks((old) => { const rest = (old ?? []).filter((b) => b.library?.id !== "journal"), at = (old ?? []).findIndex((b) => b.library?.id === "journal"); return at < 0 ? [...rest, ...journal] : [...rest.slice(0, at), ...journal, ...rest.slice(at)]; }));
+    setNav(null); setFocus(null); setHole(null);
+    const el = document.getElementById(`${where.bookId}-${where.chapter}`);
+    if (el) scrollToEl(el);
+    setWriting(false);
   };
-  useEffect(() => { const p = pendingJump.current; if (!p || !books) return; pendingJump.current = null; requestAnimationFrame(() => jumpChapter(p.bookId, p.chapter)); }, [books]);   // eslint-disable-line react-hooks/exhaustive-deps                // the four chests of icons (from the settings)
   useEffect(() => { saveEvents(events); }, [events]);
   const clockApi = useRef(null);                              // the clock: its column of events (brought up by holding the keypad's plus), and word of an arrival
   const arrive = (bookId, chapter) => {
