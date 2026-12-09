@@ -389,7 +389,7 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
         return (
           <button type="button" key={`c${sec.key}`} data-index={i}
             className={`peek-item peek-card ${isCur ? "current" : ""} ${isCur && topMode ? "tm" : ""} ${isLit("section", i) ? "lit" : ""}`}
-            style={{ width: b.w, height: b.h, transform: `translate(${b.x + sx + (pickedIs(i) ? 0 : outX)}px, ${b.y + scroll}px)`, opacity: op * (1 - out) }}
+            style={{ width: b.w, height: b.h, transform: `translate(${b.x + sx + (pickedIs(i) ? 0 : outX)}px, ${b.y + scroll + (pickedIs(i) ? picked.nudge ?? 0 : 0)}px)`, opacity: op * (1 - out) }}
             onClick={(e) => onPick(i, e.currentTarget.getBoundingClientRect().top)}>
             <span className="peek-item-head" style={{ height: Math.min(b.h, 40) }}>
               {sec.chapterTitle

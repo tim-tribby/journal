@@ -678,7 +678,9 @@ export default function App() {
   // slide the cards/band back out to the left while the page comes in from
   // the right and fades up. `targetEl` lands at `landTop` (viewport px).
   // `slide`: the page comes in from the right (false: it fades up in place, under a card that stays put)
-  const leavePeek = (targetEl, landTop, picked, slide = true) => {
+  // `align`: { el, to }: once the page is placed (the scroll is whole pixels), the picked card is nudged by the fraction of a pixel
+  // between `el`'s top and `to`, so it sits exactly on the page's text and the fade shows no shift at all
+  const leavePeek = (targetEl, landTop, picked, slide = true, align = null) => {
     cancelAnimationFrame(peekAnim.current);
     const m = main();
     if (targetEl) {
@@ -686,6 +688,7 @@ export default function App() {
       scrollRef.current.scrollTo?.(want);
       dbg("leave", targetEl.id || targetEl.dataset.index, Math.round(want), scrollRef.current.y);
     }
+    if (align && picked) picked = { ...picked, nudge: align.el.getBoundingClientRect().top - align.to };
     const fromX = slide ? Math.max(40, Math.min(breakpoints(window.innerWidth, settings.skipCards || !!peek?.skip, !!peek?.skipAll)[1], peek?.dx ?? 160)) : 0;
     m.style.opacity = "0";
     scrollRef.current.x = fromX; scrollRef.current.apply?.();
@@ -711,7 +714,7 @@ export default function App() {
     const landTop = para
       ? (cardTop ?? 24) + 50 - (para.getBoundingClientRect().top - el.getBoundingClientRect().top)
       : (cardTop ?? 24) + 8;
-    leavePeek(el, landTop, { kind: "section", index: i }, !onCards);
+    leavePeek(el, landTop, { kind: "section", index: i }, !onCards, para ? { el: para, to: (cardTop ?? 24) + 50 } : null);
   };
   const peekPickBook = (bookId) => {
     leavePeek(document.getElementById(bookId), 24, { kind: "book", id: bookId });
