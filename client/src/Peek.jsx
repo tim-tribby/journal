@@ -46,7 +46,7 @@ const TRAIL = 0.14;
 
 const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
 const ease = (t) => { t = clamp01(t); return 1 - Math.pow(1 - t, 3); };
-const sectionTitle = (s) => s.heading ?? `${s.bookName} ${s.chapter}`;
+const sectionTitle = (s) => s.heading ?? s.chapterTitle ?? `${s.bookName} ${s.chapter}`;   // a titled chapter is named by its title, not "Book N"
 // In chapter mode the item's mark is its number instead of an icon.
 const Mark = ({ sec }) => (sec.num != null ? <span className="peek-num">{sec.num}</span> : <Icon name={iconFor(sectionTitle(sec))} />);
 const sectionBlurb = (s) => s.verses.map((v) => v.text).join(" ").slice(0, 220);
@@ -101,18 +101,19 @@ export default function Peek({ peek, keepBand = false, sections, groups, books, 
   const slotOfGroup = (g) => groups[g].start + g;
   const slotCur = slotOfItem(index);
   const headerSlots = new Set();
-  for (let g = Math.max(0, cur.gidx - 40); g < Math.min(groups.length, cur.gidx + 40); g++) headerSlots.add(slotOfGroup(g));
+  const titledSlots = new Set();   // a titled chapter's group has no heading row of its own: its card carries the name
+  for (let g = Math.max(0, cur.gidx - 40); g < Math.min(groups.length, cur.gidx + 40); g++) (groups[g].titled ? titledSlots : headerSlots).add(slotOfGroup(g));
   const L1box = new Map();
   {
     let bottom = winTop - CARD_GAP;
     for (let slot = slotCur - 1, n = 0; slot >= 0 && n < 40; slot--, n++) {
-      const h = headerSlots.has(slot) ? HH1 : H1;
-      L1box.set(slot, { x: textLeft, y: bottom - h, w: textWidth, h }); bottom -= h + G1;
+      const h = headerSlots.has(slot) ? HH1 : titledSlots.has(slot) ? 0 : H1;
+      L1box.set(slot, { x: textLeft, y: bottom - h, w: textWidth, h }); bottom -= h ? h + G1 : 0;
     }
     let top = winBottom + 18;
     for (let slot = slotCur + 1, n = 0; n < 40; slot++, n++) {
-      const h = headerSlots.has(slot) ? HH1 : H1;
-      L1box.set(slot, { x: textLeft, y: top, w: textWidth, h }); top += h + G1;
+      const h = headerSlots.has(slot) ? HH1 : titledSlots.has(slot) ? 0 : H1;
+      L1box.set(slot, { x: textLeft, y: top, w: textWidth, h }); top += h ? h + G1 : 0;
     }
   }
   const L1 = (i) => (i === index
@@ -248,7 +249,7 @@ export default function Peek({ peek, keepBand = false, sections, groups, books, 
   if (s < 2 && !skipCards) {
     // swipe-from-the-top: the pinned stack owns the top, so nothing stacks above the current item
     for (let i = lo; i <= hi; i++) { if (topMode && i < index) continue; const b = L1(i); if (onScreen(b)) cards.push({ i, b }); }
-    for (let g = gLo; g <= gHi; g++) { if (topMode && slotOfGroup(g) < slotCur) continue; const b = L1h(g); if (onScreen(b)) cardHeaders.push({ g, b }); }
+    for (let g = gLo; g <= gHi; g++) { if (groups[g].titled || (topMode && slotOfGroup(g) < slotCur)) continue; const b = L1h(g); if (onScreen(b)) cardHeaders.push({ g, b }); }
   }
   const lerpBox = (A, Bx, t) => ({ x: A.x + (Bx.x - A.x) * t, y: A.y + (Bx.y - A.y) * t, w: A.w + (Bx.w - A.w) * t, h: A.h + (Bx.h - A.h) * t });
   if (s > 1 && s < 3 && !skipAll) {

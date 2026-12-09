@@ -73,7 +73,7 @@ function flatten(books, byChapter = false) {
         // advance into the next group when its start verse is reached
         while (gi + 1 < defs.length && (c.chapter > defs[gi + 1].chapter || (c.chapter === defs[gi + 1].chapter && v.verse >= defs[gi + 1].verse))) {
           gi++;
-          groups.push({ key: `${b.id}:${gi}`, name: defs[gi].name, bookId: b.id, bookName: b.name, start: out.length, end: out.length - 1,
+          groups.push({ key: `${b.id}:${gi}`, name: defs[gi].name, bookId: b.id, bookName: b.name, start: out.length, end: out.length - 1, titled: !b.groups?.length && !!c.title,
             division: b.division ?? null, startsDivision: !!(b.division?.first && gi === 0), library: b.library ?? null });
         }
         if ((byChapter ? vi === 0 : v.heading) || !cur) {
@@ -84,6 +84,7 @@ function flatten(books, byChapter = false) {
             firstOfDivision: ci === 0 && vi === 0 && !!b.division?.first, divisionName: b.division?.name ?? null,
             firstOfLibrary: ci === 0 && vi === 0 && !!b.library?.first, libraryName: b.library?.name ?? null,
             heading: byChapter ? null : v.heading ?? null, num: byChapter ? c.chapter : null,
+            chapterTitle: vi === 0 && !b.groups?.length ? c.title ?? null : null,   // a titled chapter: its number and name share one heading row
             verses: [], refs: [], gidx: groups.length - 1,
             groupName: groups[groups.length - 1].name,
             firstOfGroup: groups[groups.length - 1].end < groups[groups.length - 1].start,
@@ -142,8 +143,9 @@ const Section = memo(function Section({ s, i, parts, holeRef, holeOffset, holeNo
       {s.firstOfLibrary && <div className="library-label">{s.libraryName}</div>}
       {s.firstOfDivision && <div className="division-label">{s.divisionName}</div>}
       {s.firstOfBook && <h1 id={s.bookId}>{s.bookName}</h1>}
-      {s.firstOfGroup && <div className="group-label">{s.groupName}</div>}
-      {s.firstOfChapter && byChapter && <h2>{s.chapter}</h2>}
+      {s.firstOfGroup && !s.chapterTitle && <div className="group-label">{s.groupName}</div>}
+      {s.chapterTitle && <div className="group-label titled"><span className="chapter-num">{s.chapter}</span>{s.chapterTitle}</div>}
+      {s.firstOfChapter && byChapter && !s.chapterTitle && <h2>{s.chapter}</h2>}
       {s.heading && <h3><Icon name={iconFor(s.heading)} />{s.heading}</h3>}
       <p>
         {s.verses.map((v) => (
