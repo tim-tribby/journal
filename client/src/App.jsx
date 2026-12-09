@@ -12,7 +12,7 @@ import Overlay from "./Overlay.jsx";
 import Hints from "./Hints.jsx";
 import NavRail from "./NavRail.jsx";
 import Hole from "./Hole.jsx";
-import Peek, { breakpoints, nearestStage } from "./Peek.jsx";
+import Peek, { breakpoints, nearestStage, stageOf } from "./Peek.jsx";
 import Settings, { loadSettings } from "./Settings.jsx";
 import Sticky from "./Sticky.jsx";
 import Chests from "./Chests.jsx";
@@ -675,7 +675,8 @@ export default function App() {
   // Leave the stage in reverse: position the real page under the stage, then
   // slide the cards/band back out to the left while the page comes in from
   // the right and fades up. `targetEl` lands at `landTop` (viewport px).
-  const leavePeek = (targetEl, landTop, picked) => {
+  // `slide`: the page comes in from the right (false: it fades up in place, under a card that stays put)
+  const leavePeek = (targetEl, landTop, picked, slide = true) => {
     cancelAnimationFrame(peekAnim.current);
     const m = main();
     if (targetEl) {
@@ -683,7 +684,7 @@ export default function App() {
       scrollRef.current.scrollTo?.(want);
       dbg("leave", targetEl.id || targetEl.dataset.index, Math.round(want), scrollRef.current.y);
     }
-    const fromX = Math.max(40, Math.min(breakpoints(window.innerWidth, settings.skipCards || !!peek?.skip, !!peek?.skipAll)[1], peek?.dx ?? 160));
+    const fromX = slide ? Math.max(40, Math.min(breakpoints(window.innerWidth, settings.skipCards || !!peek?.skip, !!peek?.skipAll)[1], peek?.dx ?? 160)) : 0;
     m.style.opacity = "0";
     scrollRef.current.x = fromX; scrollRef.current.apply?.();
     setPeek((p) => (p ? { ...p, leaving: true, leave: 0, picked } : p));
@@ -700,7 +701,14 @@ export default function App() {
   };
   const peekPick = (i, cardTop) => {
     const el = main().querySelector(`.section[data-index="${i}"]`);
-    leavePeek(el, (cardTop ?? 24) + 8, { kind: "section", index: i });
+    // from the cards: the picked card stays frozen and the page fades up under it, its heading centred on the card's head (32px below the card's top);
+    // only the blurb's trailing dots give way to the text. From the grid the page slides in from the right as before
+    const onCards = !!peek && !peek.skipAll && !peek.skip && !settings.skipCards && stageOf(peek.dx, window.innerWidth) < 1.5;
+    const head = onCards && el ? el.querySelector(".group-label, h2, h3") : null;
+    const landTop = head
+      ? (cardTop ?? 24) + 32 - (head.getBoundingClientRect().top - el.getBoundingClientRect().top + head.getBoundingClientRect().height / 2)
+      : (cardTop ?? 24) + 8;
+    leavePeek(el, landTop, { kind: "section", index: i }, !onCards);
   };
   const peekPickBook = (bookId) => {
     leavePeek(document.getElementById(bookId), 24, { kind: "book", id: bookId });
