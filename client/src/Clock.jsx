@@ -277,6 +277,10 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
 
   // the face's icon: the section being read, by its heading, or its group's name, or its book
   const cur = at ? sections[at.index] : null, faceIcon = cur ? (cur.heading ? iconFor(cur.heading) : cur.groupName ? iconFor(cur.groupName) : bookIcon(cur.bookId)) : "book";
+  // while the plus is held and the column of events is up, the button shows the clock instead: the time, the last hour's events as lines in from the rim at their minutes, and the hours' lines further in
+  const d = new Date(now), min = d.getMinutes() + d.getSeconds() / 60, hr = (d.getHours() % 12) + min / 60;
+  const hand = (deg, len, w) => <line x1="22" y1="22" x2={22 + len * Math.sin((deg * Math.PI) / 180)} y2={22 - len * Math.cos((deg * Math.PI) / 180)} strokeWidth={w} strokeLinecap="round" />;
+  const recent = places.filter((p) => now - p.at < H);
   const list = places.slice(0, Math.ceil(viewH() / PITCH));   // as many as reach the top of the screen
   // the rings, at the shape. Pressed, the radii shrink about the clock's centre. The marker (the item being read) is a
   // quarter-turn's half before each ring's top point at t = 0 (the corner's diagonal) and the middle of the screen at t = 1.
@@ -367,6 +371,16 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
       <button type="button" className="clock-face" aria-label="Current: the chapters most gone to">
         <span className="clock-face-ring" aria-hidden="true" />
         <Icon name={faceIcon} />
+        {stack && <svg className="clock-dial" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
+          {recent.map((p) => { const m = new Date(p.at), deg = (m.getMinutes() + m.getSeconds() / 60) * 6; return (
+            <g key={keyOf(p)} transform={`rotate(${deg} 22 22)`}><line x1="22" y1="1.5" x2="22" y2="5.5" className={`clock-event ${active === keyOf(p) ? "active" : ""}`} style={{ opacity: 0.12 + 0.88 * Math.pow(1 - (now - p.at) / H, 2) }} /></g>   /* a line in from the rim at the minute, brighter the nearer to now; lit while its line above is under the finger */
+          ); })}
+          {hours.map((p) => { const deg = (new Date(p.hour * H).getHours() % 12) * 30; return (
+            <g key={p.key} transform={`rotate(${deg} 22 22)`}><line x1="22" y1="13" x2="22" y2="16.5" className="clock-hourmark" /></g>   /* an hour's line, as far out as the hour hand's tip */
+          ); })}
+          <g className="clock-hands" stroke="currentColor">{hand(hr * 30, 9, 1.4)}{hand(min * 6, 14, 1)}</g>
+          <circle cx="22" cy="22" r="1.1" fill="currentColor" />
+        </svg>}
       </button>
     </div>
   );

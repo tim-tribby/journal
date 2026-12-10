@@ -629,6 +629,10 @@ main.body-scroll { cursor: grab; }
 }
 .clock-face-ring { position: absolute; inset: 5px; border-radius: 50%; border: 1.5px solid rgba(255, 233, 184, 0.45); box-shadow: 0 0 0 4px rgba(255, 233, 184, 0.06); pointer-events: none; }
 .clock-face .icon { width: 38px; height: 38px; pointer-events: none; stroke-width: 1.4; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+.clock-face .icon { transition: opacity 0.15s, transform 0.15s; }
+.clock.stacked .clock-face .icon { opacity: 0; transform: scale(0.8); }   /* held: the icon gives way to the clock */
+.clock-dial { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: #d3d6d2; animation: clock-dial-in 0.15s ease-out; }
+@keyframes clock-dial-in { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
 .clock-hourmark { stroke: #8c9a94; stroke-width: 0.8; stroke-linecap: round; }   /* the hours in a duller, cooler tone than the minutes */
 .clock-stack { position: relative; z-index: 1; display: flex; flex-direction: column-reverse; align-items: flex-end; align-self: flex-end; width: max-content; margin-bottom: 100px; padding: 6px 0 6px 10px; border-radius: 12px; background: rgba(43, 48, 49, 0.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); opacity: 0; pointer-events: none; }   /* the column starts clear of the rings' top at the screen edge, on one frosted panel that softens the page beneath all of it; the lines sit flush with the right edge of the clock, at the screen's edge */
 .clock.stacked .clock-stack { opacity: 1; }
