@@ -63,6 +63,7 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
 }
 :root {
   --pad-bottom: max(10px, env(safe-area-inset-bottom, 0px));   /* the keypad card's clearance from the bottom */
+}
 main { padding-top: calc(env(safe-area-inset-top, 0px) + 28px); padding-bottom: 100vh; }   /* room under the last section for it to land anywhere on the screen (a card picked near the end of the document) */
 .section h3 { display: flex; align-items: center; gap: 8px; }
 .section h3 .icon { flex: none; color: #9aa0a1; }
@@ -673,7 +674,6 @@ main.body-scroll { cursor: grab; }
 /* ---- the keypad as a card: it springs up from the bottom, inset from the screen's edges with rounded corners and a shadow, and the clock face rides up to sit on its top right corner like a crown ---- */
 .keys.steps, .steps-where-to, .steps-arrival {   /* the dial's own properties are set on these (see dial.js), so the card's foot is worked out here */
   --card-bottom: calc(var(--pad-bottom) + var(--dial-open, 0) * (var(--dial-top, 154px) + 10px - var(--pad-bottom)));   /* where the card's foot sits: on the bottom edge, or, as far as the strip is open, 10px above the strip */ --sat: env(safe-area-inset-top, 0px); }
-}
 .keys.steps {
   --pad-h: 268px; --pad-side: 10px;
   left: var(--pad-side); right: var(--pad-side); bottom: var(--card-bottom); height: var(--pad-h); z-index: 14;
