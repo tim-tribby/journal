@@ -172,6 +172,7 @@ export function verseAtY(mainEl, y) {
   const probeX = Math.min(window.innerWidth - 60, m.left + 120);
   for (const dx of [0, 40, 80, -40]) {
     const el = document.elementFromPoint(probeX + dx, y);
+    if (el && !mainEl.contains(el)) continue;   // something over the page (the peek's cards carry verses of their own): measure the page itself below
     const v = el?.closest?.(".verse");
     if (v) return v;
     const sec = el?.closest?.(".section");

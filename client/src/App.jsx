@@ -603,13 +603,14 @@ export default function App() {
   // (a book hit anchors on the section currently in view, not the book's first section)
   const hitOpts = (hh) => (hh.book ? { fromPinned: true, skipAll: true } : { index: hh.index, fromPinned: hh.pinned, skip: true });
 
-  const startPeek = (pt, anywhere = false, opts = {}) => {
-    if ((!anywhere && pt.x >= EDGE) || nav) return false;
+  // the peek's fields for the section under a point (or a given section): its band of text and where it sits on the screen
+  const peekFields = (pt, anywhere = false, opts = {}) => {
+    if ((!anywhere && pt.x >= EDGE) || nav) return null;
     const m = main().getBoundingClientRect();
     let meta;
     if (opts.index != null) meta = sectionMeta(main().querySelector(`.section[data-index="${opts.index}"]`));
     else meta = sectionMeta(verseAtY(main(), pt.y));
-    if (!meta) return false;
+    if (!meta) return null;
     let index = Number(meta.el.dataset.index), secEl = meta.el;
     let topMode = null;
     // "Swipe from the top": the pinned section is the current one and the band
@@ -645,19 +646,42 @@ export default function App() {
       winTop = pR.top + k0 * lh;
       winBottom = pR.top + k1 * lh;
     }
-    cancelAnimationFrame(peekAnim.current);
-    pendingPeek.current = { index, dx: 0, y: pt.y, mainRect: { left: m.left, width: m.width }, winTop, winBottom, textLeft: pR.left, textWidth: pR.width, released: false, topMode,
+    return { index, dx: 0, y: pt.y, mainRect: { left: m.left, width: m.width }, winTop, winBottom, textLeft: pR.left, textWidth: pR.width, released: false, topMode,
       stackBottom: pinned?.bottom ?? 0, skip: !!opts.skip, skipAll: !!opts.skipAll };
-    dbg("peek-ready", index, Math.round(winTop), Math.round(winBottom));
+  };
+  const startPeek = (pt, anywhere = false, opts = {}) => {
+    const f = peekFields(pt, anywhere, opts);
+    if (!f) return false;
+    cancelAnimationFrame(peekAnim.current);
+    peekLeaving.current = false;
+    pendingPeek.current = f;
+    dbg("peek-ready", f.index, Math.round(f.winTop), Math.round(f.winBottom));
     return true;
   };
+  // the dial under the peek: moving the page with it (a drag along a row, a tap on a chapter) moves the peek to the section
+  // now being read, keeping its stage. The peek's own leave scrolls the page too; that is not followed
+  const peekLeaving = useRef(false), peekFollow = useRef(0);
+  useEffect(() => {
+    scrollRef.current.onScrollPeek = () => {
+      if (!peekRef.current || peekRef.current.leaving || peekLeaving.current || peekFollow.current) return;
+      peekFollow.current = requestAnimationFrame(() => {
+        peekFollow.current = 0;
+        const p = peekRef.current; if (!p || p.leaving || peekLeaving.current) return;
+        const meta = sectionMeta(verseAtY(main(), viewH() * 0.45)); if (!meta) return;
+        const index = Number(meta.el.dataset.index); if (index === p.index) return;
+        const f = peekFields({ x: 0, y: viewH() * 0.45 }, true, { index, skip: p.skip, skipAll: p.skipAll }); if (!f) return;
+        setPeek((q) => (q && !q.leaving ? { ...q, ...f, dx: q.dx, x: q.x, y: q.y, released: q.released, dragging: q.dragging } : q));
+      });
+    };
+    return () => { scrollRef.current.onScrollPeek = null; cancelAnimationFrame(peekFollow.current); };
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const movePeek = (pt, dx) => {
     const pending = pendingPeek.current;
     if (pending) { pendingPeek.current = null; setFocus(null); setHole(null); setNav(null); setPeek(null); }
     setPeek((p) => (p ? { ...p, dx: Math.max(0, dx), y: pt.y, x: pt.x } : pending ? { ...pending, dx: Math.max(0, dx), y: pt.y, x: pt.x } : p));
   };
-  const peekDx = useRef(0);
-  useEffect(() => { peekDx.current = peek?.dx ?? 0; peekSkip.current = !!peek?.skip; peekSkipAll.current = !!peek?.skipAll; }, [peek]);
+  const peekDx = useRef(0), peekRef = useRef(null);
+  useEffect(() => { peekRef.current = peek; peekDx.current = peek?.dx ?? 0; peekSkip.current = !!peek?.skip; peekSkipAll.current = !!peek?.skipAll; }, [peek]);
   // Dragging on the released stage: horizontal moves between stages.
   const dragPeekX = (ddx, x, y) => setPeek((p) => (p ? { ...p, dx: Math.max(0, p.dx + ddx), x, y, dragging: true } : p));
   const peekSkip = useRef(false), peekSkipAll = useRef(false);
@@ -707,6 +731,7 @@ export default function App() {
   // between `el`'s top and `to`, so it sits exactly on the page's text and the fade shows no shift at all
   const leavePeek = (targetEl, landTop, picked, slide = true, align = null) => {
     cancelAnimationFrame(peekAnim.current);
+    peekLeaving.current = true;
     const m = main();
     if (targetEl) {
       const want = targetEl.getBoundingClientRect().top - m.getBoundingClientRect().top - landTop;

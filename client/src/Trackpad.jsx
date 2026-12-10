@@ -27,6 +27,7 @@ export default function Trackpad({ mainRef, scrollRef, onTap, hidden = false, re
     const el = mainRef.current;
     if (el) el.style.transform = `translate3d(${scrollRef.current.x || 0}px, ${-scrollRef.current.y}px, 0)`;
     scrollRef.current.onScroll?.(scrollRef.current.y);
+    scrollRef.current.onScrollPeek?.(scrollRef.current.y);
     scrollRef.current.onScrollDials?.(scrollRef.current.y);
     scrollRef.current.onScrollKeys?.(scrollRef.current.y);
     scrollRef.current.onScrollRing?.(scrollRef.current.y);
