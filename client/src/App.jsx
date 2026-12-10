@@ -7,6 +7,7 @@ import Trackpad from "./Trackpad.jsx";
 import Dials from "./Dials.jsx";
 import Keypad from "./Keypad.jsx";
 import Stepped from "./Stepped.jsx";
+import Dock from "./Dock.jsx";
 import { loadPlaces, savePlaces, withPlace, loadEvents, saveEvents, loadMinutes, saveMinutes } from "./Places.jsx";
 const TICK_MS = 200, REST_MS = 400, REST_SLOP = 2, FLASH_MS = 1500;   // the clock's minutes: how often a rest is credited, how long a stop takes to count as a rest, how far the scroll may drift and still be the same rest, how long a new line is lit   // the strip itself is hidden for now; the events show on the clock
 import Clock from "./Clock.jsx";
@@ -1075,6 +1076,7 @@ export default function App() {
       <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} hidden={settings.bodyScroll}
         redirect={(dy) => { if (!coverRef.current?.classList.contains("on")) return false; coverScrollBy(dy); return true; }} />
       {settings.bottomView === "dial" && <Dials sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} lockLanes={!!settings.dialLock} />}
+      {settings.bottomView === "buttons" && settings.keysStepped && <Dock events={events} sections={sections} books={books} hidden={!!nav || writing} onGo={(bookId, chapter) => { jumpChapter(bookId, chapter); arrive(bookId, chapter); }} />}
       {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} clockApi={clockApi} onArrive={arrive} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} onWrite={openWrite} />}
       {settings.bottomView === "buttons" && settings.keysStepped && <Clock api={clockApi} onOpenKeys={(bookId, at) => { if (!bookId || !keysApi.current) return; setFocus(null); setHole(null); setNav(null); keysApi.current.open(bookId, at); }} places={minutes} flash={lineFlash?.key ?? null} events={events} books={books} sections={sections} groups={groups} mainRef={mainRef} scrollRef={scrollRef} onChapter={jumpChapter} onGo={(p) => { if (p.y != null && scrollRef.current?.scrollTo) { setNav(null); setFocus(null); setHole(null); scrollRef.current.scrollTo(p.y); } else jumpChapter(p.bookId, p.chapter); }} hidden={!!nav} />}   /* the clock stays up through the peek */
       {settings.bottomView === "buttons" && !settings.keysStepped && <Keypad api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}

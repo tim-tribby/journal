@@ -697,10 +697,10 @@ main.body-scroll { cursor: grab; }
 
 /* ---- the clock steps aside while the card is up; the card says where we are going, and the name of the place floats down to the dial when we get there ---- */
 .clock { transition: opacity 0.22s, transform 0.22s; }
-.keys.steps ~ .clock { opacity: 0; transform: translateY(24px); visibility: hidden; transition: opacity 0.22s, transform 0.22s, visibility 0s 0.22s; }
-.keys.steps ~ .clock:not(.opening) .clock-face, .keys.steps ~ .clock:not(.opening) .clock-ring * { pointer-events: none; }   /* nothing of it takes a touch while the card is up: the keys under its old place do */
-.keys.steps ~ .clock.opening { opacity: 1; transform: none; visibility: visible; }   /* but an open strip stays: the card sits above it */
-.keys.steps.leaving ~ .clock { opacity: 1; transform: none; }
+.keys.steps ~ .clock, .dock ~ .clock { opacity: 0; transform: translateY(24px); visibility: hidden; transition: opacity 0.22s, transform 0.22s, visibility 0s 0.22s; }   /* and the same while the dock is up */
+.keys.steps ~ .clock:not(.opening) .clock-face, .keys.steps ~ .clock:not(.opening) .clock-ring *, .dock ~ .clock:not(.opening) .clock-face, .dock ~ .clock:not(.opening) .clock-ring * { pointer-events: none; }   /* nothing of it takes a touch while the card is up: the keys under its old place do */
+.keys.steps ~ .clock.opening, .dock ~ .clock.opening { opacity: 1; transform: none; visibility: visible; }   /* but an open strip stays: the card sits above it */
+.keys.steps.leaving ~ .clock, .dock.leaving ~ .clock { opacity: 1; transform: none; }
 .steps-where-to { position: absolute; z-index: 16; right: 16px; bottom: calc(var(--card-bottom) + 268px + 12px); max-width: calc(100% - 32px); box-sizing: border-box; pointer-events: none; font: 500 17px/1.2 "Inter", system-ui, sans-serif; color: #ffe9b8; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 5px 11px; border-radius: 12px; background: rgba(43, 48, 49, 0.72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); animation: steps-level 0.16s ease-out; }   /* the same pill the place's name floats down in */   /* above the card, at its right, over the page */
 .steps-where-to.leaving { opacity: 0; transition: opacity 0.1s; }
 .steps-where-to.ask { color: #8f9596; font-weight: 400; }
@@ -844,3 +844,33 @@ main.body-scroll { cursor: grab; }
   flex: 1; width: 100%; min-height: 0; box-sizing: border-box; margin: 0; padding: 0 20px calc(env(safe-area-inset-bottom, 0px) + 20px); border: 0; border-radius: 0; outline: 0; resize: none;
   background: transparent; color: #e2e2e2; caret-color: #ffe9b8; font: inherit; -webkit-appearance: none; appearance: none;   /* the page's own type, from the body */
 }
+
+/* ---- the dock: a thin bar at the foot of the page; a tap brings up a row of four large buttons, the chapters most gone to, like a phone's bottom row ---- */
+.dock-tab, .dock {   /* above the dial's strip when that is open, as the keypad card is */
+  --card-bottom: calc(var(--pad-bottom) + var(--dial-open, 0) * (var(--dial-top, 154px) + 10px - var(--pad-bottom)));
+}
+.dock-tab {
+  position: absolute; z-index: 13; left: 50%; bottom: calc(var(--card-bottom) - 6px); width: 96px; height: 28px; margin: 0 0 0 -48px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  display: flex; align-items: center; justify-content: center;
+}
+.dock-tab i { display: block; width: 56px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.4); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); transition: background 0.15s, width 0.15s; }
+.dock-tab:active i, .dock-tab.up i { background: rgba(255, 233, 184, 0.7); }
+.dock-tab.up { bottom: calc(var(--card-bottom) + 78px); z-index: 17; }   /* rides up to the dock's top lip, to pull it down by or tap it closed */
+.dock {
+  position: absolute; z-index: 13; left: 10px; right: 10px; bottom: var(--card-bottom); height: 104px; box-sizing: border-box; padding: 18px 8px 0;
+  border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.09); border-top-color: rgba(255, 255, 255, 0.16);
+  background: rgba(27, 32, 33, 0.9); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  font-family: "Inter", system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; touch-action: none;
+  animation: steps-pop-up 0.3s cubic-bezier(.2,.9,.3,1.08);
+}
+.dock.leaving { animation: steps-out 0.14s cubic-bezier(.4,0,.8,.4) forwards; pointer-events: none; }
+.dock-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; height: 78px; }
+.dock-key { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border: 0; padding: 0; margin: 0; background: none; color: #d6d8d8; cursor: pointer; -webkit-tap-highlight-color: transparent; min-width: 0; }
+.dock-cap { display: flex; align-items: center; justify-content: center; width: 54px; height: 54px; border-radius: 15px; background: rgba(255, 255, 255, 0.08); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45); color: #ffe9b8; transition: background 0.12s, transform 0.12s; }
+.dock-cap .icon { width: 28px; height: 28px; }
+.dock-key:active .dock-cap { background: rgba(255, 233, 184, 0.22); transform: scale(0.94); }
+.dock-key small { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px/13px "Inter", system-ui, sans-serif; color: #a3a9aa; letter-spacing: 0.01em; }
+.peek ~ .dock-tab, .peek ~ .dock { z-index: 26; }   /* in view over the peek like the dial and the plus */
+.dock-tab:has(~ .keys.steps), .dock:has(~ .keys.steps) { opacity: 0; pointer-events: none; transition: opacity 0.15s; }   /* out of the way while the keypad card is up */
+.dock ~ .steps-plus, .dock ~ .steps-write { opacity: 0; pointer-events: none; }   /* the plus and the pen step aside while the dock is up, as they do for the card */
+.dock.leaving ~ .steps-plus, .dock.leaving ~ .steps-write { opacity: 1; }
