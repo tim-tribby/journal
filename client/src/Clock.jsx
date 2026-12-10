@@ -1,9 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { verseAtY, viewH } from "./interaction/dom.js";
 import { setDial } from "./dial.js";
+import { Icon, iconFor, bookIcon } from "./icons.jsx";
 
-// A small clock in the bottom-right corner. Its face keeps the time, and the
-// events of the last hour are lines in from its rim at the minute they happened:
+// A round button in the bottom-right corner, where a clock once was: it shows
+// the icon of the section being read (its heading's, or its group's, or its
+// book's), and a tap on it brings up the dock of the chapters most gone to.
+// The clock's events are kept for the column above it: the
+// events of the last hour, and
 // a chapter arrived at through the keypad, or one read for a while. Nearer
 // the centre, as far out as the hour hand reaches, each past hour with any
 // reading has a line too, standing for the chapter that took most of it.
@@ -91,7 +95,7 @@ let ctx = null;                                               // book names are 
 const widthCache = new Map();
 const measure = () => { ctx ??= document.createElement("canvas").getContext("2d"); ctx.font = '500 10.5px "Inter", system-ui, sans-serif'; return (str) => { let v = widthCache.get(str); if (v == null) { v = ctx.measureText(str).width; widthCache.set(str, v); } return v; }; };
 
-export default function Clock({ api, onOpenKeys, places, flash = null, events = [], books, sections = [], groups = [], mainRef, scrollRef, onChapter, onGo, hidden = false }) {
+export default function Clock({ api, onOpenKeys, onFace, places, events = [], books, sections = [], groups = [], mainRef, scrollRef, onChapter, onGo, hidden = false }) {
   // the chapter being read and how far through it, kept up with the scroll
   const [at, setAt] = useState(null);                         // { bookId, chapter, frac }
   useEffect(() => {
@@ -255,8 +259,8 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
   const up = (e) => {
     const t = touch.current; if (!t || t.id !== e.pointerId) return; touch.current = null;
     setStack(false); setActive(null);   // the lines go the moment the finger lifts
-    if (!t.moved && e.type !== "pointercancel") animate(t.open ? { t: 0, press: 0 } : { t: 1, press: 0 }, t.open ? 300 : 420);   // a tap on the face opens the strip, or closes it when it is open
-    else animate({ press: 0 }, 150);
+    animate({ press: 0 }, 150);
+    if (!t.moved && e.type !== "pointercancel") onFace?.();   // a tap on the face brings up the dock (the rings open the strip)
   };
   // the chapter that took most of each of the last twelve hours: arrivals count a minute each plus the reading time that followed
   const hours = [];
@@ -271,9 +275,8 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
   useEffect(() => { setDial(dialTop, shape.t); }, [dialTop, shape.t]);   // and how far open the strip is, 0 to 1
   if (hidden) return null;
 
-  const d = new Date(now), min = d.getMinutes() + d.getSeconds() / 60, hr = (d.getHours() % 12) + min / 60;
-  const hand = (deg, len, w) => <line x1="22" y1="22" x2={22 + len * Math.sin((deg * Math.PI) / 180)} y2={22 - len * Math.cos((deg * Math.PI) / 180)} strokeWidth={w} strokeLinecap="round" />;
-  const recent = places.filter((p) => now - p.at < H);
+  // the face's icon: the section being read, by its heading, or its group's name, or its book
+  const cur = at ? sections[at.index] : null, faceIcon = cur ? (cur.heading ? iconFor(cur.heading) : cur.groupName ? iconFor(cur.groupName) : bookIcon(cur.bookId)) : "book";
   const list = places.slice(0, Math.ceil(viewH() / PITCH));   // as many as reach the top of the screen
   // the rings, at the shape. Pressed, the radii shrink about the clock's centre. The marker (the item being read) is a
   // quarter-turn's half before each ring's top point at t = 0 (the corner's diagonal) and the middle of the screen at t = 1.
@@ -361,18 +364,10 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
           </div>
         ); })}
       </div>
-      <div className="clock-face" aria-label="Clock">
-        <svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
-          {recent.map((p) => { const m = new Date(p.at), deg = (m.getMinutes() + m.getSeconds() / 60) * 6; return (
-            <g key={keyOf(p)} transform={`rotate(${deg} 22 22)`}><line x1="22" y1="1.5" x2="22" y2="5.5" className={`clock-event ${active === keyOf(p) ? "active" : ""} ${flash === keyOf(p) ? "flash" : ""}`} style={{ opacity: 0.12 + 0.88 * Math.pow(1 - (now - p.at) / H, 2) }} /></g>   /* a line in from the rim at the minute, brighter the nearer to now; lit while its line above is under the finger, and briefly when just made */
-          ); })}
-          {hours.map((p) => { const deg = (new Date(p.hour * H).getHours() % 12) * 30; return (
-            <g key={p.key} transform={`rotate(${deg} 22 22)`}><line x1="22" y1="13" x2="22" y2="16.5" className="clock-hourmark" /></g>   /* an hour's line, as far out as the hour hand's tip */
-          ); })}
-          <g className="clock-hands" stroke="currentColor">{hand(hr * 30, 9, 1.4)}{hand(min * 6, 14, 1)}</g>
-          <circle cx="22" cy="22" r="1.1" fill="currentColor" />
-        </svg>
-      </div>
+      <button type="button" className="clock-face" aria-label="Current: the chapters most gone to">
+        <span className="clock-face-ring" aria-hidden="true" />
+        <Icon name={faceIcon} />
+      </button>
     </div>
   );
 }

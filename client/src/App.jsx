@@ -522,6 +522,7 @@ export default function App() {
     setWriting(false);
   };
   useEffect(() => { saveEvents(events); }, [events]);
+  const dockApi = useRef(null);                               // the dock of the chapters most gone to, brought up by the round button at the corner
   const clockApi = useRef(null);                              // the clock: its column of events (brought up by holding the keypad's plus), and word of an arrival
   const arrive = (bookId, chapter) => {
     clockApi.current?.arrived?.();
@@ -1076,9 +1077,9 @@ export default function App() {
       <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} hidden={settings.bodyScroll}
         redirect={(dy) => { if (!coverRef.current?.classList.contains("on")) return false; coverScrollBy(dy); return true; }} />
       {settings.bottomView === "dial" && <Dials sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} lockLanes={!!settings.dialLock} />}
-      {settings.bottomView === "buttons" && settings.keysStepped && <Dock events={events} sections={sections} books={books} hidden={!!nav || writing} onGo={(bookId, chapter) => { jumpChapter(bookId, chapter); arrive(bookId, chapter); }} />}
+      {settings.bottomView === "buttons" && settings.keysStepped && <Dock api={dockApi} events={events} sections={sections} books={books} hidden={!!nav || writing} onGo={(bookId, chapter) => { jumpChapter(bookId, chapter); arrive(bookId, chapter); }} />}
       {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} clockApi={clockApi} onArrive={arrive} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} onWrite={openWrite} />}
-      {settings.bottomView === "buttons" && settings.keysStepped && <Clock api={clockApi} onOpenKeys={(bookId, at) => { if (!bookId || !keysApi.current) return; setFocus(null); setHole(null); setNav(null); keysApi.current.open(bookId, at); }} places={minutes} flash={lineFlash?.key ?? null} events={events} books={books} sections={sections} groups={groups} mainRef={mainRef} scrollRef={scrollRef} onChapter={jumpChapter} onGo={(p) => { if (p.y != null && scrollRef.current?.scrollTo) { setNav(null); setFocus(null); setHole(null); scrollRef.current.scrollTo(p.y); } else jumpChapter(p.bookId, p.chapter); }} hidden={!!nav} />}   /* the clock stays up through the peek */
+      {settings.bottomView === "buttons" && settings.keysStepped && <Clock api={clockApi} onFace={() => { setFocus(null); setHole(null); dockApi.current?.toggle(); }} onOpenKeys={(bookId, at) => { if (!bookId || !keysApi.current) return; setFocus(null); setHole(null); setNav(null); keysApi.current.open(bookId, at); }} places={minutes} events={events} books={books} sections={sections} groups={groups} mainRef={mainRef} scrollRef={scrollRef} onChapter={jumpChapter} onGo={(p) => { if (p.y != null && scrollRef.current?.scrollTo) { setNav(null); setFocus(null); setHole(null); scrollRef.current.scrollTo(p.y); } else jumpChapter(p.bookId, p.chapter); }} hidden={!!nav} />}   /* the clock stays up through the peek */
       {settings.bottomView === "buttons" && !settings.keysStepped && <Keypad api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
       <Settings settings={settings} onChange={setSettings} onResetSticky={() => scrollRef.current.stickyShrink?.reset()} onChests={() => setChests(true)} />
       {writing && <Write areaRef={writeArea} title={entryTitle} number={entryNumber} onClose={() => setWriting(false)} onSave={saveEntry} />}

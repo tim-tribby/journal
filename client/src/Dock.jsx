@@ -2,12 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useDial, dialVars } from "./dial.js";
 import { Icon, iconFor, bookIcon } from "./icons.jsx";
 
-// A thin bar at the foot of the page, like a phone's home bar. A tap on it brings
-// a dock up from the bottom: four large buttons in a row, like the bottom row of a
+// Brought up by the round button in the corner (the clock's old place), a dock
+// comes up from the bottom: four large buttons in a row, like the bottom row of a
 // phone, one for each of the four chapters most often gone to through the
 // keypad (ties go to the one gone to last). A tap on a button goes there and
-// counts as one more going; the dock is pulled down to close, or the bar tapped
-// again. It sits above the dial's strip when that is open, as the keypad card does.
+// counts as one more going; the dock is pulled down to close, or its grip tapped. It sits above the dial's strip when that is open, as the keypad card does.
 
 const pick = (events, sections, books) => {
   const tally = new Map();
@@ -18,7 +17,7 @@ const pick = (events, sections, books) => {
     .map((t) => ({ ...t, icon: icon.get(t.key), name: books.find((b) => b.id === t.bookId)?.name ?? t.bookName }));
 };
 
-export default function Dock({ events, sections, books, hidden = false, onGo }) {
+export default function Dock({ api, events, sections, books, hidden = false, onGo }) {
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const paths = useMemo(() => pick(events ?? [], sections ?? [], books ?? []), [events, sections, books]);
@@ -26,6 +25,7 @@ export default function Dock({ events, sections, books, hidden = false, onGo }) 
   const rootRef = useRef(null), drag = useRef(null), suppress = useRef(0);
   useEffect(() => { if (hidden) { setOpen(false); setLeaving(false); } }, [hidden]);
   const close = () => { if (open && !leaving) setLeaving(true); };
+  if (api) api.current = { toggle: () => { if (open) close(); else { setLeaving(false); setOpen(true); } }, close };
   const gone = () => { setLeaving(false); setOpen(false); };
   useEffect(() => { if (!leaving) return; const id = setTimeout(gone, 220); return () => clearTimeout(id); }, [leaving]);   // the slide's end unmounts it; a timer stands in should the animation's end never come
   // pulled down: the dock follows the finger, and goes if let go far or fast enough
@@ -48,13 +48,12 @@ export default function Dock({ events, sections, books, hidden = false, onGo }) 
   };
   if (hidden || !paths.length) return null;
   return (<>
-    <button type="button" className={`dock-tab ${open && !leaving ? "up" : ""}`} style={dv} aria-label={open ? "Close the dock" : "Open the dock"} aria-expanded={open}
-      onPointerDown={(e) => e.stopPropagation()} onClick={() => { if (open) close(); else { setLeaving(false); setOpen(true); } }}><i /></button>
     {open && (
       <div ref={rootRef} className={`dock ${leaving ? "leaving" : ""}`} style={dv} role="toolbar" aria-label="Most gone to"
         onPointerDown={down} onPointerMove={move} onPointerUp={(e) => up(e, false)} onPointerCancel={(e) => up(e, true)}
         onClickCapture={(e) => { if (performance.now() < suppress.current) { e.preventDefault(); e.stopPropagation(); } }}
         onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) gone(); }}>
+        <button type="button" className="dock-grip" aria-label="Close the dock" onClick={close}><i /></button>
         <div className="dock-row">
           {paths.map((p) => (
             <button key={p.key} type="button" className="dock-key" aria-label={`${p.name} ${p.chapter}`} onClick={() => { onGo?.(p.bookId, p.chapter); close(); }}>
