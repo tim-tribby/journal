@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { verseAtY, viewH } from "./interaction/dom.js";
+import { setDial } from "./dial.js";
 
 // A small clock in the bottom-right corner. Its face keeps the time, and the
 // events of the last hour are lines in from its rim at the minute they happened:
@@ -267,7 +268,7 @@ export default function Clock({ api, onOpenKeys, places, flash = null, events = 
   }
   // the top of the dial on the screen, up from the bottom edge: the outer ring's edge at rest, the strip's top edge when open, zoom and all; published for the plus above it (a hook, so it sits before the early return below)
   const dialTop = (() => { const { t, zoom } = shape, k = 1 + (zoom - 1) * t, pitch = ROW + (ROW1 - ROW) * t, chR = BOOK_R + pitch * (1 + t); return (BH - CY + chR + pitch / 2 - DROP * t) * k; })();
-  useEffect(() => { const st = document.documentElement.style; st.setProperty("--dial-top", `${dialTop.toFixed(1)}px`); st.setProperty("--dial-open", shape.t.toFixed(3)); }, [dialTop, shape.t]);   // and how far open the strip is, 0 to 1
+  useEffect(() => { setDial(dialTop, shape.t); }, [dialTop, shape.t]);   // and how far open the strip is, 0 to 1
   if (hidden) return null;
 
   const d = new Date(now), min = d.getMinutes() + d.getSeconds() / 60, hr = (d.getHours() % 12) + min / 60;

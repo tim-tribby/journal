@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useDial, dialVars } from "./dial.js";
 import { Icon, iconFor, bookIcon } from "./icons.jsx";
 import { useCurrentSection, useDivisions } from "./Keypad.jsx";
 // the divisions drawn as the spines of books on a shelf: muted bindings in the picture's tones, with a short name on each
@@ -77,6 +78,7 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   useEffect(() => { setTyped(0); }, [pick.level, pick.book]);
 
   const s = sections[cur];
+  const dv = dialVars(useDial());   // where the dial is: the buttons and the card sit above it
   if (hidden || !s || !books) return null;
   const dots = (
     <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
@@ -84,10 +86,10 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
     </svg>
   );
   if (!open) return (<>
-    {arrival && <div key={arrival.at} className="steps-arrival" aria-hidden="true">{arrival.text}</div>}
-    <button type="button" className="steps-open" aria-label="Keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setOpen(true); }}>{dots}</button>
-    {onWrite && <button type="button" className="steps-write" aria-label="Write in the journal" onPointerDown={(e) => e.stopPropagation()} onClick={onWrite}><Icon name="pen" /></button>}
-    <button type="button" className={`steps-plus ${holding ? "holding" : ""}`} aria-label="Open keypad" onPointerDown={plusDown} onPointerMove={plusMove} onPointerUp={plusUp} onPointerCancel={plusUp} onClick={(e) => { if (hold.current?.held) { e.preventDefault(); return; } setLeaving(false); setOpen(true); }}>
+    {arrival && <div key={arrival.at} className="steps-arrival" style={dv} aria-hidden="true">{arrival.text}</div>}
+    <button type="button" className="steps-open" style={dv} aria-label="Keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setOpen(true); }}>{dots}</button>
+    {onWrite && <button type="button" className="steps-write" style={dv} aria-label="Write in the journal" onPointerDown={(e) => e.stopPropagation()} onClick={onWrite}><Icon name="pen" /></button>}
+    <button type="button" className={`steps-plus ${holding ? "holding" : ""}`} style={dv} aria-label="Open keypad" onPointerDown={plusDown} onPointerMove={plusMove} onPointerUp={plusUp} onPointerCancel={plusUp} onClick={(e) => { if (hold.current?.held) { e.preventDefault(); return; } setLeaving(false); setOpen(true); }}>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
     </button>
   </>);
@@ -124,10 +126,10 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   }
   return (<>
     {/* where we are going, floating above the card's top right corner, outside it: it fills in as the levels are picked through */}
-    <div className={`steps-where-to ${level === "lib" ? "ask" : ""} ${leaving ? "leaving" : ""}`} aria-live="polite">
+    <div className={`steps-where-to ${level === "lib" ? "ask" : ""} ${leaving ? "leaving" : ""}`} style={dv} aria-live="polite">
       {level === "lib" ? "Where to?" : level === "div" ? <>{(lib?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "book" ? <>{(div?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "group" ? <>{book?.name} <i>›</i></> : <>{book?.name} {typed ? <b>{typed}</b> : <i>…</i>}</>}
     </div>
-    <div ref={rootRef} className={`keys steps ${besidePad ? "beside-pad" : ""} ${leaving ? "leaving" : ""}`}
+    <div ref={rootRef} className={`keys steps ${besidePad ? "beside-pad" : ""} ${leaving ? "leaving" : ""}`} style={dv}
       onPointerDown={swipeDown} onPointerMove={swipeMove} onPointerUp={(e) => swipeUp(e, false)} onPointerCancel={(e) => swipeUp(e, true)}
       onClickCapture={(e) => { if (performance.now() < suppress.current) { e.preventDefault(); e.stopPropagation(); } }}
       onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) gone(); }}>
