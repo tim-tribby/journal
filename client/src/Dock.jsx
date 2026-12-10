@@ -14,7 +14,7 @@ const pick = (events, sections, books) => {
   for (const e of events) { const k = `${e.bookId}-${e.chapter}`, t = tally.get(k) ?? { ...e, key: k, n: 0, at: 0 }; t.n += 1; t.at = Math.max(t.at, e.at); tally.set(k, t); }
   const icon = new Map();
   for (const s of sections) { const k = `${s.bookId}-${s.chapter}`; if (!icon.has(k)) icon.set(k, s.heading ? iconFor(s.heading) : s.groupName && s.firstOfGroup ? iconFor(s.groupName) : bookIcon(s.bookId)); }
-  return [...tally.values()].filter((t) => icon.has(t.key)).sort((a, b) => b.n - a.n || b.at - a.at).slice(0, 4)
+  return [...tally.values()].filter((t) => icon.has(t.key)).sort((a, b) => b.n - a.n || b.at - a.at).slice(0, 8)
     .map((t) => ({ ...t, icon: icon.get(t.key), name: books.find((b) => b.id === t.bookId)?.name ?? t.bookName }));
 };
 
