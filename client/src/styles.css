@@ -763,7 +763,7 @@ main.body-scroll { cursor: grab; }
 .trail-tags.holding .steps-node.last { color: #fff3d6; text-shadow: 0 0 14px rgba(255, 233, 184, 0.6); }
 
 /* the designs view: every design drawn on two sample paths on a swatch of page, the chosen one outlined */
-.trails-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.trails-list { flex: 1; min-height: 0; overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding-bottom: 20px; }
 .trails-item { flex: none; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.03); padding: 10px 12px 12px; cursor: pointer; }
 .trails-item.on { border-color: rgba(255, 233, 184, 0.45); background: rgba(255, 233, 184, 0.05); }
 .trails-head { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
