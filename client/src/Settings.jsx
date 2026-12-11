@@ -150,7 +150,7 @@ export default function Settings({ settings, onChange, onResetSticky, onChests, 
           <label className="settings-row">
             <span>
               <b>Skip the tiles</b>
-              <small>{settings.skipCards ? "The first drag goes straight to the icon grid." : "The first drag shows the neighbouring tiles first."}</small>
+              <small>{settings.skipCards ? "The first drag goes straight to the icon grid." : "The first drag shows the neighbouring tiles, the second the books."}</small>
             </span>
             <button type="button" role="switch" aria-checked={settings.skipCards} className={`switch ${settings.skipCards ? "on" : ""}`}
               onClick={() => toggle("skipCards")}>

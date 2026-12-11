@@ -16,13 +16,15 @@ import { viewH } from "./interaction/dom.js";
 // After release, dragging right/left on the stage moves between stages, and
 // dragging up/down scrolls.
 
+// The plain swipe has two stops past the page: the cards, then the division view; the icon grid (the chapters a
+// second time) is left out, the cards' leaving and the tiles' arriving playing together.
 // With `skipCards` the card stage is left out: the first drag goes straight
-// from the page to the icon grid.
+// from the page to the icon grid, and the grid is kept (page → grid → books).
 // `skipAll` goes from the page straight to the division view (books).
 export function breakpoints(vw, skipCards = false, skipAll = false) {
   const p1 = Math.round(vw * 0.4), st = Math.round(vw * 0.3);
   if (skipAll) return [0, p1];
-  return skipCards ? [0, p1, p1 + st] : [0, p1, p1 + st, p1 + 2 * st];
+  return [0, p1, p1 + st];
 }
 export function stageOf(dx, vw, skipCards = false, skipAll = false) {
   const B = breakpoints(vw, skipCards, skipAll), last = B.length - 1;
@@ -77,10 +79,13 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
   // `s` is the virtual stage the layouts are written against (1 = cards,
   // 2 = grid, 3 = tiles). Skipping cards shifts the real stage up by one so
   // the first drag plays "page slides away" and "grid arrives" together;
-  // skipping everything shifts by two (page → division view).
-  const s = skipAll ? real + 2 : skipCards ? real + 1 : real;
+  // skipping everything shifts by two (page → division view). The plain swipe
+  // skips the grid instead: past the cards the real stage runs 1→2 while the
+  // virtual one runs 1→3, and the two hand-offs (cards out, tiles in) play as one
+  const plain = !skipCards && !skipAll;
+  const s = skipAll ? real + 2 : skipCards ? real + 1 : real <= 1 ? real : 1 + 2 * (real - 1);
   const reveal = clamp01(real);
-  const t12 = ease(s - 1), t23 = ease(s - 2);
+  const t12 = plain ? ease(real - 1) : ease(s - 1), t23 = plain ? ease(real - 1) : ease(s - 2);
   const over = 0;
   const out = leaving ? leave : 0;
   const outX = -out * (textWidth + 40);
@@ -280,13 +285,13 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
   const gLo = gidx[lo], gHi = gidx[hi];
   const onScreen = (b) => b && b.y + scroll + b.h > -80 && b.y + scroll < vh + 80;
   const cards = [], cardHeaders = [], grid = [], gridHeaders = [], bookHeaders = [], blurbs = [];
-  if (s < 2 && !skipCards) {
+  if (plain ? real < 2 : s < 2 && !skipCards) {   // the cards, until they have left
     // swipe-from-the-top: the pinned stack owns the top, so nothing stacks above the current item
     for (let i = lo; i <= hi; i++) { if (topMode && i < index) continue; const b = L1(i); if (onScreen(b)) cards.push({ i, b }); }
     for (let g = gLo; g <= gHi; g++) { if (groups[g].whole || (topMode && slotOfGroup(g) < slotCur)) continue; const b = L1h(g); if (onScreen(b)) cardHeaders.push({ g, b }); }
   }
   const lerpBox = (A, Bx, t) => ({ x: A.x + (Bx.x - A.x) * t, y: A.y + (Bx.y - A.y) * t, w: A.w + (Bx.w - A.w) * t, h: A.h + (Bx.h - A.h) * t });
-  if (s > 1 && s < 3 && !skipAll) {
+  if (s > 1 && s < 3 && !skipAll && !plain) {   // the grid: not in the plain swipe
     for (let i = lo; i <= hi; i++) { const b = L4(i); if (onScreen(b)) grid.push({ i, b, inCur: gidx[i] === gc }); }
     for (let g = gLo; g <= gHi; g++) {
       const isCurBook = groups[g].bookId === cur.bookId;
@@ -301,7 +306,7 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
   const bookRows = [];
   if (s > 2) {
     const push = (kind, g, from, to) => { const b = s >= 3 || !from ? to : lerpBox(from, to, t23); if (onScreen(b)) bookRows.push({ kind, g, b, fresh: !from }); };
-    if (!(topMode && topMode.h1)) push("book", gb0, L4b(gb0), L6book);     // in top mode the pinned book name is the row
+    if (!(topMode && topMode.h1)) push("book", gb0, plain ? null : L4b(gb0), L6book);     // in top mode the pinned book name is the row; in the plain swipe there is no grid heading to come from, so it fades in
     // the book's sections are not listed here: the division tiles follow the band (or the name) directly
   }
   // Top mode: the pinned book and group labels, carried through the stages.
