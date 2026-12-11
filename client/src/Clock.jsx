@@ -265,11 +265,12 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
     const dx = e.clientX - t.x, dy = t.y - e.clientY;
     if (!t.moved && Math.hypot(dx, dy) > TAP_SLOP) { t.moved = true; animate({ press: 0 }, 150); if (dy > Math.abs(dx) && recentPaths.length) t.lifting = true; }
     if (t.lifting) {   // drawn up like a joystick: the rings stay and clip it; every LIFT_STEP of the finger's rise shows one path further back, the current one excluded
-      const paths = recentPaths.filter((p) => !(at && p.bookId === at.bookId && p.chapter === at.chapter)), max = paths.length * LIFT_PITCH;
+      t.paths ??= recentPaths.filter((p) => !(at && p.bookId === at.bookId && p.chapter === at.chapter));   // the column is fixed for the drag's length
+      const paths = t.paths, max = paths.length * LIFT_PITCH;
       let off = Math.max(0, dy) * LIFT_GAIN; if (off > max) off = max + (off - max) * 0.25;   // past the last disc the column gives only a little
       t.k = Math.min(paths.length, Math.max(0, Math.round(off / LIFT_PITCH)));
       if (t.k !== (t.kLast ?? 0)) { haptic(); t.kLast = t.k; }
-      setLift({ off, k: t.k, settle: false });
+      setLift({ off, k: t.k, paths, settle: false });
       return;
     }
     enter(under(e.clientX, e.clientY));
@@ -278,10 +279,10 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
     const t = touch.current; if (!t || t.id !== e.pointerId) return; touch.current = null;
     setStack(false); setActive(null);   // the lines go the moment the finger lifts
     animate({ press: 0 }, 150);
-    if (t.lifting) {   // let go: the button springs home, and the path it showed is gone to
-      setLift({ off: 0, k: 0, settle: true }); setTimeout(() => setLift((l) => (l?.settle ? null : l)), 220);
-      const paths = recentPaths.filter((p) => !(at && p.bookId === at.bookId && p.chapter === at.chapter)), p = paths[t.k - 1];
-      if (p && e.type !== "pointercancel") onGo?.({ bookId: p.bookId, chapter: p.chapter });
+    if (t.lifting) {   // let go: the disc nearest the centre settles there, and the page goes to its path; the column is let go of once the page is there (see below), the disc then being the current one
+      const paths = t.paths ?? [], p = e.type !== "pointercancel" ? paths[t.k - 1] : null;
+      if (p) { setLift({ off: t.k * LIFT_PITCH, k: t.k, paths, settle: true, target: p }); onGo?.({ bookId: p.bookId, chapter: p.chapter }); }
+      else { setLift({ off: 0, k: 0, paths, settle: true }); }
       return;
     }
     if (!t.moved && e.type !== "pointercancel") onFace?.();   // a tap on the face brings up the dock (the rings open the strip)
@@ -303,8 +304,15 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   const cur = at ? sections[at.index] : null, faceIcon = cur ? (cur.heading ? iconFor(cur.heading) : cur.groupName ? iconFor(cur.groupName) : bookIcon(cur.bookId)) : "book";
   // drawn up: a column of discs, the current one at the top and the paths before it below, one full disc each, moves up under the
   // hub's clip, so the next disc comes into view from below as the one above leaves; the finger's rise is doubled into the column's travel
-  const liftPaths = lift ? recentPaths.filter((p) => !(at && p.bookId === at.bookId && p.chapter === at.chapter)) : [];
-  const liftPx = lift?.off ?? 0, liftPath = lift && lift.k > 0 ? liftPaths[lift.k - 1] : null;
+  const liftPaths = lift?.paths ?? [];
+  const liftPx = lift?.off ?? 0, liftPath = lift && lift.k > 0 && !lift.settle ? liftPaths[lift.k - 1] : null;
+  // settling: the column is let go of (and drawn afresh with the current disc at the top, the same picture) once the page is at the chosen path, or the spring home is done
+  useEffect(() => {
+    if (!lift?.settle) return;
+    const arrived = !lift.target || (at && at.bookId === lift.target.bookId && at.chapter === lift.target.chapter);
+    const id = setTimeout(() => setLift(null), arrived ? 320 : 1200);
+    return () => clearTimeout(id);
+  }, [lift, at]);
   // while the plus is held and the column of events is up, the button shows the clock instead: the time, the last hour's events as lines in from the rim at their minutes, and the hours' lines further in
   const d = new Date(now), min = d.getMinutes() + d.getSeconds() / 60, hr = (d.getHours() % 12) + min / 60;
   const hand = (deg, len, w) => <line x1="22" y1="22" x2={22 + len * Math.sin((deg * Math.PI) / 180)} y2={22 - len * Math.cos((deg * Math.PI) / 180)} strokeWidth={w} strokeLinecap="round" />;

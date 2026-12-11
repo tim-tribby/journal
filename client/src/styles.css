@@ -640,8 +640,8 @@ main.body-scroll { cursor: grab; }
 @keyframes clock-dial-in { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
 /* drawn up like a joystick: the column of discs moves up under the finger while the button, the rings and the hub stay put; the hub's edge (a circle of 55px about the corner's centre) clips it,
    so the current disc leaves at the top as the next comes in from below, each with its own ground and rim */
-.clock:not(.opening) .clock-face.lifting { clip-path: circle(55px at 50% 50%); }   /* (above the strip there is no hub to clip it: the discs just rise) */
-.clock-face.settle .clock-face-col { transition: transform 0.2s cubic-bezier(.2,.8,.2,1); }
+.clock:not(.opening) .clock-face.lifting, .clock:not(.opening) .clock-face.settle { clip-path: circle(55px at 50% 50%); }   /* (above the strip there is no hub to clip it: the discs just rise) */
+.clock-face.settle .clock-face-col { transition: transform 0.3s cubic-bezier(.2,.8,.2,1); }   /* let go: the nearest disc eases to the centre and rests there until the page is at its path */
 .clock-peek { position: absolute; right: calc(var(--size) + 14px); bottom: calc(var(--size) / 2 - 14px); pointer-events: none; white-space: nowrap; font: 500 15px/1.2 "Inter", system-ui, sans-serif; color: #ffe9b8; padding: 5px 11px; border-radius: 12px; background: rgba(43, 48, 49, 0.72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); animation: steps-level 0.12s ease-out; }   /* the path's name, beside the risen button */
 .clock-face .icon { transition: opacity 0.15s, transform 0.15s; }
 .clock.stacked .clock-face .icon { opacity: 0; transform: scale(0.8); }   /* held: the icon gives way to the clock */
