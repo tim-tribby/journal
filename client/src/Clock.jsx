@@ -242,7 +242,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
     return out;
   }, [events, sections, books]);
   const [lift, setLift] = useState(null);                     // the button drawn up like a joystick: { dy (the finger's rise), k (how many paths back), settle (springing home) }
-  const LIFT_STEP = 26, LIFT_MAX = 40;                        // finger travel per path; how far the button itself can rise (with resistance)
+  const DISC = 102, LIFT_PITCH = DISC + 10, LIFT_GAIN = 2;     // the discs' size and pitch in the column; how far the column moves per pixel of the finger's rise
   const lastTap = useRef(null);                               // the strip item tapped last: tapped again, once current, it opens the keypad
   useEffect(() => () => clearTimeout(hide.current), []);
 
@@ -265,10 +265,11 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
     const dx = e.clientX - t.x, dy = t.y - e.clientY;
     if (!t.moved && Math.hypot(dx, dy) > TAP_SLOP) { t.moved = true; animate({ press: 0 }, 150); if (dy > Math.abs(dx) && recentPaths.length) t.lifting = true; }
     if (t.lifting) {   // drawn up like a joystick: the rings stay and clip it; every LIFT_STEP of the finger's rise shows one path further back, the current one excluded
-      const paths = recentPaths.filter((p) => !(at && p.bookId === at.bookId && p.chapter === at.chapter));
-      t.k = Math.min(paths.length, Math.max(0, Math.round(Math.max(0, dy) / LIFT_STEP)));
+      const paths = recentPaths.filter((p) => !(at && p.bookId === at.bookId && p.chapter === at.chapter)), max = paths.length * LIFT_PITCH;
+      let off = Math.max(0, dy) * LIFT_GAIN; if (off > max) off = max + (off - max) * 0.25;   // past the last disc the column gives only a little
+      t.k = Math.min(paths.length, Math.max(0, Math.round(off / LIFT_PITCH)));
       if (t.k !== (t.kLast ?? 0)) { haptic(); t.kLast = t.k; }
-      setLift({ dy: Math.max(0, dy), k: t.k, settle: false });
+      setLift({ off, k: t.k, settle: false });
       return;
     }
     enter(under(e.clientX, e.clientY));
@@ -278,7 +279,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
     setStack(false); setActive(null);   // the lines go the moment the finger lifts
     animate({ press: 0 }, 150);
     if (t.lifting) {   // let go: the button springs home, and the path it showed is gone to
-      setLift({ dy: 0, k: 0, settle: true }); setTimeout(() => setLift((l) => (l?.settle ? null : l)), 220);
+      setLift({ off: 0, k: 0, settle: true }); setTimeout(() => setLift((l) => (l?.settle ? null : l)), 220);
       const paths = recentPaths.filter((p) => !(at && p.bookId === at.bookId && p.chapter === at.chapter)), p = paths[t.k - 1];
       if (p && e.type !== "pointercancel") onGo?.({ bookId: p.bookId, chapter: p.chapter });
       return;
@@ -300,10 +301,10 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
 
   // the face's icon: the section being read, by its heading, or its group's name, or its book
   const cur = at ? sections[at.index] : null, faceIcon = cur ? (cur.heading ? iconFor(cur.heading) : cur.groupName ? iconFor(cur.groupName) : bookIcon(cur.bookId)) : "book";
-  // drawn up: the button rises with resistance (never past LIFT_MAX), and shows the path k back instead of the current one
-  const liftPx = lift ? LIFT_MAX * (1 - Math.exp(-lift.dy / LIFT_MAX)) : 0;
-  const liftPath = lift && lift.k > 0 ? recentPaths.filter((p) => !(at && p.bookId === at.bookId && p.chapter === at.chapter))[lift.k - 1] : null;
-  const shown = liftPath ? liftPath.icon : faceIcon;
+  // drawn up: a column of discs, the current one at the top and the paths before it below, one full disc each, moves up under the
+  // hub's clip, so the next disc comes into view from below as the one above leaves; the finger's rise is doubled into the column's travel
+  const liftPaths = lift ? recentPaths.filter((p) => !(at && p.bookId === at.bookId && p.chapter === at.chapter)) : [];
+  const liftPx = lift?.off ?? 0, liftPath = lift && lift.k > 0 ? liftPaths[lift.k - 1] : null;
   // while the plus is held and the column of events is up, the button shows the clock instead: the time, the last hour's events as lines in from the rim at their minutes, and the hours' lines further in
   const d = new Date(now), min = d.getMinutes() + d.getSeconds() / 60, hr = (d.getHours() % 12) + min / 60;
   const hand = (deg, len, w) => <line x1="22" y1="22" x2={22 + len * Math.sin((deg * Math.PI) / 180)} y2={22 - len * Math.cos((deg * Math.PI) / 180)} strokeWidth={w} strokeLinecap="round" />;
@@ -395,10 +396,12 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
           </div>
         ); })}
       </div>
-      {liftPath && <div className="clock-peek" aria-live="polite" style={{ "--lift": liftPx.toFixed(1) }}>{liftPath.name} {liftPath.chapter}</div>}
-      <button type="button" className={`clock-face ${lift && !lift.settle ? "lifting" : ""} ${lift?.settle ? "settle" : ""}`} style={{ "--lift": liftPx.toFixed(1) }} aria-label="Current: tap for the chapters most gone to, swipe up for the paths before">
-        <span className="clock-face-ring" aria-hidden="true" />
-        <span key={`${shown}:${lift?.k ?? 0}`} className="clock-face-icon"><Icon name={shown} /></span>
+      {liftPath && <div className="clock-peek" aria-live="polite">{liftPath.name} {liftPath.chapter}</div>}
+      <button type="button" className={`clock-face ${lift && !lift.settle ? "lifting" : ""} ${lift?.settle ? "settle" : ""}`} aria-label="Current: tap for the chapters most gone to, swipe up for the paths before">
+        <div className="clock-face-col" style={{ transform: liftPx ? `translateY(${(-liftPx).toFixed(1)}px)` : undefined }}>
+          <span className="clock-disc"><span className="clock-face-ring" aria-hidden="true" /><Icon name={faceIcon} /></span>
+          {liftPaths.map((p, i) => <span key={p.key} className="clock-disc" style={{ top: `${(i + 1) * LIFT_PITCH}px` }}><span className="clock-face-ring" aria-hidden="true" /><Icon name={p.icon} /></span>)}
+        </div>
         {stack && <svg className="clock-dial" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
           {recent.map((p) => { const m = new Date(p.at), deg = (m.getMinutes() + m.getSeconds() / 60) * 6; return (
             <g key={keyOf(p)} transform={`rotate(${deg} 22 22)`}><line x1="22" y1="1.5" x2="22" y2="5.5" className={`clock-event ${active === keyOf(p) ? "active" : ""}`} style={{ opacity: 0.12 + 0.88 * Math.pow(1 - (now - p.at) / H, 2) }} /></g>   /* a line in from the rim at the minute, brighter the nearer to now; lit while its line above is under the finger */
