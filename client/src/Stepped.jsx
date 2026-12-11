@@ -85,13 +85,29 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
       {[0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => <circle key={`${r}${c}`} cx={6 + c * 6} cy={5 + r * 5.5} r="1.7" />))}<circle cx="12" cy="21" r="1.7" />
     </svg>
   );
+  // the trail's nodes, from the current line: its book's shelf, division, book, group (with the groups toggle on) and chapter; each opens the pad at its level
+  const openAt = (level) => { setPick(level); setLeaving(false); setOpen(true); };
+  const trail = (() => {
+    const b = books.find((x) => x.id === s.bookId), d = b && divisions.find((x) => x.books.includes(b)), l = d && libraries.find((x) => x.divisions.includes(d));
+    if (!b || !d || !l) return [];
+    const nodes = [{ key: "lib", label: l.name.replace(/^The /, ""), aria: l.name, go: () => openAt(START) }];
+    if (l.divisions.length > 1) nodes.push({ key: "div", label: TILE_NAME[d.name.replace(/^The /, "")] ?? d.name.replace(/^The /, ""), aria: d.name, go: () => openAt({ level: "div", lib: l.id, div: null, book: null }) });
+    nodes.push({ key: "book", label: b.name, aria: b.name, go: () => openAt({ level: "book", lib: l.id, div: d.name, book: null }) });
+    if (showGroups && s.groupName) nodes.push({ key: "group", label: s.groupName, aria: s.groupName, go: () => openAt({ level: "group", lib: l.id, div: d.name, book: b.id }) });
+    nodes.push({ key: "ch", label: String(s.chapter), aria: `${b.name} ${s.chapter}`, go: () => openAt({ level: "chapter", lib: l.id, div: d.name, book: b.id }) });
+    return nodes;
+  })();
   if (!open) return (<>
     {arrival && <div key={arrival.at} className="steps-arrival" style={dv} aria-hidden="true">{arrival.text}</div>}
     <button type="button" className="steps-open" style={dv} aria-label="Keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setOpen(true); }}>{dots}</button>
     {onWrite && <button type="button" className="steps-write" aria-label="Write in the journal" onPointerDown={(e) => e.stopPropagation()} onClick={onWrite}><Icon name="pen" /></button>}
-    <button type="button" className={`steps-plus ${holding ? "holding" : ""}`} style={dv} aria-label="Open keypad" onPointerDown={plusDown} onPointerMove={plusMove} onPointerUp={plusUp} onPointerCancel={plusUp} onClick={(e) => { if (hold.current?.held) { e.preventDefault(); return; } setLeaving(false); setOpen(true); }}>
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-    </button>
+    {/* the trail: where we are, as a row of pills above the dial, shelf › division › book › group › chapter; a tap on one opens the pad at that level, a hold on any brings up the clock's column of events */}
+    <div className={`steps-trail ${holding ? "holding" : ""}`} style={dv} role="navigation" aria-label="Where you are">
+      {trail.map((n, i) => (<span key={n.key} className="steps-step">{i > 0 && <i aria-hidden="true">›</i>}
+        <button type="button" className={`steps-node ${i === trail.length - 1 ? "last" : ""}`} aria-label={n.aria} onPointerDown={plusDown} onPointerMove={plusMove} onPointerUp={plusUp} onPointerCancel={plusUp}
+          onClick={(e) => { if (hold.current?.held) { e.preventDefault(); return; } n.go(); }}>{n.label}</button>
+      </span>))}
+    </div>
   </>);
   const lib = libraries.find((l) => l.id === pick.lib) ?? null;
   const div = divisions.find((d) => d.name === pick.div) ?? null;

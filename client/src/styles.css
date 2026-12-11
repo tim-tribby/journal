@@ -241,7 +241,7 @@ main.peeking { opacity: 0; }
 .peek.scrollable { cursor: grab; }
 .peek.leaving, .peek.leaving * { pointer-events: none !important; }
 .peek-bg { position: absolute; inset: 0; background: #2b3031; pointer-events: none; }   /* the document's grey, not black */
-.peek ~ .clock, .peek ~ .dial, .peek ~ .steps-plus, .peek ~ .steps-open, .peek ~ .keys.steps, .peek ~ .steps-where-to { z-index: 26; }   /* the clock, the dial and the plus stay in view over the peek, and the pad the plus opens comes up over it */
+.peek ~ .clock, .peek ~ .dial, .peek ~ .steps-trail, .peek ~ .steps-open, .peek ~ .keys.steps, .peek ~ .steps-where-to { z-index: 26; }   /* the clock, the dial and the plus stay in view over the peek, and the pad the plus opens comes up over it */
 .peek-layer { position: absolute; inset: 0; will-change: transform, opacity; pointer-events: none; }
 .peek-doc { position: absolute; top: 0; }
 .peek-doc .section { position: absolute; left: var(--pl, 20px); right: var(--pr, 20px); margin: 0; }
@@ -704,15 +704,20 @@ main.body-scroll { cursor: grab; }
 .keys.steps .steps-grid .key.tile { background: var(--tile); }
 .keys.steps .steps-grid .key.big small { font-size: 24px; }
 
-/* a plus above the dial at the top right: gold, round, still, it opens the keypad card */
-.steps-plus {
-  position: absolute; z-index: 16; right: 12px; bottom: calc(var(--dial-top, 154px) + 12px); width: 42px; height: 42px; border-radius: 50%; padding: 0; margin: 0;   /* 12px above the dial, wherever its top is: the rings at rest, the strip when open, however tall it is dragged */
-  display: flex; align-items: center; justify-content: center; border: 0; background: #ffe9b8; color: #2b3031; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(255, 233, 184, 0.45);
-  transition: opacity 0.15s, transform 0.12s;   /* still: no pop on appearing, no breathing */
+/* the trail above the dial at the right: a row of pills, shelf › division › book › group › chapter, the chapter in gold like the plus it replaces; it wraps onto more rows if it must, ranged right */
+.steps-trail {
+  position: absolute; z-index: 16; right: 12px; bottom: calc(var(--dial-top, 154px) + 12px); max-width: calc(100% - 24px); box-sizing: border-box;   /* 12px above the dial, wherever its top is */
+  display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; pointer-events: none;
+  font: 500 13px/1 "Inter", system-ui, sans-serif; transition: opacity 0.15s;
 }
-.steps-plus:active, .steps-plus.holding { transform: scale(0.92); background: #fff3d6; }
-.steps-plus.holding { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(255, 233, 184, 0.25); }   /* held: the column of events is up out of the clock above it */
+.steps-node {
+  pointer-events: auto; position: relative; height: 30px; padding: 0 11px; border: 0; border-radius: 15px; margin: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: #1b2021; color: #ffe9b8; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4); transition: transform 0.12s, background 0.12s;
+}
+.steps-trail i { pointer-events: none; color: #8f9596; font-style: normal; font-size: 14px; margin: 0 1px; }   /* the step between nodes */
+.steps-node.last { background: #ffe9b8; color: #2b3031; font-weight: 600; min-width: 30px; text-align: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
+.steps-node:active { transform: scale(0.94); }
+.steps-trail.holding .steps-node.last { background: #fff3d6; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(255, 233, 184, 0.25); }   /* held: the column of events is up out of the corner */
 
 /* ---- the clock steps aside while the card is up; the card says where we are going, and the name of the place floats down to the dial when we get there ---- */
 .clock { transition: opacity 0.22s, transform 0.22s; }
@@ -888,5 +893,6 @@ main.body-scroll { cursor: grab; }
 .dock-key small { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px/13px "Inter", system-ui, sans-serif; color: #a3a9aa; letter-spacing: 0.01em; }
 .peek ~ .dock { z-index: 26; }   /* in view over the peek like the dial and the plus */
 .dock:has(~ .keys.steps) { opacity: 0; pointer-events: none; transition: opacity 0.15s; }   /* out of the way while the keypad card is up */
-.dock ~ .steps-plus { opacity: 0; pointer-events: none; }   /* the plus steps aside while the dock is up, as it does for the card */
-.dock.leaving ~ .steps-plus { opacity: 1; }
+.dock ~ .steps-trail { opacity: 0; pointer-events: none; }   /* the trail steps aside while the dock is up, as it does for the card */
+.dock.leaving ~ .steps-trail { opacity: 1; }
+.steps-step { display: inline-flex; align-items: center; gap: 4px; }   /* a node and the step before it stay on one line together */
