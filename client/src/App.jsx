@@ -716,6 +716,14 @@ export default function App() {
     snapPeek(Math.max(0, dx));
   };
   const exitPeek = () => { cancelAnimationFrame(peekAnim.current); setPeek(null); };
+  // a tap on the stage at a later stop: back to the stop before it (the cards), not out to the page
+  const backPeek = () => {
+    const p = peekRef.current; if (!p) return;
+    const skip = settings.skipCards || !!p.skip, all = !!p.skipAll, B = breakpoints(window.innerWidth, skip, all);
+    const k = nearestStage(p.dx, window.innerWidth, skip, all);
+    if (k <= 1) { exitPeek(); return; }
+    animatePeek(B[k - 1]);
+  };
   // Tap on a chapter/section heading: open the swipe at that section and run
   // it straight to the icon grid (the tiles stage is skipped for this gesture).
   const openGridFor = (hit, pt) => {
@@ -1059,7 +1067,7 @@ export default function App() {
           onPickVerse={(ref) => { exitBreak(); jump(ref); }} />
       )} />
       {peek && (
-        <Peek peek={peek} keepBand={!!settings.peekKeepBand} verseNumbers={!!settings.verseNumbers} sections={sections} groups={groups} books={books} skipCards={settings.skipCards || !!peek.skip} skipAll={!!peek.skipAll} bookLayout={settings.bookLayout} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek}
+        <Peek peek={peek} keepBand={!!settings.peekKeepBand} verseNumbers={!!settings.verseNumbers} sections={sections} groups={groups} books={books} skipCards={settings.skipCards || !!peek.skip} skipAll={!!peek.skipAll} bookLayout={settings.bookLayout} onPick={peekPick} onPickBook={peekPickBook} onExit={exitPeek} onBack={backPeek}
           onScrollBy={(dy) => setPeek((p) => (p ? { ...p, scroll: (p.scroll ?? 0) + dy } : p))}
           onDragX={dragPeekX} onDragXEnd={() => snapPeek(peekDx.current)} />
       )}

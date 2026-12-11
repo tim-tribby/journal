@@ -71,7 +71,7 @@ const Blurb = ({ sec, nums, style }) => {
 
 const ABBR = { genesis: "Gen", exodus: "Exo", leviticus: "Lev", numbers: "Num", deuteronomy: "Deu", joshua: "Jos", judges: "Jdg", ruth: "Rut", "1samuel": "1Sa", "2samuel": "2Sa", "1kings": "1Ki", "2kings": "2Ki", "1chronicles": "1Ch", "2chronicles": "2Ch", ezra: "Ezr", nehemiah: "Neh", esther: "Est", job: "Job", psalms: "Psa", proverbs: "Pro", ecclesiastes: "Ecc", songofsolomon: "Sng", isaiah: "Isa", jeremiah: "Jer", lamentations: "Lam", ezekiel: "Ezk", daniel: "Dan", hosea: "Hos", joel: "Jol", amos: "Amo", obadiah: "Oba", jonah: "Jon", micah: "Mic", nahum: "Nah", habakkuk: "Hab", zephaniah: "Zep", haggai: "Hag", zechariah: "Zec", malachi: "Mal", matthew: "Mat", mark: "Mrk", luke: "Luk", john: "Jhn", acts: "Act", romans: "Rom", "1corinthians": "1Co", "2corinthians": "2Co", galatians: "Gal", ephesians: "Eph", philippians: "Php", colossians: "Col", "1thessalonians": "1Th", "2thessalonians": "2Th", "1timothy": "1Ti", "2timothy": "2Ti", titus: "Tit", philemon: "Phm", hebrews: "Heb", james: "Jas", "1peter": "1Pe", "2peter": "2Pe", "1john": "1Jn", "2john": "2Jn", "3john": "3Jn", jude: "Jud", revelation: "Rev" };
 
-export default function Peek({ peek, keepBand = false, verseNumbers = false, sections, groups: groups0, books, skipCards = false, skipAll = false, bookLayout = "flow", onPick, onPickBook, onExit, onScrollBy, onDragX, onDragXEnd }) {
+export default function Peek({ peek, keepBand = false, verseNumbers = false, sections, groups: groups0, books, skipCards = false, skipAll = false, bookLayout = "flow", onPick, onPickBook, onExit, onBack, onScrollBy, onDragX, onDragXEnd }) {
   const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null, topMode = null, stackBottom = 0 } = peek;
   const vw = window.innerWidth, vh = viewH();
   const B = breakpoints(vw, skipCards, skipAll);
@@ -363,7 +363,9 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
   const onClick = (e) => {
     const until = Number(stageRef.current.dataset.dragged || 0);
     if (performance.now() < until) { e.stopPropagation(); e.preventDefault(); return; }
-    if (!e.target.closest("button")) onExit();
+    if (e.target.closest("button")) return;
+    // a tap on the stage steps back one view: from the last stop to the one before it; from the first stop, out to the page
+    if (Math.round(real) >= 2) onBack?.(); else onExit();
   };
 
   // ---- render --------------------------------------------------------------------
