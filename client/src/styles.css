@@ -704,10 +704,12 @@ main.body-scroll { cursor: grab; }
 .keys.steps .steps-grid .key.tile { background: var(--tile); }
 .keys.steps .steps-grid .key.big small { font-size: 24px; }
 
-/* the trail above the dial at the right: where the line being read is, shelf › division › book › group › chapter, in one of several designs (a class, trail-<design>); it wraps onto more rows if it must, ranged right */
+/* the trail along the bottom of the app at the left: where the line being read is, shelf › division › book › group › chapter, in one of several designs (a class, trail-<design>); it wraps onto more rows if it must, ranged left, and stops short of the rings in the corner. As the strip opens it rides up to sit above the strip, left of the face */
 .steps-trail {
-  position: absolute; z-index: 16; right: 12px; bottom: calc(var(--dial-top, 154px) + 12px); max-width: calc(100% - 24px); box-sizing: border-box;   /* 12px above the dial, wherever its top is */
-  display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; pointer-events: none;
+  position: absolute; z-index: 16; left: 12px; box-sizing: border-box;
+  bottom: calc(var(--pad-bottom) + var(--dial-open, 0) * (var(--dial-top, 154px) + 12px - var(--pad-bottom)));   /* on the bottom edge, or, as far as the strip is open, 12px above the strip */
+  right: calc(206px + var(--dial-open, 0) * (124px - 206px));   /* clear of the rings' sweep at rest, of the face (48px, 35px in from the corner) above the strip */
+  display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 4px; pointer-events: none;
   font: 500 13px/1 "Inter", system-ui, sans-serif; transition: opacity 0.15s;
 }
 .steps-trail.demo { position: static; max-width: 100%; }   /* in the designs view: in the flow */
@@ -721,10 +723,15 @@ main.body-scroll { cursor: grab; }
 .trail-pills .steps-node.last { background: #ffe9b8; color: #2b3031; font-weight: 600; min-width: 30px; text-align: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
 .trail-pills.holding .steps-node.last { background: #fff3d6; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(255, 233, 184, 0.25); }   /* held: the column of events is up out of the corner */
 /* chain: one capsule, hairlines between, a gold cap at the end */
-.trail-chain { gap: 0; background: #1b2021; border-radius: 16px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4); padding: 2px; pointer-events: auto; }
-.trail-chain .steps-step { gap: 0; }
-.trail-chain .steps-node { height: 28px; padding: 0 11px; border-radius: 14px; background: transparent; color: #d6d8d8; }
+/* the capsule is the steps' own backgrounds run together, so a wrapped trail is a capsule per line, each as long as its line: the first step of a line (and the first of all) rounds its left end, the last its right; the shadow follows the whole shape */
+.trail-chain { gap: 4px 0; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.4)); }
+.trail-chain .steps-step { gap: 0; padding: 2px 0; background: #1b2021; pointer-events: auto; }
+.trail-chain .steps-step:first-child, .trail-chain .steps-step.row-start { border-radius: 16px 0 0 16px; padding-left: 2px; }
+.trail-chain .steps-step:last-child, .trail-chain .steps-step.row-end { border-radius: 0 16px 16px 0; padding-right: 2px; }
+.trail-chain .steps-step:first-child:last-child, .trail-chain .steps-step.row-start.row-end, .trail-chain .steps-step.row-start:last-child, .trail-chain .steps-step:first-child.row-end { border-radius: 16px; padding: 2px; }   /* a line of one step is a capsule on its own */
+.trail-chain .steps-node { height: 28px; padding: 0 9px; border-radius: 14px; background: transparent; color: #d6d8d8; }
 .trail-chain i { display: block; width: 1px; height: 14px; background: rgba(255, 255, 255, 0.14); }
+.trail-chain .steps-step.row-start i { display: none; }   /* a wrapped line opens with a node, not a hairline */
 .trail-chain .steps-node.last { background: #ffe9b8; color: #2b3031; font-weight: 600; min-width: 28px; text-align: center; margin-left: 4px; }
 .trail-chain.holding .steps-node.last { background: #fff3d6; }
 /* stack: one under another, ranged right, the chapter at the foot */

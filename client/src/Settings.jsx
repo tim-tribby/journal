@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 // sheet of toggles. Settings persist in localStorage under "gospels.settings".
 
 const KEY = "gospels.settings";
-const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons", keysGroups: false, keysStepped: false, tapsToKeypad: false, peekKeepBand: true, chestsStyle: "cards", trailStyle: "pills" };
+const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons", keysGroups: false, keysStepped: false, tapsToKeypad: false, peekKeepBand: true, chestsStyle: "cards", trailStyle: "chain" };
 
 export const BOTTOM_VIEWS = [
   { id: "buttons", name: "Buttons", hint: "Rows of buttons: chapter digits, sections, books, divisions and the shelves of the library. The lit ones are where you are." },

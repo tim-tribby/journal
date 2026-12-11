@@ -23,7 +23,7 @@ const TILE_COLOR = ["#857866", "#6b7e78", "#86707a", "#6d7585", "#a8b5a0", "#788
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export default function Stepped({ clockApi, api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, trailStyle = "pills", onSection, onChapter, onArrive, onWrite }) {
+export default function Stepped({ clockApi, api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, trailStyle = "chain", onSection, onChapter, onArrive, onWrite }) {
   const { divisions, libraries, bookStart } = useDivisions(books, sections);
   const cur = useCurrentSection(sections, mainRef, scrollRef);   // only to know there is a page to stand on
   const START = { level: "lib", lib: null, div: null, book: null };
