@@ -241,7 +241,7 @@ main.peeking { opacity: 0; }
 .peek.scrollable { cursor: grab; }
 .peek.leaving, .peek.leaving * { pointer-events: none !important; }
 .peek-bg { position: absolute; inset: 0; background: #2b3031; pointer-events: none; }   /* the document's grey, not black */
-.peek ~ .clock, .peek ~ .dial, .peek ~ .steps-plus, .peek ~ .steps-write, .peek ~ .steps-open, .peek ~ .keys.steps, .peek ~ .steps-where-to { z-index: 26; }   /* the clock, the dial and the plus stay in view over the peek, and the pad the plus opens comes up over it */
+.peek ~ .clock, .peek ~ .dial, .peek ~ .steps-plus, .peek ~ .steps-open, .peek ~ .keys.steps, .peek ~ .steps-where-to { z-index: 26; }   /* the clock, the dial and the plus stay in view over the peek, and the pad the plus opens comes up over it */
 .peek-layer { position: absolute; inset: 0; will-change: transform, opacity; pointer-events: none; }
 .peek-doc { position: absolute; top: 0; }
 .peek-doc .section { position: absolute; left: var(--pl, 20px); right: var(--pr, 20px); margin: 0; }
@@ -848,14 +848,15 @@ main.body-scroll { cursor: grab; }
 .style-pinned .chest-icon { border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.06); }
 .style-pinned .chest-empty { text-align: center; padding: 8px 0 12px; }
 
-/* ---- writing: the pen above the plus, and the blank page it opens ---- */
-.steps-write {
-  position: absolute; z-index: 16; right: 15px; bottom: calc(var(--dial-top, 154px) + 12px + 42px + 12px); width: 36px; height: 36px; border-radius: 50%; padding: 0; margin: 0;   /* 12px above the plus */
-  display: flex; align-items: center; justify-content: center; border: 0; background: #1b2021; color: #ffe9b8; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4); animation: steps-pop 0.2s cubic-bezier(.2,.8,.2,1); transition: opacity 0.15s, transform 0.12s;
+/* ---- writing: the pen at the top right, and the blank page it opens ---- */
+.steps-write {   /* at the top right beside the keypad button, drawn like it */
+  position: absolute; z-index: 40; right: calc(max(10px, env(safe-area-inset-right)) + 72px); top: calc(env(safe-area-inset-top, 0px) + 10px);
+  width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0;
+  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #7f8586;
+  cursor: pointer; -webkit-tap-highlight-color: transparent; animation: steps-pop 0.15s cubic-bezier(.2,.8,.2,1);
 }
-.steps-write .icon { width: 18px; height: 18px; }
-.steps-write:active { transform: scale(0.92); }
+.steps-write .icon { width: 15px; height: 15px; }
+.steps-write:active { background: rgba(255, 233, 184, 0.14); color: #ffe9b8; }
 .write { position: absolute; inset: 0; z-index: 44; background: #2b3031; display: flex; flex-direction: column; }
 .write-head { flex: none; margin: 0; padding: calc(env(safe-area-inset-top, 0px) + 28px) 20px 0; }   /* the entry's heading, where and as the document puts it */
 .write-head .group-label { margin: 0 0 14px; }
@@ -887,5 +888,5 @@ main.body-scroll { cursor: grab; }
 .dock-key small { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 11px/13px "Inter", system-ui, sans-serif; color: #a3a9aa; letter-spacing: 0.01em; }
 .peek ~ .dock { z-index: 26; }   /* in view over the peek like the dial and the plus */
 .dock:has(~ .keys.steps) { opacity: 0; pointer-events: none; transition: opacity 0.15s; }   /* out of the way while the keypad card is up */
-.dock ~ .steps-plus, .dock ~ .steps-write { opacity: 0; pointer-events: none; }   /* the plus and the pen step aside while the dock is up, as they do for the card */
-.dock.leaving ~ .steps-plus, .dock.leaving ~ .steps-write { opacity: 1; }
+.dock ~ .steps-plus { opacity: 0; pointer-events: none; }   /* the plus steps aside while the dock is up, as it does for the card */
+.dock.leaving ~ .steps-plus { opacity: 1; }

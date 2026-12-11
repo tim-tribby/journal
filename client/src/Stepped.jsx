@@ -88,7 +88,7 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   if (!open) return (<>
     {arrival && <div key={arrival.at} className="steps-arrival" style={dv} aria-hidden="true">{arrival.text}</div>}
     <button type="button" className="steps-open" style={dv} aria-label="Keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setOpen(true); }}>{dots}</button>
-    {onWrite && <button type="button" className="steps-write" style={dv} aria-label="Write in the journal" onPointerDown={(e) => e.stopPropagation()} onClick={onWrite}><Icon name="pen" /></button>}
+    {onWrite && <button type="button" className="steps-write" aria-label="Write in the journal" onPointerDown={(e) => e.stopPropagation()} onClick={onWrite}><Icon name="pen" /></button>}
     <button type="button" className={`steps-plus ${holding ? "holding" : ""}`} style={dv} aria-label="Open keypad" onPointerDown={plusDown} onPointerMove={plusMove} onPointerUp={plusUp} onPointerCancel={plusUp} onClick={(e) => { if (hold.current?.held) { e.preventDefault(); return; } setLeaving(false); setOpen(true); }}>
       <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
     </button>
