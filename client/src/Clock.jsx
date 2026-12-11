@@ -155,11 +155,11 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
     const g = geom.current; if (!g) return null;
     const [x, y] = unscaled(clientX, clientY), near = (p) => Math.hypot(p[0] - x, p[1] - y);
     let best = null;   // measured from the band's centreline, so a point must be within the band and near the item along it
-    // the item tapped last, tapped again once it is the current one, opens the keypad at it instead: the chapter pad of its book, or its book's groups
+    // the item tapped last, tapped again once it is the current one, opens the keypad at its own level instead: the chapter pad for a chapter, the division's books for a book, the book's groups for a section
     const again = (key, isCur) => isCur && onOpenKeys && (lastTap.current === key || lastTap.current === "*");
     const pick = (key, open, go) => () => { if (again(key, open !== null) && open) { lastTap.current = null; open(); } else { lastTap.current = key; go(); } };
     for (const sl of g.chSlots) { const d = near(g.cv.chBand.P(sl.arc)); if (d < 12 && (!best || d < best.d)) best = { d, go: pick(`ch:${sl.bookId}:${sl.n}`, sl.bookId === g.at.bookId && sl.n === g.at.chapter ? () => onOpenKeys(sl.bookId, "chapter") : null, () => onChapter?.(sl.bookId, sl.n)) }; }
-    for (const row of g.nameRows) for (const sl of row.slots) for (let k = 0; k <= 1; k += 0.1) { const d = near(row.band.P(sl.arc + k * sl.w)); if (d < 11 && (!best || d < best.d)) best = { d, go: pick(`${row.key}:${sl.i}`, sl.i === row.cur ? () => onOpenKeys(row.key === "book" ? g.books[sl.i]?.id : groups[sl.i]?.bookId, row.key === "book" ? "chapter" : "group") : null, () => seekNames(row.key, sl.i, 0)) }; }
+    for (const row of g.nameRows) for (const sl of row.slots) for (let k = 0; k <= 1; k += 0.1) { const d = near(row.band.P(sl.arc + k * sl.w)); if (d < 11 && (!best || d < best.d)) best = { d, go: pick(`${row.key}:${sl.i}`, sl.i === row.cur ? () => onOpenKeys(row.key === "book" ? g.books[sl.i]?.id : groups[sl.i]?.bookId, row.key === "book" ? "book" : "group") : null, () => seekNames(row.key, sl.i, 0)) }; }
     return best;
   };
   // scroll the page so that a point of a chapter's section is at the reading point; returns the pixels moved
