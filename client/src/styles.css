@@ -724,13 +724,13 @@ main.body-scroll { cursor: grab; }
 .trail-pills.holding .steps-node.last { background: #fff3d6; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(255, 233, 184, 0.25); }   /* held: the column of events is up out of the corner */
 /* chain: one capsule, hairlines between, a gold cap at the end */
 /* the capsule is the steps' own backgrounds run together, so a wrapped trail is a capsule per line, each as long as its line: the first step of a line (and the first of all) rounds its left end, the last its right; the shadow follows the whole shape */
-.trail-chain { gap: 4px 0; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.4)); }
-.trail-chain .steps-step { gap: 0; padding: 2px 0; background: #1b2021; pointer-events: auto; }
+.trail-chain { gap: 4px 0; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55)); }
+.trail-chain .steps-step { gap: 0; padding: 2px 0; background: #050607; pointer-events: auto; }   /* near black: it stands out from the page's grey */
 .trail-chain .steps-step:first-child, .trail-chain .steps-step.row-start { border-radius: 16px 0 0 16px; padding-left: 2px; }
 .trail-chain .steps-step:last-child, .trail-chain .steps-step.row-end { border-radius: 0 16px 16px 0; padding-right: 2px; }
 .trail-chain .steps-step:first-child:last-child, .trail-chain .steps-step.row-start.row-end, .trail-chain .steps-step.row-start:last-child, .trail-chain .steps-step:first-child.row-end { border-radius: 16px; padding: 2px; }   /* a line of one step is a capsule on its own */
-.trail-chain .steps-node { height: 28px; padding: 0 9px; border-radius: 14px; background: transparent; color: #d6d8d8; }
-.trail-chain i { display: block; width: 1px; height: 14px; background: rgba(255, 255, 255, 0.14); }
+.trail-chain .steps-node { height: 28px; padding: 0 9px; border-radius: 14px; background: transparent; color: #e6e8e8; }
+.trail-chain i { display: block; width: 1px; height: 14px; background: rgba(255, 255, 255, 0.18); }
 .trail-chain .steps-step.row-start i { display: none; }   /* a wrapped line opens with a node, not a hairline */
 .trail-chain .steps-node.last { background: #ffe9b8; color: #2b3031; font-weight: 600; min-width: 28px; text-align: center; margin-left: 4px; }
 .trail-chain.holding .steps-node.last { background: #fff3d6; }
