@@ -242,7 +242,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
     return out;
   }, [events, sections, books]);
   const [lift, setLift] = useState(null);                     // the button drawn up like a joystick: { dy (the finger's rise), k (how many paths back), settle (springing home) }
-  const DISC = 102, LIFT_PITCH = DISC + 10, LIFT_GAIN = 2;     // the discs' size and pitch in the column; how far the column moves per pixel of the finger's rise
+  const DISC = 102, LIFT_PITCH = DISC + 10, LIFT_GAIN = 1;     // the discs' size and pitch in the column; the column moves with the finger, pixel for pixel
   const lastTap = useRef(null);                               // the strip item tapped last: tapped again, once current, it opens the keypad
   useEffect(() => () => clearTimeout(hide.current), []);
 
@@ -303,7 +303,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   // the face's icon: the section being read, by its heading, or its group's name, or its book
   const cur = at ? sections[at.index] : null, faceIcon = cur ? (cur.heading ? iconFor(cur.heading) : cur.groupName ? iconFor(cur.groupName) : bookIcon(cur.bookId)) : "book";
   // drawn up: a column of discs, the current one at the top and the paths before it below, one full disc each, moves up under the
-  // hub's clip, so the next disc comes into view from below as the one above leaves; the finger's rise is doubled into the column's travel
+  // hub's clip, so the next disc comes into view from below as the one above leaves; the column moves with the finger, pixel for pixel
   const liftPaths = lift?.paths ?? [];
   const liftPx = lift?.off ?? 0, liftPath = lift && lift.k > 0 && !lift.settle ? liftPaths[lift.k - 1] : null;
   // settling: the column is let go of (and drawn afresh with the current disc at the top, the same picture) once the page is at the chosen path, or the spring home is done
