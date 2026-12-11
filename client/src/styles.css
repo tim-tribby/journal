@@ -630,6 +630,14 @@ main.body-scroll { cursor: grab; }
 }
 .clock-face-ring { position: absolute; inset: 5px; border-radius: 50%; border: 1.5px solid rgba(255, 233, 184, 0.45); box-shadow: 0 0 0 4px rgba(255, 233, 184, 0.06); pointer-events: none; }
 .clock-face .icon { width: 38px; height: 38px; pointer-events: none; stroke-width: 1.4; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+/* drawn up like a joystick: the button rises under the finger while the rings stay put and clip it at the hub's edge (a circle of 55px about the corner's centre, held still on the screen by offsetting it against the rise);
+   the icon rises half as far, so it stays in view, and each path further back comes in from below */
+.clock:not(.opening) .clock-face.lifting { clip-path: circle(55px at 51px calc(51px + 1px * var(--lift, 0))); }   /* (above the strip there is no hub to clip it: it just rises) */
+.clock-face.lifting, .clock-face.settle { transform: translate(calc(-35px * var(--t, 0)), calc((19px - var(--dial-top, 154px)) * var(--t, 0) - 1px * var(--lift, 0))) scale(calc(1 - 0.53 * var(--t, 0))); }
+.clock-face.settle { transition: transform 0.2s cubic-bezier(.2,.8,.2,1); }
+.clock-face-icon { display: flex; transform: translateY(calc(0.5px * var(--lift, 0))); animation: clock-icon-in 0.16s ease-out; }
+@keyframes clock-icon-in { from { opacity: 0; transform: translateY(calc(0.5px * var(--lift, 0) + 10px)); } to { opacity: 1; transform: translateY(calc(0.5px * var(--lift, 0))); } }
+.clock-peek { position: absolute; right: calc(var(--size) + 14px); bottom: calc(var(--size) / 2 - 14px + 1px * var(--lift, 0)); pointer-events: none; white-space: nowrap; font: 500 15px/1.2 "Inter", system-ui, sans-serif; color: #ffe9b8; padding: 5px 11px; border-radius: 12px; background: rgba(43, 48, 49, 0.72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); animation: steps-level 0.12s ease-out; }   /* the path's name, beside the risen button */
 .clock-face .icon { transition: opacity 0.15s, transform 0.15s; }
 .clock.stacked .clock-face .icon { opacity: 0; transform: scale(0.8); }   /* held: the icon gives way to the clock */
 .clock-dial { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; color: #d3d6d2; animation: clock-dial-in 0.15s ease-out; }
