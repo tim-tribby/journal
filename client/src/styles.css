@@ -704,20 +704,74 @@ main.body-scroll { cursor: grab; }
 .keys.steps .steps-grid .key.tile { background: var(--tile); }
 .keys.steps .steps-grid .key.big small { font-size: 24px; }
 
-/* the trail above the dial at the right: a row of pills, shelf › division › book › group › chapter, the chapter in gold like the plus it replaces; it wraps onto more rows if it must, ranged right */
+/* the trail above the dial at the right: where the line being read is, shelf › division › book › group › chapter, in one of several designs (a class, trail-<design>); it wraps onto more rows if it must, ranged right */
 .steps-trail {
   position: absolute; z-index: 16; right: 12px; bottom: calc(var(--dial-top, 154px) + 12px); max-width: calc(100% - 24px); box-sizing: border-box;   /* 12px above the dial, wherever its top is */
   display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; pointer-events: none;
   font: 500 13px/1 "Inter", system-ui, sans-serif; transition: opacity 0.15s;
 }
-.steps-node {
-  pointer-events: auto; position: relative; height: 30px; padding: 0 11px; border: 0; border-radius: 15px; margin: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  background: #1b2021; color: #ffe9b8; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4); transition: transform 0.12s, background 0.12s;
-}
-.steps-trail i { pointer-events: none; color: #8f9596; font-style: normal; font-size: 14px; margin: 0 1px; }   /* the step between nodes */
-.steps-node.last { background: #ffe9b8; color: #2b3031; font-weight: 600; min-width: 30px; text-align: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
+.steps-trail.demo { position: static; max-width: 100%; }   /* in the designs view: in the flow */
+.steps-step { display: inline-flex; align-items: center; gap: 4px; }   /* a node and the step before it stay on one line together */
+.steps-node { pointer-events: auto; position: relative; margin: 0; border: 0; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; transition: transform 0.12s, background 0.12s; }
 .steps-node:active { transform: scale(0.94); }
-.steps-trail.holding .steps-node.last { background: #fff3d6; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(255, 233, 184, 0.25); }   /* held: the column of events is up out of the corner */
+.steps-trail i { pointer-events: none; font-style: normal; color: #8f9596; }
+/* pills: separate dark pills with a step between, the chapter gold */
+.trail-pills .steps-node { height: 30px; padding: 0 11px; border-radius: 15px; background: #1b2021; color: #ffe9b8; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4); }
+.trail-pills i::before { content: "›"; font-size: 14px; margin: 0 1px; }
+.trail-pills .steps-node.last { background: #ffe9b8; color: #2b3031; font-weight: 600; min-width: 30px; text-align: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
+.trail-pills.holding .steps-node.last { background: #fff3d6; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(255, 233, 184, 0.25); }   /* held: the column of events is up out of the corner */
+/* chain: one capsule, hairlines between, a gold cap at the end */
+.trail-chain { gap: 0; background: #1b2021; border-radius: 16px; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.4); padding: 2px; pointer-events: auto; }
+.trail-chain .steps-step { gap: 0; }
+.trail-chain .steps-node { height: 28px; padding: 0 11px; border-radius: 14px; background: transparent; color: #d6d8d8; }
+.trail-chain i { display: block; width: 1px; height: 14px; background: rgba(255, 255, 255, 0.14); }
+.trail-chain .steps-node.last { background: #ffe9b8; color: #2b3031; font-weight: 600; min-width: 28px; text-align: center; margin-left: 4px; }
+.trail-chain.holding .steps-node.last { background: #fff3d6; }
+/* stack: one under another, ranged right, the chapter at the foot */
+.trail-stack, .trail-stairs { flex-direction: column; align-items: flex-end; gap: 5px; }
+.trail-stack i, .trail-stairs i { display: none; }
+.trail-stack .steps-node, .trail-stairs .steps-node { height: 26px; padding: 0 10px; border-radius: 13px; background: #1b2021; color: #c9ccc8; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); font-size: 12px; }
+.trail-stack .node-lib, .trail-stairs .node-lib { color: #8f9596; }
+.trail-stack .steps-node.last, .trail-stairs .steps-node.last { height: 34px; min-width: 34px; border-radius: 17px; background: #ffe9b8; color: #2b3031; font: 600 15px/1 "Inter", system-ui, sans-serif; text-align: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); }
+.trail-stack.holding .steps-node.last, .trail-stairs.holding .steps-node.last { background: #fff3d6; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(255, 233, 184, 0.25); }
+/* stairs: the stack stepped, each node a step further right down to the chapter */
+.trail-stairs { align-items: flex-end; }
+.trail-stairs .steps-step:nth-last-child(2) { margin-right: 14px; } .trail-stairs .steps-step:nth-last-child(3) { margin-right: 28px; } .trail-stairs .steps-step:nth-last-child(4) { margin-right: 42px; } .trail-stairs .steps-step:nth-last-child(5) { margin-right: 56px; }
+/* ghost: plain text, a slash between, the chapter alone in a gold disc */
+.trail-ghost { gap: 2px; }
+.trail-ghost .steps-node { height: 24px; padding: 0 5px; background: none; color: #a3a9aa; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); }
+.trail-ghost .node-book, .trail-ghost .node-group { color: #d6d8d8; }
+.trail-ghost i::before { content: "/"; color: #5f6667; }
+.trail-ghost .steps-node.last { width: 34px; height: 34px; padding: 0; border-radius: 50%; background: #ffe9b8; color: #2b3031; font-weight: 600; text-shadow: none; text-align: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); margin-left: 4px; }
+.trail-ghost.holding .steps-node.last { background: #fff3d6; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(255, 233, 184, 0.25); }
+/* ribbon: chevron segments locked together, darkening toward the gold chapter */
+.trail-ribbon { gap: 0; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.45)); }
+.trail-ribbon .steps-step { gap: 0; margin-left: -8px; }
+.trail-ribbon .steps-step:first-child { margin-left: 0; }
+.trail-ribbon i { display: none; }
+.trail-ribbon .steps-node { height: 30px; padding: 0 12px 0 20px; color: #d6d8d8; background: #2f3537; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%, 10px 50%); border-radius: 0; }
+.trail-ribbon .steps-step:first-child .steps-node { padding-left: 14px; border-radius: 15px 0 0 15px; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%); }
+.trail-ribbon .node-div { background: #272d2f; } .trail-ribbon .node-book { background: #202628; } .trail-ribbon .node-group { background: #1b2021; }
+.trail-ribbon .steps-node.last { background: #ffe9b8; color: #2b3031; font-weight: 600; padding: 0 14px 0 20px; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%); border-radius: 0 15px 15px 0; }
+.trail-ribbon.holding .steps-node.last { background: #fff3d6; }
+/* tags: small spaced capitals in bordered tags, the chapter a large gold number */
+.trail-tags { gap: 6px; align-items: baseline; }
+.trail-tags i { display: none; }
+.trail-tags .steps-node { height: 22px; padding: 0 8px; border-radius: 6px; background: rgba(27, 32, 33, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); color: #a3a9aa; font: 600 10px/20px "Inter", system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; }
+.trail-tags .node-book, .trail-tags .node-group { color: #ffe9b8; border-color: rgba(255, 233, 184, 0.3); }
+.trail-tags .steps-node.last { height: auto; padding: 0 2px; border: 0; background: none; color: #ffe9b8; font: 700 30px/1 "Inter", system-ui, sans-serif; letter-spacing: 0; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); }
+.trail-tags.holding .steps-node.last { color: #fff3d6; text-shadow: 0 0 14px rgba(255, 233, 184, 0.6); }
+
+/* the designs view: every design drawn on two sample paths on a swatch of page, the chosen one outlined */
+.trails-list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.trails-item { flex: none; border-radius: 16px; border: 1px solid rgba(255, 255, 255, 0.08); background: rgba(255, 255, 255, 0.03); padding: 10px 12px 12px; cursor: pointer; }
+.trails-item.on { border-color: rgba(255, 233, 184, 0.45); background: rgba(255, 233, 184, 0.05); }
+.trails-head { display: flex; flex-direction: column; gap: 3px; margin-bottom: 10px; }
+.trails-head b { font: 600 14px/1.2 "Inter", system-ui, sans-serif; color: #e2e2e2; }
+.trails-head small { font: 400 12px/1.4 "Inter", system-ui, sans-serif; color: #8f9596; }
+.trails-stage { display: flex; justify-content: flex-end; padding: 10px 10px; border-radius: 10px; background: #2b3031; background-image: repeating-linear-gradient(0deg, transparent 0 22px, rgba(255, 255, 255, 0.04) 22px 23px); }   /* a swatch of the page's ground, ruled like its lines */
+.trails-stage + .trails-stage { margin-top: 6px; }
+.trails-stage .steps-trail { pointer-events: none; }
 
 /* ---- the clock steps aside while the card is up; the card says where we are going, and the name of the place floats down to the dial when we get there ---- */
 .clock { transition: opacity 0.22s, transform 0.22s; }
@@ -895,4 +949,3 @@ main.body-scroll { cursor: grab; }
 .dock:has(~ .keys.steps) { opacity: 0; pointer-events: none; transition: opacity 0.15s; }   /* out of the way while the keypad card is up */
 .dock ~ .steps-trail { opacity: 0; pointer-events: none; }   /* the trail steps aside while the dock is up, as it does for the card */
 .dock.leaving ~ .steps-trail { opacity: 1; }
-.steps-step { display: inline-flex; align-items: center; gap: 4px; }   /* a node and the step before it stay on one line together */

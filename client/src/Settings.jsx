@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 // sheet of toggles. Settings persist in localStorage under "gospels.settings".
 
 const KEY = "gospels.settings";
-const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons", keysGroups: false, keysStepped: false, tapsToKeypad: false, peekKeepBand: true, chestsStyle: "cards" };
+const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons", keysGroups: false, keysStepped: false, tapsToKeypad: false, peekKeepBand: true, chestsStyle: "cards", trailStyle: "pills" };
 
 export const BOTTOM_VIEWS = [
   { id: "buttons", name: "Buttons", hint: "Rows of buttons: chapter digits, sections, books, divisions and the shelves of the library. The lit ones are where you are." },
@@ -24,7 +24,7 @@ export function loadSettings() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") }; } catch { return { ...DEFAULTS }; }
 }
 
-export default function Settings({ settings, onChange, onResetSticky, onChests }) {
+export default function Settings({ settings, onChange, onResetSticky, onChests, onTrails }) {
   const [open, setOpen] = useState(false);
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(settings)); }, [settings]);
 
@@ -50,6 +50,13 @@ export default function Settings({ settings, onChange, onResetSticky, onChests }
               <small>Four chests of icons, one per chapter you have read: the hour, the day, the week and older. Tap one to go there.</small>
             </span>
             <button type="button" className="settings-btn" onClick={() => { setOpen(false); onChests?.(); }}>Open</button>
+          </div>
+          <div className="settings-row">
+            <span>
+              <b>Trail designs</b>
+              <small>The row above the dial that reads where you are, shelf to chapter, in several designs. Pick the one the page uses.</small>
+            </span>
+            <button type="button" className="settings-btn" onClick={() => { setOpen(false); onTrails?.(); }}>Open</button>
           </div>
           <label className="settings-row">
             <span>

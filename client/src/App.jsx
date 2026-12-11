@@ -8,6 +8,7 @@ import Dials from "./Dials.jsx";
 import Keypad from "./Keypad.jsx";
 import Stepped from "./Stepped.jsx";
 import Dock from "./Dock.jsx";
+import Trails from "./Trails.jsx";
 import { loadPlaces, savePlaces, withPlace, loadEvents, saveEvents, loadMinutes, saveMinutes } from "./Places.jsx";
 const TICK_MS = 200, REST_MS = 400, REST_SLOP = 2, FLASH_MS = 1500;   // the clock's minutes: how often a rest is credited, how long a stop takes to count as a rest, how far the scroll may drift and still be the same rest, how long a new line is lit   // the strip itself is hidden for now; the events show on the clock
 import Clock from "./Clock.jsx";
@@ -498,6 +499,7 @@ export default function App() {
   // every arrival is also logged with how long it was then read, for the clock's hours (the chapter that took most of each hour)
   const [events, setEvents] = useState(loadEvents);
   const [chests, setChests] = useState(false);
+  const [trails, setTrails] = useState(false);                // the trail's designs, opened from the settings
   // writing a journal entry: the blank page, and where to go once the entry is in the book
   const [writing, setWriting] = useState(false);
   const writeArea = useRef(null);
@@ -1078,12 +1080,13 @@ export default function App() {
         redirect={(dy) => { if (!coverRef.current?.classList.contains("on")) return false; coverScrollBy(dy); return true; }} />
       {settings.bottomView === "dial" && <Dials sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} lockLanes={!!settings.dialLock} />}
       {settings.bottomView === "buttons" && settings.keysStepped && <Dock api={dockApi} events={events} sections={sections} books={books} hidden={!!nav || writing} onGo={(bookId, chapter) => { jumpChapter(bookId, chapter); arrive(bookId, chapter); }} />}
-      {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} clockApi={clockApi} onArrive={arrive} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} onWrite={openWrite} />}
+      {settings.bottomView === "buttons" && settings.keysStepped && <Stepped api={keysApi} clockApi={clockApi} onArrive={arrive} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} trailStyle={settings.trailStyle ?? "pills"} onSection={jumpSection} onChapter={jumpChapter} onWrite={openWrite} />}
       {settings.bottomView === "buttons" && settings.keysStepped && <Clock api={clockApi} onFace={() => { setFocus(null); setHole(null); dockApi.current?.toggle(); }} onOpenKeys={(bookId, at) => { if (!bookId || !keysApi.current) return; setFocus(null); setHole(null); setNav(null); keysApi.current.open(bookId, at); }} places={minutes} events={events} books={books} sections={sections} groups={groups} mainRef={mainRef} scrollRef={scrollRef} onChapter={jumpChapter} onGo={(p) => { if (p.y != null && scrollRef.current?.scrollTo) { setNav(null); setFocus(null); setHole(null); scrollRef.current.scrollTo(p.y); } else jumpChapter(p.bookId, p.chapter); }} hidden={!!nav} />}   /* the clock stays up through the peek */
       {settings.bottomView === "buttons" && !settings.keysStepped && <Keypad api={keysApi} sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav || (!!peek && !peek.leaving)} besidePad={!settings.bodyScroll} showGroups={!!settings.keysGroups} onSection={jumpSection} onChapter={jumpChapter} />}
-      <Settings settings={settings} onChange={setSettings} onResetSticky={() => scrollRef.current.stickyShrink?.reset()} onChests={() => setChests(true)} />
+      <Settings settings={settings} onChange={setSettings} onResetSticky={() => scrollRef.current.stickyShrink?.reset()} onChests={() => setChests(true)} onTrails={() => setTrails(true)} />
       {writing && <Write areaRef={writeArea} title={entryTitle} number={entryNumber} onClose={() => setWriting(false)} onSave={saveEntry} />}
       {chests && <Chests places={[...events, ...minutes, ...places]} sections={sections} style={settings.chestsStyle} onStyle={(id) => setSettingsRaw({ ...settings, chestsStyle: id })} onClose={() => setChests(false)} onGo={(p) => { setChests(false); jumpChapter(p.bookId, p.chapter); }} />}
+      {trails && <Trails style={settings.trailStyle ?? "pills"} onStyle={(id) => setSettingsRaw({ ...settings, trailStyle: id })} onClose={() => setTrails(false)} />}
       {debugLines && <pre className="debug">{debugLines.join("\n")}</pre>}
     </>
   );

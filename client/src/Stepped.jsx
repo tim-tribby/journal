@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDial, dialVars } from "./dial.js";
 import { Icon, iconFor, bookIcon } from "./icons.jsx";
 import { useCurrentSection, useDivisions } from "./Keypad.jsx";
+import { Trail } from "./Trail.jsx";
 // the divisions drawn as the spines of books on a shelf: muted bindings in the picture's tones, with a short name on each
 const TILE_NAME = { "Pentateuch": "Law", "Historical Books": "History", "Wisdom and Poetry": "Poetry", "Major Prophets": "Prophets", "Minor Prophets": "Minor", "Gospels": "Gospels", "Acts": "Acts", "Paul's Letters": "Paul", "General Letters": "Letters", "Revelation": "Rev.",
   "Scripture and History": "History", "Food and Nature": "Food", "Everyday Cooking": "Everyday", "Sweets and Baking": "Sweets", "Notebook 2026": "2026" };
@@ -22,7 +23,7 @@ const TILE_COLOR = ["#857866", "#6b7e78", "#86707a", "#6d7585", "#a8b5a0", "#788
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export default function Stepped({ clockApi, api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter, onArrive, onWrite }) {
+export default function Stepped({ clockApi, api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, trailStyle = "pills", onSection, onChapter, onArrive, onWrite }) {
   const { divisions, libraries, bookStart } = useDivisions(books, sections);
   const cur = useCurrentSection(sections, mainRef, scrollRef);   // only to know there is a page to stand on
   const START = { level: "lib", lib: null, div: null, book: null };
@@ -101,13 +102,9 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
     {arrival && <div key={arrival.at} className="steps-arrival" style={dv} aria-hidden="true">{arrival.text}</div>}
     <button type="button" className="steps-open" style={dv} aria-label="Keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setOpen(true); }}>{dots}</button>
     {onWrite && <button type="button" className="steps-write" aria-label="Write in the journal" onPointerDown={(e) => e.stopPropagation()} onClick={onWrite}><Icon name="pen" /></button>}
-    {/* the trail: where we are, as a row of pills above the dial, shelf › division › book › group › chapter; a tap on one opens the pad at that level, a hold on any brings up the clock's column of events */}
-    <div className={`steps-trail ${holding ? "holding" : ""}`} style={dv} role="navigation" aria-label="Where you are">
-      {trail.map((n, i) => (<span key={n.key} className="steps-step">{i > 0 && <i aria-hidden="true">›</i>}
-        <button type="button" className={`steps-node ${i === trail.length - 1 ? "last" : ""}`} aria-label={n.aria} onPointerDown={plusDown} onPointerMove={plusMove} onPointerUp={plusUp} onPointerCancel={plusUp}
-          onClick={(e) => { if (hold.current?.held) { e.preventDefault(); return; } n.go(); }}>{n.label}</button>
-      </span>))}
-    </div>
+    {/* the trail: where we are, above the dial, shelf › division › book › group › chapter; a tap on a node opens the pad at that level, a hold on any brings up the clock's column of events */}
+    <Trail nodes={trail} design={trailStyle} holding={holding} style={dv} nodeProps={{ onPointerDown: plusDown, onPointerMove: plusMove, onPointerUp: plusUp, onPointerCancel: plusUp }}
+      onNode={(n, e) => { if (hold.current?.held) { e.preventDefault(); return; } n.go(); }} />
   </>);
   const lib = libraries.find((l) => l.id === pick.lib) ?? null;
   const div = divisions.find((d) => d.name === pick.div) ?? null;
