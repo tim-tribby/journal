@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { verseAtY, viewH } from "./interaction/dom.js";
 import { setDial } from "./dial.js";
 import { Icon, iconFor, bookIcon } from "./icons.jsx";
+import { useDivisions } from "./Keypad.jsx";
 
 // A round button in the bottom-right corner, where a clock once was: it shows
 // the icon of the section being read (its heading's, or its group's, or its
@@ -39,7 +40,9 @@ const HOURS = false;                                          // the hour lines 
 const SLOT = 18, SLOT1 = 21;                                  // arc length per chapter number in the rings, and in the strip
 const BOOK_R = 66, ROW = 22, ROW1 = 33.4;                     // the books ring's centreline, from the clock's centre; a row's height in the rings, and in the strip (a little taller)
 // the rows sit a row apart out from the books: at t the pitch is ROW + (ROW1 − ROW)·t, the sections at BOOK_R + pitch, and the
-// chapters at BOOK_R + pitch·(1 + t), moving out a row in the strip to make room for the sections between them and the books
+// chapters at BOOK_R + pitch·(1 + t), moving out a row in the strip to make room for the sections between them and the books;
+// the divisions (a level up from the books) at BOOK_R − pitch, under the books, a row the strip alone has: the hub's edge moves in
+// a row as the strip opens to make room for it
 const CH_R = BOOK_R + ROW;
 const BOOK_PX = 10.5, CH_PX = 11.5;                           // their type sizes; a row's text path runs a little inside its centreline so the glyphs sit centred in the band
 const textR = (r, px) => r - px * 0.36;
@@ -48,7 +51,7 @@ const BH = 260;                                               // the height of t
 const CY = BH - 55, CORNER = 55;                              // the clock's centre in it: 55px in from the right and bottom (the corner radius)
 const FACE_GAP = 4;                                           // the face sits this far in from the corner (styles.css --gap)
 const STRIP_BOTTOM = 34;                                      // the strip's inner edge sits this far up from the bottom edge at t = 1: a gap under the book names, clear of the home indicator
-const DROP = BH - STRIP_BOTTOM - (CY - (BOOK_R - ROW1 / 2));  // how far the rings drop as they open, so the strip's inner edge lands on the bottom edge
+const DROP = BH - STRIP_BOTTOM - (CY - (BOOK_R - 1.5 * ROW1));  // how far the rings drop as they open, so the strip's inner edge (under the divisions row) lands STRIP_BOTTOM up from the bottom edge
 const RHO_MAX = 40000;                                        // past this the arc is a line to the eye
 const PULL = 170;                                             // finger travel that opens or closes the strip completely
 const PRESS = 0.06;                                           // how much the rings and face shrink under the finger
@@ -128,6 +131,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 10e3); return () => clearInterval(t); }, []);
   // the shape: t from 0 (rings) to 1 (strip across the bottom), press (the finger on the rings), zoom (the strip's size)
+  const { divisions } = useDivisions(books, sections);
   const [shape, setShapeState] = useState({ t: 0, press: 0, zoom: 1 }); const shapeRef = useRef(shape), anim = useRef(0), drag = useRef(null);
   const setShape = (v) => { shapeRef.current = v; setShapeState(v); };
   const [W, setW] = useState(() => window.innerWidth);
@@ -155,11 +159,11 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
     const g = geom.current; if (!g) return null;
     const [x, y] = unscaled(clientX, clientY), near = (p) => Math.hypot(p[0] - x, p[1] - y);
     let best = null;   // measured from the band's centreline, so a point must be within the band and near the item along it
-    // the item tapped last, tapped again once it is the current one, opens the keypad at its own level instead: the chapter pad for a chapter, the division's books for a book, the book's groups for a section
+    // the item tapped last, tapped again once it is the current one, opens the keypad at its own level instead: the chapter pad for a chapter, the division's books for a book, the book's groups for a section, the shelf's divisions for a division
     const again = (key, isCur) => isCur && onOpenKeys && (lastTap.current === key || lastTap.current === "*");
     const pick = (key, open, go) => () => { if (again(key, open !== null) && open) { lastTap.current = null; open(); } else { lastTap.current = key; go(); } };
     for (const sl of g.chSlots) { const d = near(g.cv.chBand.P(sl.arc)); if (d < 12 && (!best || d < best.d)) best = { d, go: pick(`ch:${sl.bookId}:${sl.n}`, sl.bookId === g.at.bookId && sl.n === g.at.chapter ? () => onOpenKeys(sl.bookId, "chapter") : null, () => onChapter?.(sl.bookId, sl.n)) }; }
-    for (const row of g.nameRows) for (const sl of row.slots) for (let k = 0; k <= 1; k += 0.1) { const d = near(row.band.P(sl.arc + k * sl.w)); if (d < 11 && (!best || d < best.d)) best = { d, go: pick(`${row.key}:${sl.i}`, sl.i === row.cur ? () => onOpenKeys(row.key === "book" ? g.books[sl.i]?.id : groups[sl.i]?.bookId, row.key === "book" ? "book" : "group") : null, () => seekNames(row.key, sl.i, 0)) }; }
+    for (const row of g.nameRows) for (const sl of row.slots) for (let k = 0; k <= 1; k += 0.1) { const d = near(row.band.P(sl.arc + k * sl.w)); if (d < 11 && (!best || d < best.d)) best = { d, go: pick(`${row.key}:${sl.i}`, sl.i === row.cur ? () => onOpenKeys(row.key === "book" ? g.books[sl.i]?.id : row.key === "div" ? g.divisions[sl.i]?.books[0]?.id : groups[sl.i]?.bookId, row.key === "book" ? "book" : row.key === "div" ? "div" : "group") : null, () => seekNames(row.key, sl.i, 0)) }; }
     return best;
   };
   // scroll the page so that a point of a chapter's section is at the reading point; returns the pixels moved
@@ -171,6 +175,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
     const G = geom.current; if (!G) return 0;
     if (row === "sec") { const g = groups[i]; if (!g) return 0; const n = g.end - g.start + 1, u = Math.min(n - 0.001, through * n); return seekSection(g.start + Math.floor(u), u - Math.floor(u)); }
     if (row === "book") { const b = G.books[i]; if (!b) return 0; const m = b.chapters.length, u = Math.min(m - 0.001, through * m); return seekChapter(b.id, 1 + Math.floor(u), u - Math.floor(u)); }
+    if (row === "div") { const d = G.divisions[i]; if (!d) return 0; const m = d.books.length, u = Math.min(m - 0.001, through * m); return seekNames("book", G.books.indexOf(d.books[Math.floor(u)]), u - Math.floor(u)); }
     return 0;
   };
   const stripDown = (e, row) => {
@@ -330,8 +335,8 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   const { t, press, zoom } = shape, sc = 1 - PRESS * press * (1 - t), k = 1 + (zoom - 1) * t, gapExtra = GAP * (zoom - 1) * t;
   const book = at && books?.find((b) => b.id === at.bookId), nCh = book?.chapters.length ?? 0;
   const C = (r) => curve(r * sc, t, W), marker = (r) => (1 - t) * (Math.PI / 4) * r * sc + t * (W - CORNER - W / 2);
-  const pitch = ROW + (ROW1 - ROW) * t, secR = BOOK_R + pitch, chR = BOOK_R + pitch * (1 + t), hubR = BOOK_R - pitch / 2, extra = clamp01((t - 0.5) / 0.5);   // the strip-only row fades in over the second half of the opening
-  const cv = { ch: C(textR(chR, CH_PX)), chBand: C(chR), hub: C(hubR), mid1: C((chR + secR) / 2), mid2: C(BOOK_R + pitch / 2) };   // mid1/mid2: the hairlines between the rows
+  const pitch = ROW + (ROW1 - ROW) * t, secR = BOOK_R + pitch, chR = BOOK_R + pitch * (1 + t), divR = BOOK_R - pitch, hubR = BOOK_R - pitch * (0.5 + t), extra = clamp01((t - 0.5) / 0.5);   // the strip-only rows fade in over the second half of the opening
+  const cv = { ch: C(textR(chR, CH_PX)), chBand: C(chR), hub: C(hubR), mid1: C((chR + secR) / 2), mid2: C(BOOK_R + pitch / 2), mid3: C(BOOK_R - pitch / 2) };   // mid1/mid2/mid3: the hairlines between the rows
   // the chapters row runs on through the whole library, one book's chapters straight after the last's (1 2 3 1 2 3 …): the
   // chapter being read sits on the marker and the rest follow in order either way, across the books, with no gap between
   const slot = SLOT + (SLOT1 - SLOT) * t + gapExtra, chMark = marker(textR(chR, CH_PX)), chSlots = [];
@@ -355,13 +360,15 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   };
   const bi = book ? books.indexOf(book) : -1, throughBook = book ? (at.chapter - 1 + at.frac) / nCh : 0;
   const grp = at ? groups[sections[at.index]?.gidx] : null, gi = grp ? groups.indexOf(grp) : -1, throughGrp = grp ? (at.index - grp.start + at.fracS) / (grp.end - grp.start + 1) : 0;
+  const div = book ? divisions.find((d) => d.books.includes(book)) : null, di = div ? divisions.indexOf(div) : -1, throughDiv = div ? (div.books.indexOf(book) + throughBook) / div.books.length : 0;
   const nameRows = [
     namesRow("sec", secR, BOOK_PX, groups.map((g) => g.name), gi, throughGrp, null, extra > 0),
     namesRow("book", BOOK_R, BOOK_PX, (books ?? []).map((b) => b.name), bi, throughBook, null, true),
+    namesRow("div", divR, BOOK_PX, divisions.map((d) => d.name.replace(/^The /, "")), di, throughDiv, null, extra > 0),   // a level up: the divisions, under the books
   ];
   // the hub: the room inside the inner ring, down to the bottom edge (at t = 1 the strip has no hub: its inner edge is the bottom)
   const hubPath = (() => { const c = cv.hub, [x0] = c.P(-c.reach), [x1] = c.P(c.reach); return `${c.path(c.reach, c.reach)} L ${x1.toFixed(2)} ${BH + 20} L ${x0.toFixed(2)} ${BH + 20} Z`; })();
-  geom.current = { cv, chSlots, nameRows, at, book, books: books ?? [], nCh, slot, allCh, g0 };
+  geom.current = { cv, chSlots, nameRows, at, book, books: books ?? [], divisions, nCh, slot, allCh, g0 };
   const handlers = (row) => ({ onPointerDown: (e) => stripDown(e, row), onPointerMove: stripMove, onPointerUp: (e) => stripUp(e, false), onPointerCancel: (e) => stripUp(e, true) });
   const xm = W / 2, full = (c) => c.path(c.reach, c.reach);
   return (
@@ -379,6 +386,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
           <path d={hubPath} className="clock-ring-hub" {...handlers("hub")} />
           <path d={full(cv.mid2)} className="clock-ring-edge" />
           <path d={full(cv.mid1)} className="clock-ring-edge" style={{ opacity: extra }} />
+          <path d={full(cv.mid3)} className="clock-ring-edge" style={{ opacity: extra }} />
           {chSlots.map(({ n, bookId, g, off }) => (
             <text key={g} className={`clock-ring-ch ${bookId === at.bookId && n === at.chapter ? "cur" : ""}`}>
               <textPath href="#clock-lane-ch" startOffset={off.toFixed(1)} textAnchor="middle">{n}</textPath>
