@@ -1,12 +1,12 @@
 [
-  { "name": "The Pentateuch", "icon": "tablets", "books": ["genesis","exodus","leviticus","numbers","deuteronomy"] },
-  { "name": "The Historical Books", "icon": "crown", "books": ["joshua","judges","ruth","1samuel","2samuel","1kings","2kings","1chronicles","2chronicles","ezra","nehemiah","esther"] },
-  { "name": "Wisdom and Poetry", "icon": "music", "books": ["job","psalms","proverbs","ecclesiastes","songofsolomon"] },
-  { "name": "The Major Prophets", "icon": "eye", "books": ["isaiah","jeremiah","lamentations","ezekiel","daniel"] },
-  { "name": "The Minor Prophets", "icon": "fire", "books": ["hosea","joel","amos","obadiah","jonah","micah","nahum","habakkuk","zephaniah","haggai","zechariah","malachi"] },
-  { "name": "The Gospels", "icon": "cross", "books": ["matthew","mark","luke","john"] },
-  { "name": "Acts", "icon": "dove", "books": ["acts"] },
-  { "name": "Paul's Letters", "icon": "scroll", "books": ["romans","1corinthians","2corinthians","galatians","ephesians","philippians","colossians","1thessalonians","2thessalonians","1timothy","2timothy","titus","philemon"] },
-  { "name": "The General Letters", "icon": "book", "books": ["hebrews","james","1peter","2peter","1john","2john","3john","jude"] },
-  { "name": "Revelation", "icon": "star", "books": ["revelation"] }
+  { "name": "The Pentateuch", "testament": "The Old Testament", "icon": "tablets", "books": ["genesis","exodus","leviticus","numbers","deuteronomy"] },
+  { "name": "The Historical Books", "testament": "The Old Testament", "icon": "crown", "books": ["joshua","judges","ruth","1samuel","2samuel","1kings","2kings","1chronicles","2chronicles","ezra","nehemiah","esther"] },
+  { "name": "Wisdom and Poetry", "testament": "The Old Testament", "icon": "music", "books": ["job","psalms","proverbs","ecclesiastes","songofsolomon"] },
+  { "name": "The Major Prophets", "testament": "The Old Testament", "icon": "eye", "books": ["isaiah","jeremiah","lamentations","ezekiel","daniel"] },
+  { "name": "The Minor Prophets", "testament": "The Old Testament", "icon": "fire", "books": ["hosea","joel","amos","obadiah","jonah","micah","nahum","habakkuk","zephaniah","haggai","zechariah","malachi"] },
+  { "name": "The Gospels", "testament": "The New Testament", "icon": "cross", "books": ["matthew","mark","luke","john"] },
+  { "name": "Acts", "testament": "The New Testament", "icon": "dove", "books": ["acts"] },
+  { "name": "Paul's Letters", "testament": "The New Testament", "icon": "scroll", "books": ["romans","1corinthians","2corinthians","galatians","ephesians","philippians","colossians","1thessalonians","2thessalonians","1timothy","2timothy","titus","philemon"] },
+  { "name": "The General Letters", "testament": "The New Testament", "icon": "book", "books": ["hebrews","james","1peter","2peter","1john","2john","3john","jude"] },
+  { "name": "Revelation", "testament": "The New Testament", "icon": "star", "books": ["revelation"] }
 ]

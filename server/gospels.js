@@ -25,6 +25,7 @@ const bible = BOOKS.map((name) => {
     library: { ...BIBLE, first: idOf(name) === "genesis" },
     groups: (groupsData[idOf(name)] ?? []).map(([gname, start]) => ({ name: gname, ...parseStart(start) })),
     division: (() => { const d = divisionOf(idOf(name)); return d ? { name: d.name, icon: d.icon, first: d.books[0] === idOf(name), library: BIBLE.id } : null; })(),
+    testament: (() => { const d = divisionOf(idOf(name)); return d?.testament ? { name: d.testament } : null; })(),   // the Bible's two parts, a level over its divisions
     chapters: raw.chapters.map((c) => ({
       chapter: Number(c.chapter),
       verses: c.verses.map((v) => {
