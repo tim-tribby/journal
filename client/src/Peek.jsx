@@ -364,8 +364,9 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
     const until = Number(stageRef.current.dataset.dragged || 0);
     if (performance.now() < until) { e.stopPropagation(); e.preventDefault(); return; }
     if (e.target.closest("button")) return;
-    // a tap on the stage steps back one view: from the last stop to the one before it; from the first stop, out to the page
-    if (Math.round(real) >= 2) onBack?.(); else onExit();
+    // a tap on the stage steps back one view: from the last stop to the one before it; from the first stop, out to the page, which
+    // comes back under the band wherever the band now is (the same return as a tap on the band's own name)
+    if (Math.round(real) >= 2) onBack?.(); else onPick(index, L1(index).y + scroll);
   };
 
   // ---- render --------------------------------------------------------------------

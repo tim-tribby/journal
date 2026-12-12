@@ -717,7 +717,8 @@ export default function App() {
     pendingPeek.current = null;
     snapPeek(Math.max(0, dx));
   };
-  const exitPeek = () => { cancelAnimationFrame(peekAnim.current); setPeek(null); };
+  // out of the view at once (no fade): the page under it, moved as far as the stage was scrolled, so it does not jump back
+  const exitPeek = () => { cancelAnimationFrame(peekAnim.current); const p = peekRef.current; if (p && !p.topMode && p.scroll) scrollRef.current.scrollTo?.(scrollRef.current.y - p.scroll); setPeek(null); };
   // a tap on the stage at a later stop: back to the stop before it (the cards), not out to the page
   const backPeek = () => {
     const p = peekRef.current; if (!p) return;
