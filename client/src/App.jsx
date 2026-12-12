@@ -580,6 +580,8 @@ export default function App() {
   };
   const jumpChapter = (bookId, chapter) => {
     setNav(null); setFocus(null); setHole(null);
+    // from the dial while the swipe's view is up: the view leaves and the page comes up at the chapter
+    if (peekRef.current) { const el = document.getElementById(`${bookId}-${chapter}`); if (el) { leavePeekRef.current?.(el, 24, null, false); return; } }
     requestAnimationFrame(() => {
       const el = document.getElementById(`${bookId}-${chapter}`);
       if (el) scrollToEl(el);
@@ -741,6 +743,7 @@ export default function App() {
   // `slide`: the page comes in from the right (false: it fades up in place, under a card that stays put)
   // `align`: { el, to }: once the page is placed (the scroll is whole pixels), the picked card is nudged by the fraction of a pixel
   // between `el`'s top and `to`, so it sits exactly on the page's text and the fade shows no shift at all
+  const leavePeekRef = useRef(null);   // for callers defined above it (the dial's jump)
   const leavePeek = (targetEl, landTop, picked, slide = true, align = null) => {
     cancelAnimationFrame(peekAnim.current);
     peekLeaving.current = true;
@@ -766,8 +769,12 @@ export default function App() {
     };
     peekAnim.current = requestAnimationFrame(step);
   };
+  leavePeekRef.current = leavePeek;
   const peekPick = (i, cardTop) => {
     const el = main().querySelector(`.section[data-index="${i}"]`);
+    // the card come from (the band of the page's own lines): the page comes back where the band now is, moved as far as the stage
+    // was scrolled, so the lines under the finger do not jump; not from the pinned stack, which does not scroll
+    if (peek && i === peek.index && !peek.topMode) { leavePeek(null, 0, { kind: "section", index: i }, false); scrollRef.current.scrollTo?.(scrollRef.current.y - (peek.scroll ?? 0)); return; }
     // from the cards: the picked card stays frozen and the page fades up under it, its heading centred on the card's head (32px below the card's top);
     // only the blurb's trailing dots give way to the text. From the grid the page slides in from the right as before
     const onCards = !!peek && !peek.skipAll && !peek.skip && !settings.skipCards && stageOf(peek.dx, window.innerWidth) < 1.5;
