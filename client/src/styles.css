@@ -697,12 +697,14 @@ main.body-scroll { cursor: grab; }
 /* ---- the keypad as a card: it springs up from the bottom, inset from the screen's edges with rounded corners and a shadow, and the clock face rides up to sit on its top right corner like a crown ---- */
 .keys.steps, .steps-where-to, .steps-arrival {   /* the dial's own properties are set on these (see dial.js), so the card's foot is worked out here */
   --card-bottom: calc(var(--pad-bottom) + var(--dial-open, 0) * (var(--dial-top, 154px) + 10px - var(--pad-bottom)));   /* where the card's foot sits: on the bottom edge, or, as far as the strip is open, 10px above the strip */ --sat: env(safe-area-inset-top, 0px); }
+.keys.steps, .steps-where-to { --pad-h: 268px; }
+.keys.steps.tall, .steps-where-to.tall { --pad-h: 440px; }   /* the shelf level: the card stands taller, for its sixty-six spines and their names */
 .keys.steps {
-  --pad-h: 268px; --pad-side: 10px;
+  --pad-side: 10px;
   left: var(--pad-side); right: var(--pad-side); bottom: var(--card-bottom); height: var(--pad-h); z-index: 14;
   padding: 12px; border-radius: 24px; border: 1px solid rgba(255, 255, 255, 0.09); border-top-color: rgba(255, 255, 255, 0.16);
   background: #1b2021; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
-  animation: steps-pop-up 0.32s cubic-bezier(.2,.9,.3,1.08);
+  animation: steps-pop-up 0.32s cubic-bezier(.2,.9,.3,1.08); transition: height 0.2s cubic-bezier(.2,.8,.2,1);
 }
 .keys.steps.leaving { animation: steps-out 0.14s cubic-bezier(.4,0,.8,.4) forwards; }
 @keyframes steps-pop-up { from { transform: translateY(110%) scale(0.96); opacity: 0.5; } to { transform: none; opacity: 1; } }
@@ -714,13 +716,13 @@ main.body-scroll { cursor: grab; }
 .keys.steps .steps-grid .key.tile { background: var(--tile); }
 .keys.steps .steps-grid .key.big small { font-size: 24px; }
 /* the shelf (the divisions level): every book of the shelf as a spine, in columns read down then across, the spines of a group (a division) in its colour, lighter and darker by turns, a pale page edge at the right of each; the group's first spine is rounded at its top and its last at its foot, so a group reads as one stack. A tap on any spine picks the group; while the finger is down the whole group lifts */
-.steps-shelf { height: 100%; display: flex; flex-direction: column; flex-wrap: wrap; align-content: stretch; column-gap: 5px; row-gap: 1.5px; animation: steps-level 0.12s ease-out; }
+.steps-shelf { height: 100%; display: flex; flex-direction: column; flex-wrap: wrap; align-content: stretch; column-gap: 6px; row-gap: 2px; animation: steps-level 0.12s ease-out; }
 .steps-shelf.back { animation: steps-back 0.14s ease-out; }
-.steps-spine { flex: 0 0 calc((100% - (var(--rows) - 1) * 1.5px) / var(--rows)); width: calc((100% - (var(--cols) - 1) * 5px) / var(--cols)); box-sizing: border-box; position: relative; margin: 0; padding: 0 7px 0 5px; border: 0; border-radius: 3px; background: var(--tile); filter: brightness(var(--shade)); color: #f7f5ef; display: flex; align-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.1s, filter 0.1s; }
+.steps-spine { flex: 0 0 calc((100% - (var(--rows) - 1) * 2px) / var(--rows)); width: calc((100% - (var(--cols) - 1) * 6px) / var(--cols)); box-sizing: border-box; position: relative; margin: 0; padding: 0 9px 0 7px; border: 0; border-radius: 3px; background: var(--tile); filter: brightness(var(--shade)); color: #f7f5ef; display: flex; align-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.1s, filter 0.1s; }
 .steps-spine::after { content: ""; position: absolute; right: 2px; top: 2px; bottom: 2px; width: 2px; border-radius: 1px; background: rgba(255, 255, 255, 0.55); }   /* the pages' edge */
-.steps-spine.first { border-radius: 7px 7px 3px 3px; }
-.steps-spine.last { border-radius: 3px 3px 7px 7px; }
-.steps-spine small { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 8.5px/1 "Inter", system-ui, sans-serif; letter-spacing: 0; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); }
+.steps-spine.first { border-radius: 8px 8px 3px 3px; }
+.steps-spine.last { border-radius: 3px 3px 8px 8px; }
+.steps-spine small { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 11px/1 "Inter", system-ui, sans-serif; letter-spacing: 0; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); }
 .steps-spine.lit { transform: scale(1.04); filter: brightness(calc(var(--shade) * 1.18)); z-index: 1; }
 /* the books level come to from the shelf zooms in */
 .keys.steps .steps-grid.zoom { animation: steps-zoom 0.22s cubic-bezier(.2,.8,.2,1); }
@@ -733,7 +735,7 @@ main.body-scroll { cursor: grab; }
 .keys.steps ~ .clock.opening, .dock ~ .clock.opening { opacity: 1; transform: none; visibility: visible; }   /* but an open strip stays: the card sits above it */
 .keys.steps ~ .clock.opening .clock-face { opacity: 0; }   /* the card over the strip covers the button's place */
 .keys.steps.leaving ~ .clock, .dock.leaving ~ .clock { opacity: 1; transform: none; }
-.steps-where-to { position: absolute; z-index: 16; right: 16px; bottom: calc(var(--card-bottom) + 268px + 12px); max-width: calc(100% - 32px); box-sizing: border-box; pointer-events: none; font: 500 17px/1.2 "Inter", system-ui, sans-serif; color: #ffe9b8; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 5px 11px; border-radius: 12px; background: rgba(43, 48, 49, 0.72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); animation: steps-level 0.16s ease-out; }   /* the same pill the place's name floats down in */   /* above the card, at its right, over the page */
+.steps-where-to { position: absolute; z-index: 16; right: 16px; bottom: calc(var(--card-bottom) + var(--pad-h) + 12px); max-width: calc(100% - 32px); box-sizing: border-box; pointer-events: none; font: 500 17px/1.2 "Inter", system-ui, sans-serif; color: #ffe9b8; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 5px 11px; border-radius: 12px; background: rgba(43, 48, 49, 0.72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); animation: steps-level 0.16s ease-out; }   /* the same pill the place's name floats down in */   /* above the card, at its right, over the page */
 .steps-where-to.leaving { opacity: 0; transition: opacity 0.1s; }
 .steps-where-to.ask { color: #8f9596; font-weight: 400; }
 .steps-where-to i { font-style: normal; color: #a89b7c; margin-left: 2px; }

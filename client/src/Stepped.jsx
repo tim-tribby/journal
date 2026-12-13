@@ -126,18 +126,18 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
       keys.push({ key: "del", label: "⌫", big: true, dim: true, go: () => setTyped(Math.floor(typed / 10)) }, digit(0), { key: "go", label: typed ? `${typed} ↵` : "↵", big: true, dim: !typed, go: () => send(typed) });
     }
   }
-  // the shelf (the divisions level): the shelf's books as spines in columns of up to seventeen, read down then across; the spines of a group share its colour, lighter and darker by turns
+  // the shelf (the divisions level): the shelf's books as spines in columns of up to twenty-two, read down then across (the Bible's 66 in three); the spines of a group share its colour, lighter and darker by turns
   const shelf = level === "div" ? (() => {
     const spines = lib.divisions.flatMap((d, di) => d.books.map((b, bi) => ({ b, d, color: TILE_COLOR[divisions.indexOf(d) % TILE_COLOR.length], shade: bi % 2 ? 0.92 : 1.06, first: bi === 0, last: bi === d.books.length - 1 })));
-    const cols = Math.max(1, Math.ceil(spines.length / 17)), rows = Math.ceil(spines.length / cols);
+    const cols = Math.max(1, Math.ceil(spines.length / 22)), rows = Math.ceil(spines.length / cols);
     return { spines, rows, cols };
   })() : null;
   return (<>
     {/* where we are going, floating above the card's top right corner, outside it: it fills in as the levels are picked through */}
-    <div className={`steps-where-to ${level === "lib" ? "ask" : ""} ${leaving ? "leaving" : ""}`} style={dv} aria-live="polite">
+    <div className={`steps-where-to ${level === "lib" ? "ask" : ""} ${leaving ? "leaving" : ""} ${shelf ? "tall" : ""}`} style={dv} aria-live="polite">
       {level === "lib" ? "Where to?" : level === "div" ? <>{(lib?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "book" ? <>{(div?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "group" ? <>{book?.name} <i>›</i></> : <>{book?.name} {typed ? <b>{typed}</b> : <i>…</i>}</>}
     </div>
-    <div ref={rootRef} className={`keys steps ${besidePad ? "beside-pad" : ""} ${leaving ? "leaving" : ""}`} style={dv}
+    <div ref={rootRef} className={`keys steps ${besidePad ? "beside-pad" : ""} ${leaving ? "leaving" : ""} ${shelf ? "tall" : ""}`} style={dv}
       onPointerDown={swipeDown} onPointerMove={swipeMove} onPointerUp={(e) => swipeUp(e, false)} onPointerCancel={(e) => swipeUp(e, true)}
       onClickCapture={(e) => { if (performance.now() < suppress.current) { e.preventDefault(); e.stopPropagation(); } }}
       onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) gone(); }}>
