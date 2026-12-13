@@ -64,8 +64,6 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   // it follows the finger on whichever axis the drag starts along, and goes if let go far enough. Going back, the level's grid slides out, not the whole pad
   const rootRef = useRef(null), gridRef = useRef(null), swipe = useRef(null), suppress = useRef(0), backRef = useRef(null);
   const [backing, setBacking] = useState(false);
-  const [zooming, setZooming] = useState(false);              // the books level come to from the shelf: it zooms in from the group's spines
-  const [pressDiv, setPressDiv] = useState(null);             // the group under the finger on the shelf: all its spines light together
   const swipeDown = (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); swipe.current = { id: e.pointerId, y: e.clientY, x: e.clientX, d: 0, axis: null, moved: false, l: 0, lt: performance.now(), v: 0, back: false }; };
   const swipeMove = (e) => {
     const g = swipe.current; if (!g || g.id !== e.pointerId || !rootRef.current) return;
@@ -118,7 +116,8 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   const level = pick.level === "lib" || !lib ? "lib" : pick.level === "div" || !div ? "div" : (pick.level === "chapter" || pick.level === "group") && !book ? "book" : pick.level;
 
   const goLib = (l) => { setPick(l.divisions.length === 1 ? { level: "book", lib: l.id, div: l.divisions[0].name, book: null } : { level: "div", lib: l.id, div: null, book: null }); onSection?.(bookStart.get(l.divisions[0].books[0].id) ?? 0); };   // one division only: straight to its books
-  const goDiv = (d) => { setZooming(true); setPick({ level: "book", lib: lib.id, div: d.name, book: null }); onSection?.(bookStart.get(d.books[0].id) ?? 0); };
+  // a book picked on the shelf: the page goes to it and the pad goes away (the shelf is where the book is chosen; the chapter is picked on the page or the dial)
+  const goSpine = (b) => { onSection?.(bookStart.get(b.id) ?? 0); onArrive?.(b.id, 1); done(b.name); };
   // with the strip open its chapters row is there to pick the chapter on, so a pick that would end at the chapter pad ends here instead: the page is
   // at the place picked and the pad goes away (the pad opened at the chapter pad itself, from a chapter, still shows it)
   const done = (text) => { setArrival({ text, at: Date.now() }); close(); setPick(START); };
@@ -131,7 +130,7 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   if (level === "lib") {
     keys = libraries.map((l) => ({ key: l.id, icon: l.icon, label: l.name.replace(/^The /, ""), go: () => goLib(l) }));   // the shelves: an icon and a name each
   } else if (level === "div") {
-    keys = [];   // the shelf: every book of the shelf as a spine, stacked in columns, each group of books (a division) in a colour of its own; a tap on any spine picks its group, not the book: the group's books then come up to pick from (see below)
+    keys = [];   // the shelf: every book of the shelf as a spine, stacked in columns, each group of books (a division) in a colour of its own; a tap on a spine goes to that book and the pad goes away (see below)
   } else if (level === "book") {
     keys = div.books.map((b) => ({ key: b.id, icon: bookIcon(b.id), label: b.name, go: () => goBook(b) }));
   } else {
@@ -173,21 +172,21 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
       onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) gone(); }}>
       {shelf ? (
         <div key={level} ref={gridRef} className={`steps-shelf ${backing ? "back" : ""}`} style={{ "--rows": shelf.rows }} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setBacking(false); }}
-          onPointerLeave={() => setPressDiv(null)} onPointerUp={() => setPressDiv(null)} onPointerCancel={() => setPressDiv(null)}>
+          >
           {shelf.parts.map((p) => (
             <div key={p.name} className="steps-part" style={{ "--cols": p.cols, flex: p.cols }}>
               <div className="steps-banner"><b>{p.name.replace(/^The /, "")}</b><small>{p.spines.length}</small></div>
               <div className="steps-stack">
                 {p.spines.map((sp) => (
-                  <button key={sp.b.id} type="button" className={`steps-spine ${sp.first ? "first" : ""} ${sp.last ? "last" : ""} ${sp.wrap ? "two" : ""} ${pressDiv === sp.d.name ? "lit" : ""}`} style={{ "--tile": sp.color, fontSize: `${sp.px.toFixed(2)}px` }} aria-label={`${sp.d.name}: ${sp.b.name}`}
-                    onPointerDown={() => setPressDiv(sp.d.name)} onClick={() => goDiv(sp.d)}><small>{sp.wrap ? <>{sp.lines[0]}<br />{sp.lines[1]}</> : sp.b.name}</small></button>
+                  <button key={sp.b.id} type="button" className={`steps-spine ${sp.first ? "first" : ""} ${sp.last ? "last" : ""} ${sp.wrap ? "two" : ""}`} style={{ "--tile": sp.color, fontSize: `${sp.px.toFixed(2)}px` }} aria-label={`${sp.d.name}: ${sp.b.name}`}
+                    onClick={() => goSpine(sp.b)}><small>{sp.wrap ? <>{sp.lines[0]}<br />{sp.lines[1]}</> : sp.b.name}</small></button>
                 ))}
               </div>
             </div>
           ))}
         </div>
       ) : (
-      <div key={level} ref={gridRef} className={`steps-grid steps-${level} ${keys.length > 12 ? "cols4" : ""} ${backing ? "back" : ""} ${zooming ? "zoom" : ""}`} onAnimationEnd={(e) => { if (e.target === e.currentTarget) { setBacking(false); setZooming(false); } }}>
+      <div key={level} ref={gridRef} className={`steps-grid steps-${level} ${keys.length > 12 ? "cols4" : ""} ${backing ? "back" : ""}`} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setBacking(false); }}>
         {keys.map((k) => (
           <button key={k.key} type="button" className={`key ${k.big ? "big" : ""} ${k.dim ? "dim" : ""} ${k.tile ? "tile" : ""}`} aria-label={k.label} onClick={k.go} style={k.tile ? { "--tile": k.tile } : undefined}>
             {k.icon && <Icon name={k.icon} />}<small>{k.label}</small>
