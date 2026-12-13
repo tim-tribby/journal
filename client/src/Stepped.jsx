@@ -77,7 +77,7 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   useEffect(() => { setTyped(0); }, [pick.level, pick.book]);
 
   const s = sections[cur];
-  const dv = dialVars(useDial());   // where the dial is: the buttons and the card sit above it
+  const dial = useDial(), dv = dialVars(dial), stripOpen = dial.open >= 1;   // where the dial is: the buttons and the card sit above it; and whether it is the strip
   if (hidden || !s || !books) return null;
   const dots = (
     <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
@@ -97,10 +97,13 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
 
   const goLib = (l) => { setPick(l.divisions.length === 1 ? { level: "book", lib: l.id, div: l.divisions[0].name, book: null } : { level: "div", lib: l.id, div: null, book: null }); onSection?.(bookStart.get(l.divisions[0].books[0].id) ?? 0); };   // one division only: straight to its books
   const goDiv = (d) => { setPick({ level: "book", lib: lib.id, div: d.name, book: null }); onSection?.(bookStart.get(d.books[0].id) ?? 0); };
-  const goBook = (b) => { setPick({ level: showGroups ? "group" : "chapter", lib: lib.id, div: div.name, book: b.id }); onSection?.(bookStart.get(b.id) ?? 0); };
+  // with the strip open its chapters row is there to pick the chapter on, so a pick that would end at the chapter pad ends here instead: the page is
+  // at the place picked and the pad goes away (the pad opened at the chapter pad itself, from a chapter, still shows it)
+  const done = (text) => { setArrival({ text, at: Date.now() }); close(); setPick(START); };
+  const goBook = (b) => { onSection?.(bookStart.get(b.id) ?? 0); if (stripOpen && !showGroups) { done(b.name); return; } setPick({ level: showGroups ? "group" : "chapter", lib: lib.id, div: div.name, book: b.id }); };
   // a level back from here (nothing at the top level): divisions to the shelves, books to the shelf's divisions (or the shelves, when it has just the one), chapters or groups to the books
   backRef.current = level === "lib" ? null : level === "div" ? () => setPick(START) : level === "book" ? () => setPick(lib.divisions.length === 1 ? START : { level: "div", lib: lib.id, div: null, book: null }) : () => setPick({ level: "book", lib: lib.id, div: div.name, book: null });
-  const goGroup = (g) => { setPick({ ...pick, level: "chapter" }); onSection?.(g.start); };
+  const goGroup = (g) => { onSection?.(g.start); if (stripOpen) { done(g.name); return; } setPick({ ...pick, level: "chapter" }); };
 
   let keys = [];
   if (level === "lib") {
