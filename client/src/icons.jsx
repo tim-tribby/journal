@@ -69,6 +69,7 @@ const BOOK_ICONS = {
   hebrews: "altar", james: "seed", "1peter": "sheep", "2peter": "eye", "1john": "heart", "2john": "home", "3john": "hands", jude: "shield",
   revelation: "trumpet",
 };
+export const ICON_PATHS = P;   // the raw paths, for drawing an icon inside another SVG (the clock's strip)
 export const bookIcon = (id) => BOOK_ICONS[id] ?? "book";
 
 const RULES = [

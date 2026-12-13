@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { verseAtY, viewH } from "./interaction/dom.js";
 import { setDial } from "./dial.js";
-import { Icon, iconFor, bookIcon } from "./icons.jsx";
+import { Icon, iconFor, bookIcon, ICON_PATHS } from "./icons.jsx";
 import { useDivisions } from "./Keypad.jsx";
 
 // A round button in the bottom-right corner, where a clock once was: it shows
@@ -76,6 +76,8 @@ function curve(r, t, W) {
 }
 
 const H = 3600e3;
+const TILE = 22;                                              // the parts row's tiles: a rounded square each, an icon on a colour of its own
+const PART_COLOR = { "The Old Testament": "#a9823f", "The New Testament": "#6e80b4", "Books": "#5f8f79", "Wikipedia": "#4f82ab", "Recipes": "#b56d4c", "Journal": "#8c6ea8" };
 
 // a click under the finger as it crosses onto a new event. Android has navigator.vibrate; iOS Safari has no such
 // call, but toggling a switch-style checkbox through its label clicks the Taptic engine (iOS 17.4 and later).
@@ -133,7 +135,8 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   // the shape: t from 0 (rings) to 1 (strip across the bottom), press (the finger on the rings), zoom (the strip's size)
   const { divisions } = useDivisions(books, sections);
   // the parts: runs of books under one testament (the Bible's), or, on a shelf without testaments, under the shelf's own name
-  const parts = useMemo(() => { const out = []; for (const b of books ?? []) { const name = b.testament?.name ?? b.library?.name ?? "Other", last = out[out.length - 1]; if (last && last.name === name) last.books.push(b); else out.push({ name, books: [b] }); } return out; }, [books]);
+  // drawn in the strip as coloured tiles with an icon each, not names: the testaments the tablets and the cross, the other shelves their own icons
+  const parts = useMemo(() => { const out = []; for (const b of books ?? []) { const name = b.testament?.name ?? b.library?.name ?? "Other", last = out[out.length - 1]; if (last && last.name === name) last.books.push(b); else out.push({ name, books: [b], icon: b.testament ? (/old/i.test(name) ? "tablets" : "cross") : b.library?.icon ?? "book", color: PART_COLOR[name] ?? "#6f7a7c" }); } return out; }, [books]);
   const [shape, setShapeState] = useState({ t: 0, press: 0, zoom: 1 }); const shapeRef = useRef(shape), anim = useRef(0), drag = useRef(null);
   const setShape = (v) => { shapeRef.current = v; setShapeState(v); };
   const [W, setW] = useState(() => window.innerWidth);
@@ -350,8 +353,8 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   // the chapter numbers run on in order to the edge: nothing is pinned at the end, so the row reads continuously
   // the names rows: the name being read starts its own fraction before the marker, and the names run on either way with a gap
   const w = measure(), nameGap = BOOK_GAP + gapExtra;
-  const namesRow = (key, r, px, names, cur, through, go, show) => {
-    const path = C(textR(r, px)), band = C(r), mark = marker(textR(r, px)), n = names.length, width = (i) => w(names[i]), slots = [];
+  const namesRow = (key, r, px, names, cur, through, go, show, widthOf) => {   // widthOf: an item's width along the row, the name's measure unless given (the parts row's tiles)
+    const path = C(textR(r, px)), band = C(r), mark = marker(textR(r, px)), n = names.length, width = widthOf ?? ((i) => w(names[i])), slots = [];
     if (show && cur >= 0 && cur < n) {
       let arc = -mark - through * width(cur);
       for (let i = cur; i < n && arc < path.reach; i++) { slots.push({ i, name: names[i], arc, w: width(i), off: path.reach + arc }); arc += width(i) + nameGap; }
@@ -368,7 +371,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
     namesRow("sec", secR, BOOK_PX, groups.map((g) => g.name), gi, throughGrp, null, extra > 0),
     namesRow("book", BOOK_R, BOOK_PX, (books ?? []).map((b) => b.name), bi, throughBook, null, true),
     namesRow("div", divR, BOOK_PX, divisions.map((d) => d.name.replace(/^The /, "")), di, throughDiv, null, extra > 0),   // a level up: the divisions, under the books
-    namesRow("part", partR, BOOK_PX, parts.map((p) => p.name.replace(/^The /, "")), pi, throughPart, null, extra > 0),   // and up again: the testaments (a shelf's name where it has none), under the divisions
+    namesRow("part", partR, BOOK_PX, parts.map((p) => p.name.replace(/^The /, "")), pi, throughPart, null, extra > 0, () => TILE),   // and up again: the testaments (a shelf where it has none), under the divisions, as icon tiles
   ];
   // the hub: the room inside the inner ring, down to the bottom edge (at t = 1 the strip has no hub: its inner edge is the bottom)
   const hubPath = (() => { const c = cv.hub, [x0] = c.P(-c.reach), [x1] = c.P(c.reach); return `${c.path(c.reach, c.reach)} L ${x1.toFixed(2)} ${BH + 20} L ${x0.toFixed(2)} ${BH + 20} Z`; })();
@@ -410,7 +413,13 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
               <textPath href="#clock-lane-ch" startOffset={off.toFixed(1)} textAnchor="middle">{n}</textPath>
             </text>
           ))}
-          {nameRows.map((r) => r.slots.map((sl) => (
+          {nameRows.map((r) => r.slots.map((sl) => r.key === "part" ? (() => {   // the parts: a coloured tile with its icon, set square to the row's curve at the slot's middle, the current one full, the rest faded
+            const a = sl.arc + sl.w / 2, [x, y] = r.band.P(a), [x0, y0] = r.band.P(a - 1), [x1, y1] = r.band.P(a + 1), ang = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI, p = parts[sl.i];
+            return (<g key={`${r.key}:${sl.i}`} className={`clock-ring-tile ${sl.i === r.cur ? "cur" : ""}`} transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${ang.toFixed(2)})`} style={{ opacity: extra * (sl.i === r.cur ? 1 : 0.55) }}>
+              <rect x={-TILE / 2} y={-TILE / 2} width={TILE} height={TILE} rx="6" fill={p.color} />
+              <path d={ICON_PATHS[p.icon] ?? ICON_PATHS.book} transform="scale(0.6) translate(-12 -12)" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+            </g>);
+          })() : (
             <text key={`${r.key}:${sl.i}`} className={`clock-ring-book ${sl.i === r.cur ? "cur" : ""}`} style={r.key === "book" ? undefined : { opacity: extra }}>
               <textPath href={`#clock-lane-${r.key}`} startOffset={sl.off.toFixed(1)}>{sl.name}</textPath>
             </text>

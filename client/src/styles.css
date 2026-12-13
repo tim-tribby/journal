@@ -692,6 +692,7 @@ main.body-scroll { cursor: grab; }
 .clock-ring-ch.end { fill: #c9ccc8; }   /* the book's last chapter, held at the lane's end while the rest run on past it */
 .clock-ring-book { font: 500 10.5px "Inter", system-ui, sans-serif; fill: #868c8c; letter-spacing: 0.01em; pointer-events: none; }
 .clock-ring-book.cur { fill: #e6e6e3; font-weight: 600; }
+.clock-ring-tile { pointer-events: none; }   /* the parts row's icon tiles: the band under them takes the touch */
 
 /* ---- the keypad as a card: it springs up from the bottom, inset from the screen's edges with rounded corners and a shadow, and the clock face rides up to sit on its top right corner like a crown ---- */
 .keys.steps, .steps-where-to, .steps-arrival {   /* the dial's own properties are set on these (see dial.js), so the card's foot is worked out here */
