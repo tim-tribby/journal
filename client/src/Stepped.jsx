@@ -5,7 +5,7 @@ import { useCurrentSection, useDivisions } from "./Keypad.jsx";
 // the divisions drawn as the spines of books on a shelf: muted bindings in the picture's tones, with a short name on each
 export const TILE_NAME = { "Pentateuch": "Law", "Historical Books": "History", "Wisdom and Poetry": "Poetry", "Major Prophets": "Prophets", "Minor Prophets": "Minor", "Gospels": "Gospels", "Acts": "Acts", "Paul's Letters": "Paul", "General Letters": "Letters", "Revelation": "Rev.",
   "Scripture and History": "History", "Food and Nature": "Food", "Everyday Cooking": "Everyday", "Sweets and Baking": "Sweets", "Notebook 2026": "2026" };
-// the shelf's colours, one per group, bright as a picture book's; a group's spines take the colour lighter and darker by turns
+// the shelf's colours, one per group, bright as a picture book's; every spine of a group takes the same
 const SHELF_COLOR = ["#d9534f", "#ef8a3c", "#e3b232", "#8db53a", "#3aa86e", "#2ea3b7", "#3d7fd3", "#6f5fd8", "#b55cc7", "#e0609f"];
 const TILE_COLOR = ["#857866", "#6b7e78", "#86707a", "#6d7585", "#a8b5a0", "#788590", "#8e8577", "#7b7489", "#6e8177", "#8a7a6d"];
 
@@ -152,7 +152,7 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
     const parts = [];
     for (const d of lib.divisions) for (const b of d.books) {
       const name = b.testament?.name ?? lib.name, last = parts[parts.length - 1];
-      const sp = { b, d, color: SHELF_COLOR[divisions.indexOf(d) % SHELF_COLOR.length], shade: d.books.indexOf(b) % 2 ? 0.9 : 1.08, first: d.books[0] === b, last: d.books[d.books.length - 1] === b };
+      const sp = { b, d, color: SHELF_COLOR[divisions.indexOf(d) % SHELF_COLOR.length], first: d.books[0] === b, last: d.books[d.books.length - 1] === b };
       if (last && last.name === name) last.spines.push(sp); else parts.push({ name, spines: [sp] });
     }
     const total = parts.reduce((n, p) => n + p.spines.length, 0), rows = clamp(Math.ceil(total / Math.ceil(total / 14)), 8, 14);
@@ -179,7 +179,7 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
               <div className="steps-banner"><b>{p.name.replace(/^The /, "")}</b><small>{p.spines.length}</small></div>
               <div className="steps-stack">
                 {p.spines.map((sp) => (
-                  <button key={sp.b.id} type="button" className={`steps-spine ${sp.first ? "first" : ""} ${sp.last ? "last" : ""} ${sp.wrap ? "two" : ""} ${pressDiv === sp.d.name ? "lit" : ""}`} style={{ "--tile": sp.color, "--shade": sp.shade, fontSize: `${sp.px.toFixed(2)}px` }} aria-label={`${sp.d.name}: ${sp.b.name}`}
+                  <button key={sp.b.id} type="button" className={`steps-spine ${sp.first ? "first" : ""} ${sp.last ? "last" : ""} ${sp.wrap ? "two" : ""} ${pressDiv === sp.d.name ? "lit" : ""}`} style={{ "--tile": sp.color, fontSize: `${sp.px.toFixed(2)}px` }} aria-label={`${sp.d.name}: ${sp.b.name}`}
                     onPointerDown={() => setPressDiv(sp.d.name)} onClick={() => goDiv(sp.d)}><small>{sp.wrap ? <>{sp.lines[0]}<br />{sp.lines[1]}</> : sp.b.name}</small></button>
                 ))}
               </div>
