@@ -53,10 +53,10 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);              // the pad is sliding away; it unmounts when the slide ends
   const close = () => { if (open) setLeaving(true); };
-  // opened from a tap on the page, at the tapped line's level: the shelves, that book's shelf's divisions, its division's books, its groups, or its chapter pad
+  // opened from a tap on the page or the dial, at the tapped line's level: the shelves, that book's shelf (its books as spines, for a division or a book), its groups, or its chapter pad
   if (api) api.current = { open: (bookId, at = "chapter") => {
     const b = (books ?? []).find((x) => x.id === bookId), d = b && divisions.find((x) => x.books.includes(b)), l = d && libraries.find((x) => x.divisions.includes(d));
-    const level = !d || at === "lib" ? "lib" : at === "div" ? "div" : at === "book" ? "book" : at === "group" && showGroups ? "group" : "chapter";
+    const level = !d || at === "lib" ? "lib" : at === "div" || at === "book" ? "div" : at === "group" && showGroups ? "group" : "chapter";   // a book asked for from the dial opens the whole shelf, every book on it to pick
     setPick(level === "lib" ? START : { level, lib: l?.id ?? null, div: level === "div" ? null : d.name, book: level === "div" || level === "book" ? null : b.id });
     setLeaving(false); setOpen(true);
   } };
