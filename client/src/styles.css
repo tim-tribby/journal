@@ -674,12 +674,12 @@ main.body-scroll { cursor: grab; }
 .clock-ring-band { fill: none; stroke: #303638; pointer-events: stroke; touch-action: none; }   /* the rows are thick strokes along their curves, so they bend with the strip; one colour throughout */
 .clock-ring-hub { fill: #303638; pointer-events: auto; touch-action: none; }
 .clock-ring-edge { fill: none; stroke: #434a4c; stroke-width: 1px; pointer-events: none; }   /* the hairline between rows */
-/* the heads: at the left end of each strip row, a near-black capsule naming the item being read on it (the chapter a gold cap), where the trail used to; the row's names pass under it, a ring of the band's colour keeping them off its edge */
+/* the heads: at the left end of each strip row, a small round swap button (two arrows) that opens the keypad at the row's level; the row's names pass under it, a ring of the band's colour keeping them off its edge */
 .clock-heads { position: absolute; right: calc(0px - var(--gap)); bottom: calc(0px - var(--gap)); width: 100vw; height: 260px; pointer-events: none; overflow: hidden; transition: opacity 0.1s; }
-.clock-head { position: absolute; left: 8px; height: 24px; transform: translateY(-50%); margin: 0; padding: 0 10px; border: 0; border-radius: 12px; background: #050607; color: #e6e8e8; box-shadow: 0 0 0 4px #303638; font: 500 12px/24px "Inter", system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.12s; }
-.clock-head:active { transform: translateY(-50%) scale(0.94); }
-.clock-head.head-ch { background: #ffe9b8; color: #2b3031; font-weight: 600; min-width: 24px; text-align: center; }
-.clock-head.head-part { color: #a3a9aa; }
+.clock-head { position: absolute; left: 10px; width: 24px; height: 24px; transform: translateY(-50%); margin: 0; padding: 0; border: 0; border-radius: 50%; background: #050607; color: #c9ccc8; box-shadow: 0 0 0 4px #303638; display: flex; align-items: center; justify-content: center; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.12s, color 0.12s; }
+.clock-head svg { display: block; }
+.clock-head:active { transform: translateY(-50%) scale(0.9); color: #ffe9b8; }
+.clock-head.head-ch { color: #ffe9b8; }
 .clock-face {   /* the button shrinks a little with the rings under a finger; as the strip opens it rides up out of the corner and shrinks to sit above the strip, left of the plus, still the current icon and still a button */
   transform: translate(calc(-35px * var(--t, 0)), calc((19px - var(--dial-top, 154px)) * var(--t, 0))) scale(calc((1 - 0.53 * var(--t, 0)) * (1 - 0.06 * var(--press, 0))));   /* to 48px, its foot level with the plus, 12px above the strip */
 }
