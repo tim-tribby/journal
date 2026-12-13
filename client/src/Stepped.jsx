@@ -22,9 +22,17 @@ const TILE_COLOR = ["#857866", "#6b7e78", "#86707a", "#6d7585", "#a8b5a0", "#788
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // the shelf's names are set as large as the spine allows, and a name too long for its column is set smaller to fit, as on a real spine; measured on a canvas
-const SPINE_PX = 13.5, SPINE_MIN_PX = 9, SPINE_PAD = 20;   // the type size, the smallest a long name goes to, the spine's padding and page edge together
+const SPINE_PX = 16, SPINE_MIN_PX = 8, SPINE_PAD = 13;   // the type size, the smallest a long name goes to, the spine's padding and page edge together
 let spineCtx = null;
-const spineFont = (name, room) => { spineCtx ??= document.createElement("canvas").getContext("2d"); spineCtx.font = `600 ${SPINE_PX}px "Inter", system-ui, sans-serif`; const w = spineCtx.measureText(name).width; return w <= room ? SPINE_PX : Math.max(SPINE_MIN_PX, SPINE_PX * room / w); };
+// a name that would go below 10px on one line breaks onto two (the spine is tall enough), each line as large as its longer word allows
+const spineFont = (name, room) => {
+  spineCtx ??= document.createElement("canvas").getContext("2d"); spineCtx.font = `600 ${SPINE_PX}px "Inter", system-ui, sans-serif`;
+  const fit = (str, px, min = SPINE_MIN_PX) => { const w = spineCtx.measureText(str).width; return w <= room ? px : Math.max(min, px * room / w); };
+  const one = fit(name, SPINE_PX), words = name.split(" ");
+  if (one >= 10 || words.length < 2) return { px: one, wrap: false };
+  const half = Math.ceil(words.length / 2), lines = [words.slice(0, half).join(" "), words.slice(half).join(" ")];
+  return { px: Math.min(SPINE_PX * 0.72, ...lines.map((l) => fit(l, SPINE_PX, 7))), wrap: true, lines };   // a line of one long word (Thessalonians) may go a little smaller still
+};
 
 export default function Stepped({ clockApi, api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter, onArrive, onWrite }) {
   const { divisions, libraries, bookStart } = useDivisions(books, sections);
@@ -130,12 +138,12 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
       keys.push({ key: "del", label: "⌫", big: true, dim: true, go: () => setTyped(Math.floor(typed / 10)) }, digit(0), { key: "go", label: typed ? `${typed} ↵` : "↵", big: true, dim: !typed, go: () => send(typed) });
     }
   }
-  // the shelf (the divisions level): the shelf's books as spines in columns of up to twenty-two, read down then across (the Bible's 66 in three); the spines of a group share its colour, lighter and darker by turns
+  // the shelf (the divisions level): the shelf's books as spines in columns of up to fourteen, read down then across (the Bible's 66 in five), the names as large as the spine's width allows; the spines of a group share its colour, lighter and darker by turns
   const shelf = level === "div" ? (() => {
     const spines = lib.divisions.flatMap((d, di) => d.books.map((b, bi) => ({ b, d, color: TILE_COLOR[divisions.indexOf(d) % TILE_COLOR.length], shade: bi % 2 ? 0.92 : 1.06, first: bi === 0, last: bi === d.books.length - 1 })));
-    const cols = Math.max(1, Math.ceil(spines.length / 22)), rows = Math.ceil(spines.length / cols);
+    const cols = Math.max(1, Math.ceil(spines.length / 14)), rows = Math.ceil(spines.length / cols);
     const room = (window.innerWidth - 2 * 10 - 2 * 12 - 6 * (cols - 1)) / cols - SPINE_PAD;   // a column's width inside the card's sides and padding, less the spine's own
-    for (const sp of spines) sp.px = spineFont(sp.b.name, room);
+    for (const sp of spines) Object.assign(sp, spineFont(sp.b.name, room));
     return { spines, rows, cols };
   })() : null;
   return (<>
@@ -151,8 +159,8 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
         <div key={level} ref={gridRef} className={`steps-shelf ${backing ? "back" : ""}`} style={{ "--rows": shelf.rows, "--cols": shelf.cols }} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setBacking(false); }}
           onPointerLeave={() => setPressDiv(null)} onPointerUp={() => setPressDiv(null)} onPointerCancel={() => setPressDiv(null)}>
           {shelf.spines.map((sp) => (
-            <button key={sp.b.id} type="button" className={`steps-spine ${sp.first ? "first" : ""} ${sp.last ? "last" : ""} ${pressDiv === sp.d.name ? "lit" : ""}`} style={{ "--tile": sp.color, "--shade": sp.shade, fontSize: `${sp.px.toFixed(2)}px` }} aria-label={`${sp.d.name}: ${sp.b.name}`}
-              onPointerDown={() => setPressDiv(sp.d.name)} onClick={() => goDiv(sp.d)}><small>{sp.b.name}</small></button>
+            <button key={sp.b.id} type="button" className={`steps-spine ${sp.first ? "first" : ""} ${sp.last ? "last" : ""} ${sp.wrap ? "two" : ""} ${pressDiv === sp.d.name ? "lit" : ""}`} style={{ "--tile": sp.color, "--shade": sp.shade, fontSize: `${sp.px.toFixed(2)}px` }} aria-label={`${sp.d.name}: ${sp.b.name}`}
+              onPointerDown={() => setPressDiv(sp.d.name)} onClick={() => goDiv(sp.d)}><small>{sp.wrap ? <>{sp.lines[0]}<br />{sp.lines[1]}</> : sp.b.name}</small></button>
           ))}
         </div>
       ) : (
