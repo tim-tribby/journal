@@ -3,6 +3,7 @@ import { verseAtY, viewH } from "./interaction/dom.js";
 import { setDial } from "./dial.js";
 import { Icon, iconFor, bookIcon } from "./icons.jsx";
 import { useDivisions } from "./Keypad.jsx";
+import { TILE_NAME } from "./Stepped.jsx";
 
 // A round button in the bottom-right corner, where a clock once was: it shows
 // the icon of the section being read (its heading's, or its group's, or its
@@ -375,6 +376,18 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   geom.current = { cv, chSlots, nameRows, at, book, books: books ?? [], divisions, parts, nCh, slot, allCh, g0 };
   const handlers = (row) => ({ onPointerDown: (e) => stripDown(e, row), onPointerMove: stripMove, onPointerUp: (e) => stripUp(e, false), onPointerCancel: (e) => stripUp(e, true) });
   const xm = W / 2, full = (c) => c.path(c.reach, c.reach);
+  // the heads: at the start (the left end) of each strip row, a button naming the item being read on that row, the shelf, division, book,
+  // group and chapter (the chapter a gold cap), where the trail along the bottom of the app used to carry them; a tap opens the keypad at
+  // that level. They sit on the rows' lines at the left edge, so they come in only once the strip is all but flat, and ride with its zoom
+  const headOn = clamp01((t - 0.75) / 0.25), headY = (r) => BH + (C(r).P(0)[1] - BH) * k;   // a row's centre line on the screen, the strip's zoom and all
+  const lib = book?.library ?? null;
+  const heads = at && book ? [
+    { key: "ch", r: chR, label: String(at.chapter), aria: `${book.name} ${at.chapter}`, at: "chapter" },
+    grp ? { key: "sec", r: secR, label: grp.name, aria: grp.name, at: "group" } : null,
+    { key: "book", r: BOOK_R, label: book.name, aria: book.name, at: "book" },
+    div ? { key: "div", r: divR, label: TILE_NAME[div.name.replace(/^The /, "")] ?? div.name.replace(/^The /, ""), aria: div.name, at: "div" } : null,
+    lib ? { key: "part", r: partR, label: lib.name.replace(/^The /, ""), aria: lib.name, at: "lib" } : null,
+  ].filter(Boolean) : [];
   return (
     <div className={`clock ${stack ? "stacked" : ""} ${t > 0 ? "opening" : ""}`} style={{ "--t": t, "--press": press, "--dial-top": `${dialTop.toFixed(1)}px` }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {RING && <svg ref={svgRef} className="clock-ring" viewBox={`0 0 ${W} ${BH}`} width={W} height={BH} aria-hidden="true">
@@ -404,6 +417,12 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
           )))}
         </g>
       </svg>}
+      {RING && headOn > 0 && onOpenKeys && <div className="clock-heads" style={{ opacity: headOn, pointerEvents: t >= 1 ? undefined : "none" }}>
+        {heads.map((h) => (
+          <button key={h.key} type="button" className={`clock-head head-${h.key}`} style={{ top: `${headY(h.r).toFixed(1)}px` }} aria-label={h.aria}
+            onPointerDown={(e) => e.stopPropagation()} onClick={() => onOpenKeys(at.bookId, h.at)}>{h.label}</button>
+        ))}
+      </div>}
       <div className="clock-stack">
         {list.map((p, i) => { const k = keyOf(p); return (
           <div key={k} data-key={k} className={`clock-item ${active === k ? "active" : ""}`} style={{ "--i": i }}>

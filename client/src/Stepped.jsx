@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useDial, dialVars } from "./dial.js";
 import { Icon, iconFor, bookIcon } from "./icons.jsx";
 import { useCurrentSection, useDivisions } from "./Keypad.jsx";
-import { Trail } from "./Trail.jsx";
 // the divisions drawn as the spines of books on a shelf: muted bindings in the picture's tones, with a short name on each
-const TILE_NAME = { "Pentateuch": "Law", "Historical Books": "History", "Wisdom and Poetry": "Poetry", "Major Prophets": "Prophets", "Minor Prophets": "Minor", "Gospels": "Gospels", "Acts": "Acts", "Paul's Letters": "Paul", "General Letters": "Letters", "Revelation": "Rev.",
+export const TILE_NAME = { "Pentateuch": "Law", "Historical Books": "History", "Wisdom and Poetry": "Poetry", "Major Prophets": "Prophets", "Minor Prophets": "Minor", "Gospels": "Gospels", "Acts": "Acts", "Paul's Letters": "Paul", "General Letters": "Letters", "Revelation": "Rev.",
   "Scripture and History": "History", "Food and Nature": "Food", "Everyday Cooking": "Everyday", "Sweets and Baking": "Sweets", "Notebook 2026": "2026" };
 const TILE_COLOR = ["#857866", "#6b7e78", "#86707a", "#6d7585", "#a8b5a0", "#788590", "#8e8577", "#7b7489", "#6e8177", "#8a7a6d"];
 
@@ -23,7 +22,7 @@ const TILE_COLOR = ["#857866", "#6b7e78", "#86707a", "#6d7585", "#a8b5a0", "#788
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export default function Stepped({ clockApi, api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, trailStyle = "chain", onSection, onChapter, onArrive, onWrite }) {
+export default function Stepped({ clockApi, api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter, onArrive, onWrite }) {
   const { divisions, libraries, bookStart } = useDivisions(books, sections);
   const cur = useCurrentSection(sections, mainRef, scrollRef);   // only to know there is a page to stand on
   const START = { level: "lib", lib: null, div: null, book: null };
@@ -69,12 +68,11 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
     if (go) { el.style.pointerEvents = "none"; el.addEventListener("transitionend", () => gone(), { once: true }); }
   };
   const gone = () => { setLeaving(false); setOpen(false); };
-  // the plus: a tap opens the pad; a hold (a quarter second) brings the clock's column of events up instead, the finger then runs up the lines and lifts on one
-  const [holding, setHolding] = useState(false);
+  // the keypad button: a tap opens the pad; a hold (a quarter second) brings the clock's column of events up instead, the finger then runs up the lines and lifts on one
   const hold = useRef(null);
-  const plusDown = (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); clearTimeout(hold.current?.timer); hold.current = { id: e.pointerId, held: false, timer: setTimeout(() => { hold.current.held = true; setHolding(true); clockApi?.current?.press(); }, 250) }; };
+  const plusDown = (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); clearTimeout(hold.current?.timer); hold.current = { id: e.pointerId, held: false, timer: setTimeout(() => { hold.current.held = true; clockApi?.current?.press(); }, 250) }; };
   const plusMove = (e) => { const h = hold.current; if (!h || h.id !== e.pointerId || !h.held) return; clockApi?.current?.move(e.clientX, e.clientY); };
-  const plusUp = (e) => { const h = hold.current; if (!h || h.id !== e.pointerId) return; clearTimeout(h.timer); if (h.held) { clockApi?.current?.release(); setHolding(false); setTimeout(() => { hold.current = null; }, 0); } else hold.current = null; };
+  const plusUp = (e) => { const h = hold.current; if (!h || h.id !== e.pointerId) return; clearTimeout(h.timer); if (h.held) { clockApi?.current?.release(); setTimeout(() => { hold.current = null; }, 0); } else hold.current = null; };
   useEffect(() => () => clearTimeout(hold.current?.timer), []);
   useEffect(() => { setTyped(0); }, [pick.level, pick.book]);
 
@@ -86,25 +84,11 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
       {[0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => <circle key={`${r}${c}`} cx={6 + c * 6} cy={5 + r * 5.5} r="1.7" />))}<circle cx="12" cy="21" r="1.7" />
     </svg>
   );
-  // the trail's nodes, from the current line: its book's shelf, division, book, group (with the groups toggle on) and chapter; each opens the pad at its level
-  const openAt = (level) => { setPick(level); setLeaving(false); setOpen(true); };
-  const trail = (() => {
-    const b = books.find((x) => x.id === s.bookId), d = b && divisions.find((x) => x.books.includes(b)), l = d && libraries.find((x) => x.divisions.includes(d));
-    if (!b || !d || !l) return [];
-    const nodes = [{ key: "lib", label: l.name.replace(/^The /, ""), aria: l.name, go: () => openAt(START) }];
-    if (l.divisions.length > 1) nodes.push({ key: "div", label: TILE_NAME[d.name.replace(/^The /, "")] ?? d.name.replace(/^The /, ""), aria: d.name, go: () => openAt({ level: "div", lib: l.id, div: null, book: null }) });
-    nodes.push({ key: "book", label: b.name, aria: b.name, go: () => openAt({ level: "book", lib: l.id, div: d.name, book: null }) });
-    if (showGroups && s.groupName) nodes.push({ key: "group", label: s.groupName, aria: s.groupName, go: () => openAt({ level: "group", lib: l.id, div: d.name, book: b.id }) });
-    nodes.push({ key: "ch", label: String(s.chapter), aria: `${b.name} ${s.chapter}`, go: () => openAt({ level: "chapter", lib: l.id, div: d.name, book: b.id }) });
-    return nodes;
-  })();
   if (!open) return (<>
     {arrival && <div key={arrival.at} className="steps-arrival" style={dv} aria-hidden="true">{arrival.text}</div>}
-    <button type="button" className="steps-open" style={dv} aria-label="Keypad" onPointerDown={(e) => e.stopPropagation()} onClick={() => { setLeaving(false); setOpen(true); }}>{dots}</button>
+    <button type="button" className="steps-open" style={dv} aria-label="Keypad" onPointerDown={plusDown} onPointerMove={plusMove} onPointerUp={plusUp} onPointerCancel={plusUp}
+      onClick={(e) => { if (hold.current?.held) { e.preventDefault(); return; } setLeaving(false); setOpen(true); }}>{dots}</button>
     {onWrite && <button type="button" className="steps-write" aria-label="Write in the journal" onPointerDown={(e) => e.stopPropagation()} onClick={onWrite}><Icon name="pen" /></button>}
-    {/* the trail: where we are, above the dial, shelf › division › book › group › chapter; a tap on a node opens the pad at that level, a hold on any brings up the clock's column of events */}
-    <Trail nodes={trail} design={trailStyle} holding={holding} style={dv} nodeProps={{ onPointerDown: plusDown, onPointerMove: plusMove, onPointerUp: plusUp, onPointerCancel: plusUp }}
-      onNode={(n, e) => { if (hold.current?.held) { e.preventDefault(); return; } n.go(); }} />
   </>);
   const lib = libraries.find((l) => l.id === pick.lib) ?? null;
   const div = divisions.find((d) => d.name === pick.div) ?? null;
