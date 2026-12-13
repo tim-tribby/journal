@@ -5,6 +5,8 @@ import { useCurrentSection, useDivisions } from "./Keypad.jsx";
 // the divisions drawn as the spines of books on a shelf: muted bindings in the picture's tones, with a short name on each
 export const TILE_NAME = { "Pentateuch": "Law", "Historical Books": "History", "Wisdom and Poetry": "Poetry", "Major Prophets": "Prophets", "Minor Prophets": "Minor", "Gospels": "Gospels", "Acts": "Acts", "Paul's Letters": "Paul", "General Letters": "Letters", "Revelation": "Rev.",
   "Scripture and History": "History", "Food and Nature": "Food", "Everyday Cooking": "Everyday", "Sweets and Baking": "Sweets", "Notebook 2026": "2026" };
+// the shelf's colours, one per group, bright as a picture book's; a group's spines take the colour lighter and darker by turns
+const SHELF_COLOR = ["#d9534f", "#ef8a3c", "#e3b232", "#8db53a", "#3aa86e", "#2ea3b7", "#3d7fd3", "#6f5fd8", "#b55cc7", "#e0609f"];
 const TILE_COLOR = ["#857866", "#6b7e78", "#86707a", "#6d7585", "#a8b5a0", "#788590", "#8e8577", "#7b7489", "#6e8177", "#8a7a6d"];
 
 // The keypad one level at a time, like a phone's 12-key pad: first the
@@ -22,16 +24,22 @@ const TILE_COLOR = ["#857866", "#6b7e78", "#86707a", "#6d7585", "#a8b5a0", "#788
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 // the shelf's names are set as large as the spine allows, and a name too long for its column is set smaller to fit, as on a real spine; measured on a canvas
-const SPINE_PX = 16, SPINE_MIN_PX = 8, SPINE_PAD = 13;   // the type size, the smallest a long name goes to, the spine's padding and page edge together
+const SPINE_PX = 16, SPINE_MIN_PX = 7, SPINE_PAD = 19;   // (the padding takes in the spine's outline and the pages' block at its end)   // the type size, the smallest a long name goes to, the spine's padding and page edge together
 let spineCtx = null;
-// a name that would go below 10px on one line breaks onto two (the spine is tall enough), each line as large as its longer word allows
+// a name that would go below 10px on one line breaks onto two (the spine is tall enough), between its words, or at a long word's hyphen point,
+// each line then as large as the longer allows
+const HYPHEN = { Deuteronomy: ["Deuter", "onomy"], Ecclesiastes: ["Ecclesi", "astes"], Lamentations: ["Lamen", "tations"], Thessalonians: ["Thessa", "lonians"], Corinthians: ["Corin", "thians"], Philippians: ["Philip", "pians"], Colossians: ["Colos", "sians"], Chronicles: ["Chron", "icles"], Zephaniah: ["Zeph", "aniah"], Zechariah: ["Zech", "ariah"], Revelation: ["Reve", "lation"], Habakkuk: ["Habak", "kuk"], Ephesians: ["Ephe", "sians"], Galatians: ["Gala", "tians"], Nehemiah: ["Nehe", "miah"], Leviticus: ["Levi", "ticus"], Philemon: ["Phile", "mon"] };
 const spineFont = (name, room) => {
-  spineCtx ??= document.createElement("canvas").getContext("2d"); spineCtx.font = `600 ${SPINE_PX}px "Inter", system-ui, sans-serif`;
+  spineCtx ??= document.createElement("canvas").getContext("2d"); spineCtx.font = `700 ${SPINE_PX}px "Inter", system-ui, sans-serif`;   // the spines' own weight
   const fit = (str, px, min = SPINE_MIN_PX) => { const w = spineCtx.measureText(str).width; return w <= room ? px : Math.max(min, px * room / w); };
   const one = fit(name, SPINE_PX), words = name.split(" ");
-  if (one >= 10 || words.length < 2) return { px: one, wrap: false };
-  const half = Math.ceil(words.length / 2), lines = [words.slice(0, half).join(" "), words.slice(half).join(" ")];
-  return { px: Math.min(SPINE_PX * 0.72, ...lines.map((l) => fit(l, SPINE_PX, 7))), wrap: true, lines };   // a line of one long word (Thessalonians) may go a little smaller still
+  if (one >= 10) return { px: one, wrap: false };
+  const two = (lines) => ({ px: Math.min(SPINE_PX * 0.68, ...lines.map((l) => fit(l, SPINE_PX, 7))), wrap: true, lines });   // two lines of up to 10.9px fit the spine's height
+  const last = words[words.length - 1], h = HYPHEN[last];
+  if (words.length < 2) return h ? two([`${h[0]}-`, h[1]]) : { px: one, wrap: false };
+  const half = Math.ceil(words.length / 2), split = two([words.slice(0, half).join(" "), words.slice(half).join(" ")]);
+  if (split.px >= 9 || !h) return split;
+  return two([`${words.slice(0, -1).join(" ")} ${h[0]}-`, h[1]]);   // "1 Thessa-" / "lonians"
 };
 
 export default function Stepped({ clockApi, api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter, onArrive, onWrite }) {
@@ -140,11 +148,19 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   }
   // the shelf (the divisions level): the shelf's books as spines in columns of up to fourteen, read down then across (the Bible's 66 in five), the names as large as the spine's width allows; the spines of a group share its colour, lighter and darker by turns
   const shelf = level === "div" ? (() => {
-    const spines = lib.divisions.flatMap((d, di) => d.books.map((b, bi) => ({ b, d, color: TILE_COLOR[divisions.indexOf(d) % TILE_COLOR.length], shade: bi % 2 ? 0.92 : 1.06, first: bi === 0, last: bi === d.books.length - 1 })));
-    const cols = Math.max(1, Math.ceil(spines.length / 14)), rows = Math.ceil(spines.length / cols);
-    const room = (window.innerWidth - 2 * 10 - 2 * 12 - 6 * (cols - 1)) / cols - SPINE_PAD;   // a column's width inside the card's sides and padding, less the spine's own
-    for (const sp of spines) Object.assign(sp, spineFont(sp.b.name, room));
-    return { spines, rows, cols };
+    // the parts: the shelf's books under their testaments (the Bible's), or all under the shelf's name; each a banner over a stack of spines in columns of up to fourteen
+    const parts = [];
+    for (const d of lib.divisions) for (const b of d.books) {
+      const name = b.testament?.name ?? lib.name, last = parts[parts.length - 1];
+      const sp = { b, d, color: SHELF_COLOR[divisions.indexOf(d) % SHELF_COLOR.length], shade: d.books.indexOf(b) % 2 ? 0.9 : 1.08, first: d.books[0] === b, last: d.books[d.books.length - 1] === b };
+      if (last && last.name === name) last.spines.push(sp); else parts.push({ name, spines: [sp] });
+    }
+    const total = parts.reduce((n, p) => n + p.spines.length, 0), rows = clamp(Math.ceil(total / Math.ceil(total / 14)), 8, 14);
+    for (const p of parts) p.cols = Math.max(1, Math.ceil(p.spines.length / rows));
+    const cols = parts.reduce((n, p) => n + p.cols, 0);
+    const room = (window.innerWidth - 2 * 10 - 2 * 12 - 10 * (parts.length - 1) - 5 * (cols - parts.length)) / cols - SPINE_PAD;   // a column's width inside the card's sides and padding, less the spine's own
+    for (const p of parts) for (const sp of p.spines) Object.assign(sp, spineFont(sp.b.name, room));
+    return { parts, rows, cols };
   })() : null;
   return (<>
     {/* where we are going, floating above the card's top right corner, outside it: it fills in as the levels are picked through */}
@@ -156,11 +172,18 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
       onClickCapture={(e) => { if (performance.now() < suppress.current) { e.preventDefault(); e.stopPropagation(); } }}
       onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) gone(); }}>
       {shelf ? (
-        <div key={level} ref={gridRef} className={`steps-shelf ${backing ? "back" : ""}`} style={{ "--rows": shelf.rows, "--cols": shelf.cols }} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setBacking(false); }}
+        <div key={level} ref={gridRef} className={`steps-shelf ${backing ? "back" : ""}`} style={{ "--rows": shelf.rows }} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setBacking(false); }}
           onPointerLeave={() => setPressDiv(null)} onPointerUp={() => setPressDiv(null)} onPointerCancel={() => setPressDiv(null)}>
-          {shelf.spines.map((sp) => (
-            <button key={sp.b.id} type="button" className={`steps-spine ${sp.first ? "first" : ""} ${sp.last ? "last" : ""} ${sp.wrap ? "two" : ""} ${pressDiv === sp.d.name ? "lit" : ""}`} style={{ "--tile": sp.color, "--shade": sp.shade, fontSize: `${sp.px.toFixed(2)}px` }} aria-label={`${sp.d.name}: ${sp.b.name}`}
-              onPointerDown={() => setPressDiv(sp.d.name)} onClick={() => goDiv(sp.d)}><small>{sp.wrap ? <>{sp.lines[0]}<br />{sp.lines[1]}</> : sp.b.name}</small></button>
+          {shelf.parts.map((p) => (
+            <div key={p.name} className="steps-part" style={{ "--cols": p.cols, flex: p.cols }}>
+              <div className="steps-banner"><b>{p.name.replace(/^The /, "")}</b><small>{p.spines.length}</small></div>
+              <div className="steps-stack">
+                {p.spines.map((sp) => (
+                  <button key={sp.b.id} type="button" className={`steps-spine ${sp.first ? "first" : ""} ${sp.last ? "last" : ""} ${sp.wrap ? "two" : ""} ${pressDiv === sp.d.name ? "lit" : ""}`} style={{ "--tile": sp.color, "--shade": sp.shade, fontSize: `${sp.px.toFixed(2)}px` }} aria-label={`${sp.d.name}: ${sp.b.name}`}
+                    onPointerDown={() => setPressDiv(sp.d.name)} onClick={() => goDiv(sp.d)}><small>{sp.wrap ? <>{sp.lines[0]}<br />{sp.lines[1]}</> : sp.b.name}</small></button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       ) : (

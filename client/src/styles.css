@@ -699,7 +699,7 @@ main.body-scroll { cursor: grab; }
 .keys.steps, .steps-where-to, .steps-arrival {   /* the dial's own properties are set on these (see dial.js), so the card's foot is worked out here */
   --card-bottom: calc(var(--pad-bottom) + var(--dial-open, 0) * (var(--dial-top, 154px) + 10px - var(--pad-bottom)));   /* where the card's foot sits: on the bottom edge, or, as far as the strip is open, 10px above the strip */ --sat: env(safe-area-inset-top, 0px); }
 .keys.steps, .steps-where-to { --pad-h: 268px; }
-.keys.steps.tall, .steps-where-to.tall { --pad-h: 440px; }   /* the shelf level: the card stands taller, for its sixty-six spines and their names */
+.keys.steps.tall, .steps-where-to.tall { --pad-h: 470px; }   /* the shelf level: the card stands taller, for its sixty-six spines and their names */
 .keys.steps {
   --pad-side: 10px;
   left: var(--pad-side); right: var(--pad-side); bottom: var(--card-bottom); height: var(--pad-h); z-index: 14;
@@ -716,16 +716,23 @@ main.body-scroll { cursor: grab; }
 .keys.steps .steps-grid .key:active { background: rgba(255, 255, 255, 0.14); }
 .keys.steps .steps-grid .key.tile { background: var(--tile); }
 .keys.steps .steps-grid .key.big small { font-size: 24px; }
-/* the shelf (the divisions level): every book of the shelf as a spine, in columns read down then across, the spines of a group (a division) in its colour, lighter and darker by turns, a pale page edge at the right of each; the group's first spine is rounded at its top and its last at its foot, so a group reads as one stack. A tap on any spine picks the group; while the finger is down the whole group lifts */
-.steps-shelf { height: 100%; display: flex; flex-direction: column; flex-wrap: wrap; align-content: stretch; column-gap: 6px; row-gap: 1.5px; animation: steps-level 0.12s ease-out; }
+/* the shelf (the divisions level), drawn like a picture-book chart: the card is a cream page, and on it, under a purple banner per testament (or per shelf) with a yellow tag counting its books, every book stands as a spine in columns read down then across; the spines of a group (a division) share a bright colour, lighter and darker by turns, each outlined in ink, glossy along its top, a block of cream pages at its end, and leaning a hair this way and that. A tap on any spine picks the group; while the finger is down the whole group lifts */
+.keys.steps.tall { background: #f6ecd3 linear-gradient(180deg, #faf3e1, #f1e4c6); border-color: #cdb07a; border-top-color: #e8d7ad; }
+.steps-shelf { height: 100%; display: flex; gap: 10px; animation: steps-level 0.12s ease-out; }
 .steps-shelf.back { animation: steps-back 0.14s ease-out; }
-.steps-spine { flex: 0 0 calc((100% - (var(--rows) - 1) * 1.5px) / var(--rows)); width: calc((100% - (var(--cols) - 1) * 6px) / var(--cols)); box-sizing: border-box; position: relative; margin: 0; padding: 0 8px 0 4px; border: 0; border-radius: 4px; background: var(--tile); filter: brightness(var(--shade)); color: #f7f5ef; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform 0.1s, filter 0.1s; }
-.steps-spine::after { content: ""; position: absolute; right: 2px; top: 3px; bottom: 3px; width: 2px; border-radius: 1px; background: rgba(255, 255, 255, 0.55); }   /* the pages' edge */
-.steps-spine.first { border-radius: 9px 9px 4px 4px; }
-.steps-spine.last { border-radius: 4px 4px 9px 9px; }
-.steps-spine small { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1em/1 "Inter", system-ui, sans-serif; letter-spacing: 0; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3); }
+.steps-part { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.steps-banner { flex: none; height: 26px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; border-radius: 13px; background: #5b2d8e; box-shadow: 0 2px 0 #3d1a66, inset 0 1px 0 rgba(255, 255, 255, 0.2); color: #fff; overflow: hidden; }
+.steps-banner b { font: 800 10px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.01em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+.steps-banner small { flex: none; font: 800 10px/1 "Inter", system-ui, sans-serif; color: #4a2a0a; background: #f7c948; padding: 3px 6px; border-radius: 7px; white-space: nowrap; }   /* the count of books */
+.steps-stack { flex: 1; min-height: 0; display: flex; flex-direction: column; flex-wrap: wrap; align-content: stretch; column-gap: 5px; row-gap: 2px; }
+.steps-spine { flex: 0 0 calc((100% - (var(--rows) - 1) * 2px) / var(--rows)); width: calc((100% - (var(--cols) - 1) * 5px) / var(--cols)); min-height: 0; overflow: hidden; box-sizing: border-box; position: relative; margin: 0; padding: 0 10px 0 4px; border: 2px solid #2b1a10; border-radius: 7px; background: var(--tile); filter: brightness(var(--shade)); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; -webkit-tap-highlight-color: transparent; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.38), inset 0 -2px 0 rgba(0, 0, 0, 0.18), 0 1px 0 rgba(0, 0, 0, 0.25); transition: transform 0.1s, filter 0.1s; }
+.steps-spine:nth-child(odd) { transform: rotate(-0.7deg); } .steps-spine:nth-child(even) { transform: rotate(0.7deg); }   /* leaning a hair, by turns */
+.steps-spine::after { content: ""; position: absolute; right: 1px; top: 2px; bottom: 2px; width: 6px; border-radius: 1px 3px 3px 1px; background: repeating-linear-gradient(180deg, #fbf3dc 0 2px, #d8c7a0 2px 3px); box-shadow: inset 1px 0 0 rgba(0, 0, 0, 0.25); }   /* the pages */
+.steps-spine.first { border-radius: 10px 10px 7px 7px; }
+.steps-spine.last { border-radius: 7px 7px 10px 10px; }
+.steps-spine small { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 1em/1 "Inter", system-ui, sans-serif; letter-spacing: 0; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), 0 0 3px rgba(0, 0, 0, 0.35); }
 .steps-spine.two small { white-space: normal; line-height: 1.05; text-align: center; }   /* a long name on two lines */
-.steps-spine.lit { transform: scale(1.04); filter: brightness(calc(var(--shade) * 1.18)); z-index: 1; }
+.steps-spine.lit { transform: scale(1.06) rotate(0deg); filter: brightness(calc(var(--shade) * 1.15)); z-index: 1; }
 /* the books level come to from the shelf zooms in */
 .keys.steps .steps-grid.zoom { animation: steps-zoom 0.22s cubic-bezier(.2,.8,.2,1); }
 @keyframes steps-zoom { from { opacity: 0; transform: scale(0.55); } to { opacity: 1; transform: none; } }
