@@ -375,10 +375,11 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   geom.current = { cv, chSlots, nameRows, at, book, books: books ?? [], divisions, parts, nCh, slot, allCh, g0 };
   const handlers = (row) => ({ onPointerDown: (e) => stripDown(e, row), onPointerMove: stripMove, onPointerUp: (e) => stripUp(e, false), onPointerCancel: (e) => stripUp(e, true) });
   const xm = W / 2, full = (c) => c.path(c.reach, c.reach);
-  // the heads: at the start (the left end) of each strip row, a small round swap button; a tap opens the keypad at that row's level (the
-  // shelves, the divisions, the books, the groups, the chapters) to change what is read there, where the trail's nodes used to. They sit
-  // on the rows' lines at the left edge, so they come in only once the strip is all but flat, and ride with its zoom
-  const headOn = clamp01((t - 0.75) / 0.25), headY = (r) => BH + (C(r).P(0)[1] - BH) * k;   // a row's centre line on the screen, the strip's zoom and all
+  // the heads: a gutter down the left end of the strip, one cell per row, each a shade darker than its row and as tall, the rows' hairlines
+  // running on through; on each a pick glyph (a chevron up and down). A tap opens the keypad at that row's level (the shelves, the divisions,
+  // the books, the groups, the chapters) to change what is read there, where the trail's nodes used to. The rows' names fade out as they
+  // pass under the gutter. It sits on the rows' lines at the left edge, so it comes in only once the strip is all but flat, and rides with its zoom
+  const headOn = clamp01((t - 0.75) / 0.25), headY = (r) => BH + (C(r).P(0)[1] - BH) * k;   // the line at radius r on the screen, the strip's zoom and all: a cell runs from its row's outer edge to its inner, the hairline there (a pixel wide, centred on the edge) drawn as the cell's own top edge
   const lib = book?.library ?? null;
   const heads = at && book ? [
     { key: "ch", r: chR, aria: "Change the chapter", at: "chapter" },
@@ -418,9 +419,9 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
       </svg>}
       {RING && headOn > 0 && onOpenKeys && <div className="clock-heads" style={{ opacity: headOn, pointerEvents: t >= 1 ? undefined : "none" }}>
         {heads.map((h) => (
-          <button key={h.key} type="button" className={`clock-head head-${h.key}`} style={{ top: `${headY(h.r).toFixed(1)}px` }} aria-label={h.aria}
+          <button key={h.key} type="button" className={`clock-head head-${h.key}`} style={{ top: `${headY(h.r + pitch / 2).toFixed(2)}px`, height: `${(headY(h.r - pitch / 2) - headY(h.r + pitch / 2)).toFixed(2)}px` }} aria-label={h.aria}
             onPointerDown={(e) => e.stopPropagation()} onClick={() => onOpenKeys(at.bookId, h.at)}>
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 8h13M13 4l4 4-4 4M20 16H7M11 12l-4 4 4 4" /></svg>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4" /></svg>
           </button>
         ))}
       </div>}
