@@ -674,6 +674,7 @@ main.body-scroll { cursor: grab; }
 .clock-ring-band { fill: none; stroke: #303638; pointer-events: stroke; touch-action: none; }   /* the rows are thick strokes along their curves, so they bend with the strip; one colour throughout */
 .clock-ring-hub { fill: #303638; pointer-events: auto; touch-action: none; }
 .clock-ring-edge { fill: none; stroke: #434a4c; stroke-width: 1px; pointer-events: none; }   /* the hairline between rows */
+.clock-ring-mark { stroke: rgba(255, 233, 184, 0.55); stroke-width: 1px; pointer-events: none; }   /* the marker down the open strip, in the gold of the current chapter */
 /* the heads: a gutter down the left end of the strip, a cell per row, each the row's height and a shade darker than the row, the hairline between rows running through as the cell's top edge; a pick glyph (a chevron up and a chevron down) on each, the chapter row's in gold. The rows' names fade out into the gutter's right edge as they pass under it */
 .clock-heads { position: absolute; right: calc(0px - var(--gap)); bottom: calc(0px - var(--gap)); width: 100vw; height: 260px; pointer-events: none; overflow: hidden; transition: opacity 0.1s; }
 .clock-head { position: absolute; left: 0; width: 40px; margin: 0; padding: 0; border: 0; border-radius: 0; background: #282d2f; color: #9aa09f; box-shadow: inset 0 1px 0 #434a4c, inset -1px 0 0 #434a4c; display: flex; align-items: center; justify-content: center; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 0.12s, color 0.12s; }

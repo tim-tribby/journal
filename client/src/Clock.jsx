@@ -58,6 +58,8 @@ const PRESS = 0.06;                                           // how much the ri
 const ZOOM_PX = 150, ZOOM_MAX = 2.6;                          // finger travel per unit of strip zoom, and the largest strip
 const GAP = 10;                                               // extra room between items per unit of zoom
 const TAP_SLOP = 10;
+const MARK = 1 / 3;                                           // where the item being read sits across the open strip: at the end of its first third (a hairline marks it)
+const markX = (W) => W * MARK;
 const easeOut = (x) => 1 - Math.pow(1 - x, 3);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 // the curve for ring radius `r` at shape `t`, in an SVG `W` wide: a circle through the ring's (dropped) top point, growing flat
@@ -155,7 +157,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   useEffect(() => () => cancelAnimationFrame(anim.current), []);
   // a point on the screen, in the drawing's own coordinates (the strip's zoom scales the drawing about the marker's foot)
   const unscaled = (clientX, clientY) => {
-    const box = svgRef.current?.getBoundingClientRect(), k = 1 + (shapeRef.current.zoom - 1) * shapeRef.current.t, xm = W / 2;
+    const box = svgRef.current?.getBoundingClientRect(), k = 1 + (shapeRef.current.zoom - 1) * shapeRef.current.t, xm = markX(W);
     const x = clientX - (box?.left ?? 0), y = clientY - (box?.top ?? 0);
     return [xm + (x - xm) / k, BH + (y - BH) / k];
   };
@@ -332,14 +334,14 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   const recent = places.filter((p) => now - p.at < H);
   const list = places.slice(0, Math.ceil(viewH() / PITCH));   // as many as reach the top of the screen
   // the rings, at the shape. Pressed, the radii shrink about the clock's centre. The marker (the item being read) is a
-  // quarter-turn's half before each ring's top point at t = 0 (the corner's diagonal) and the middle of the screen at t = 1.
+  // quarter-turn's half before each ring's top point at t = 0 (the corner's diagonal) and a third of the way across the screen at t = 1.
   // Every path starts `reach` before the top point, so an item's offset along it is reach + its arc. The item being read
   // sits on the marker with the fraction read so far already past it: a chapter's slot is offset by how many chapters it is
   // ahead; a book's name starts its own fraction before the marker, and the names run on either way with a gap. The strip's
   // zoom scales the whole drawing about the marker's foot and opens the gaps between items.
   const { t, press, zoom } = shape, sc = 1 - PRESS * press * (1 - t), k = 1 + (zoom - 1) * t, gapExtra = GAP * (zoom - 1) * t;
   const book = at && books?.find((b) => b.id === at.bookId), nCh = book?.chapters.length ?? 0;
-  const C = (r) => curve(r * sc, t, W), marker = (r) => (1 - t) * (Math.PI / 4) * r * sc + t * (W - CORNER - W / 2);
+  const C = (r) => curve(r * sc, t, W), marker = (r) => (1 - t) * (Math.PI / 4) * r * sc + t * (W - CORNER - markX(W));
   const pitch = ROW + (ROW1 - ROW) * t, secR = BOOK_R + pitch, chR = BOOK_R + pitch * (1 + t), divR = BOOK_R - pitch, partR = BOOK_R - 2 * pitch, hubR = BOOK_R - pitch * (0.5 + 2 * t), extra = clamp01((t - 0.5) / 0.5);   // the strip-only rows fade in over the second half of the opening
   const cv = { ch: C(textR(chR, CH_PX)), chBand: C(chR), hub: C(hubR), mid1: C((chR + secR) / 2), mid2: C(BOOK_R + pitch / 2), mid3: C(BOOK_R - pitch / 2), mid4: C(BOOK_R - 1.5 * pitch) };   // mid1…mid4: the hairlines between the rows
   // the chapters row runs on through the whole library, one book's chapters straight after the last's (1 2 3 1 2 3 …): the
@@ -377,7 +379,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   const hubPath = (() => { const c = cv.hub, [x0] = c.P(-c.reach), [x1] = c.P(c.reach); return `${c.path(c.reach, c.reach)} L ${x1.toFixed(2)} ${BH + 20} L ${x0.toFixed(2)} ${BH + 20} Z`; })();
   geom.current = { cv, chSlots, nameRows, at, book, books: books ?? [], divisions, parts, nCh, slot, allCh, g0 };
   const handlers = (row) => ({ onPointerDown: (e) => stripDown(e, row), onPointerMove: stripMove, onPointerUp: (e) => stripUp(e, false), onPointerCancel: (e) => stripUp(e, true) });
-  const xm = W / 2, full = (c) => c.path(c.reach, c.reach);
+  const xm = markX(W), full = (c) => c.path(c.reach, c.reach);
   // the heads: a gutter down the left end of the strip, one cell per row, each a shade darker than its row and as tall, the rows' hairlines
   // running on through; on each a pick glyph (a chevron up and down). A tap opens the keypad at that row's level (the shelves, the divisions,
   // the books, the groups, the chapters) to change what is read there, where the trail's nodes used to. The rows' names fade out as they
@@ -408,6 +410,8 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
           <path d={full(cv.mid1)} className="clock-ring-edge" style={{ opacity: extra }} />
           <path d={full(cv.mid3)} className="clock-ring-edge" style={{ opacity: extra }} />
           <path d={full(cv.mid4)} className="clock-ring-edge" style={{ opacity: extra }} />
+          {/* the marker: a hairline down the strip where the item being read sits, through every row */}
+          <line x1={xm} x2={xm} y1={cv.chBand.P(-cv.chBand.reach + (cv.chBand.reach + marker(chR)))[1] - pitch / 2} y2={cv.hub.P(-cv.hub.reach + (cv.hub.reach + marker(hubR)))[1]} className="clock-ring-mark" style={{ opacity: extra }} />
           {chSlots.map(({ n, bookId, g, off }) => (
             <text key={g} className={`clock-ring-ch ${bookId === at.bookId && n === at.chapter ? "cur" : ""}`}>
               <textPath href="#clock-lane-ch" startOffset={off.toFixed(1)} textAnchor="middle">{n}</textPath>
