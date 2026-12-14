@@ -84,7 +84,7 @@ function curve(r, t, W, drop) {
 }
 
 const H = 3600e3;
-const TAB_W = 64, TAB_IN = 3, TAB_PAD = 8, TAB_MAX = 4, TAB_NAME_PX = 8;   // the recents row's tabs: one per chapter last gone to (this many at most), its icon with its name under it, set out still across the strip (the row does not scroll) this wide at most, this far in from the gutter and the screen's edge, their tops this far under the hairline above and their feet on the strip's inner edge; the name's type size (the drawing's units)
+const TAB_W = 48, TAB_GAP = 2, TAB_IN = 3, TAB_PAD = 4, TAB_MAX = 10, TAB_NAME_PX = 8;   // the recents row's tabs: one per chapter last gone to (this many at most, and as many as fit), its icon with its name under it, set close together from the left of the strip (the row does not scroll) this wide, this far apart, this far in from the gutter and the screen's edge, their tops this far under the hairline above and their feet on the strip's inner edge; the name's type size (the drawing's units)
 const HEAD_W = 40;                                            // the gutter's width on the screen (styles.css .clock-head)
 const PART_COLOR = { "The Bible": "#a9823f", "Books": "#5f8f79", "Wikipedia": "#4f82ab", "Recipes": "#b56d4c", "Journal": "#8c6ea8" };
 
@@ -389,10 +389,10 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
     }
     return { key, path, band, slots, cur, through, n, width, gap: nameGap, go };
   };
-  const tabsRow = (key, r, n, cur) => {   // a row of items set out still across the strip, between the gutter and the screen's right edge (both in the drawing's units, under its zoom), evenly, as wide as TAB_W or narrower to fit
+  const tabsRow = (key, r, count, cur) => {   // a row of items set out still across the strip from the gutter, close together, TAB_W wide and TAB_GAP apart (the drawing's units, under its zoom), as many as fit before the screen's right edge
     const path = C(textR(r, BOOK_PX)), band = C(r), left = xm + (HEAD_W - xm) / k + TAB_PAD, right = xm + (W - xm) / k - TAB_PAD, cx = W - CORNER;
-    const tw = Math.max(8, Math.min(TAB_W, (right - left) / n - 4)), gap = n > 1 ? (right - left - n * tw) / (n - 1) : 0, x0 = n > 1 ? left : (left + right) / 2 - tw / 2;
-    const slots = extra > 0 ? Array.from({ length: n }, (_, i) => { const x = x0 + i * (tw + gap), arc = x - cx; return { i, name: "", arc, w: tw, off: path.reach + arc }; }) : [];
+    const tw = TAB_W, gap = TAB_GAP, n = Math.max(0, Math.min(count, Math.floor((right - left + gap) / (tw + gap))));
+    const slots = extra > 0 ? Array.from({ length: n }, (_, i) => { const x = left + i * (tw + gap), arc = x - cx; return { i, name: "", arc, w: tw, off: path.reach + arc }; }) : [];
     return { key, path, band, slots, cur, through: 0, n, width: () => tw, gap, go: null, still: true };
   };
   const bi = book ? books.indexOf(book) : -1, throughBook = book ? (at.chapter - 1 + at.frac) / nCh : 0;
