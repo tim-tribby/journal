@@ -98,9 +98,10 @@ export default function Stepped({ clockApi, api, events = [], sections, groups, 
   const gone = () => { setLeaving(false); setOpen(false); };
   // the plus at the top right: a tap opens the pad; a hold (a quarter second) brings the clock's column of events up instead, the finger then runs up the lines and lifts on one
   const hold = useRef(null);
-  const plusDown = (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); clearTimeout(hold.current?.timer); hold.current = { id: e.pointerId, held: false, timer: setTimeout(() => { hold.current.held = true; clockApi?.current?.press(); }, 250) }; };
+  const [holding, setHolding] = useState(false);              // the plus is held: it is lit with a ring while the column is up
+  const plusDown = (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); clearTimeout(hold.current?.timer); hold.current = { id: e.pointerId, held: false, timer: setTimeout(() => { hold.current.held = true; setHolding(true); clockApi?.current?.press(); }, 250) }; };
   const plusMove = (e) => { const h = hold.current; if (!h || h.id !== e.pointerId || !h.held) return; clockApi?.current?.move(e.clientX, e.clientY); };
-  const plusUp = (e) => { const h = hold.current; if (!h || h.id !== e.pointerId) return; clearTimeout(h.timer); if (h.held) { clockApi?.current?.release(); setTimeout(() => { hold.current = null; }, 0); } else hold.current = null; };
+  const plusUp = (e) => { const h = hold.current; if (!h || h.id !== e.pointerId) return; clearTimeout(h.timer); if (h.held) { clockApi?.current?.release(); setHolding(false); setTimeout(() => { hold.current = null; }, 0); } else hold.current = null; };
   useEffect(() => () => clearTimeout(hold.current?.timer), []);
   useEffect(() => { setTyped(0); }, [pick.level, pick.book]);
 
@@ -108,11 +109,11 @@ export default function Stepped({ clockApi, api, events = [], sections, groups, 
   const dial = useDial(), dv = dialVars(dial), stripOpen = dial.open >= 1;   // where the dial is: the buttons and the card sit above it; and whether it is the strip
   if (hidden || !s || !books) return null;
   const plus = (
-    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
   );
   if (!open) return (<>
     {arrival && <div key={arrival.at} className="steps-arrival" style={dv} aria-hidden="true">{arrival.text}</div>}
-    <button type="button" className="steps-open" style={dv} aria-label="Keypad" onPointerDown={plusDown} onPointerMove={plusMove} onPointerUp={plusUp} onPointerCancel={plusUp}
+    <button type="button" className={`steps-open ${holding ? "holding" : ""}`} style={dv} aria-label="Keypad" onPointerDown={plusDown} onPointerMove={plusMove} onPointerUp={plusUp} onPointerCancel={plusUp}
       onClick={(e) => { if (hold.current?.held) { e.preventDefault(); return; } setPick(START); setLeaving(false); setOpen(true); }}>{plus}</button>   /* the plus always opens at the root, the shelves, wherever the pad was last left */
     {onWrite && <button type="button" className="steps-write" aria-label="Write in the journal" onPointerDown={(e) => e.stopPropagation()} onClick={onWrite}><Icon name="pen" /></button>}
   </>);
