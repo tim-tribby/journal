@@ -391,8 +391,8 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
     }
     return { key, path, band, slots, cur, through, n, width, gap: nameGap, go };
   };
-  const tabsRow = (key, r, count, cur) => {   // a row of items set out still across the strip from its left edge, close together, TAB_W wide and TAB_GAP apart (the drawing's units, under its zoom), as many as fit before the screen's right edge
-    const path = C(textR(r, BOOK_PX)), band = C(r), left = xm + (0 - xm) / k + TAB_PAD, right = xm + (W - HEAD_W - xm) / k - TAB_PAD, cx = W - CORNER;   // from the screen's left edge to the gutter at its right
+  const tabsRow = (key, r, count, cur) => {   // a row of items set out still across the strip from the gutter, close together, TAB_W wide and TAB_GAP apart (the drawing's units, under its zoom), as many as fit before the screen's right edge
+    const path = C(textR(r, BOOK_PX)), band = C(r), left = xm + (HEAD_W - xm) / k + TAB_PAD, right = xm + (W - xm) / k - TAB_PAD, cx = W - CORNER;
     const tw = TAB_W, gap = TAB_GAP, n = Math.max(0, Math.min(count, Math.floor((right - left + gap) / (tw + gap))));
     const slots = t > 0 ? Array.from({ length: n }, (_, i) => { const x = left + i * (tw + gap), arc = x - cx; return { i, name: "", arc, w: tw, off: path.reach + arc }; }) : [];
     return { key, path, band, slots, cur, through: 0, n, width: () => tw, gap, go: null, still: true };
@@ -414,7 +414,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   // the heads: a gutter down the left end of the strip, one cell per row, each a shade darker than its row and as tall, the rows' hairlines
   // running on through; on each a pick glyph (a chevron up and down). A tap opens the keypad at that row's level (the shelves,
   // the books, the groups, the chapters) to change what is read there, where the trail's nodes used to. The rows' names fade out as they
-  // pass under the gutter. It sits on the rows' lines at the right edge, so it comes in only once the strip is all but flat, and rides with its zoom
+  // pass under the gutter. It sits on the rows' lines at the left edge, so it comes in only once the strip is all but flat, and rides with its zoom
   const headOn = clamp01((t - 0.75) / 0.25), headY = (r) => BH + (C(r).P(0)[1] - BH) * k;   // the line at radius r on the screen, the strip's zoom and all: a cell runs from its row's outer edge to its inner, the hairline there (a pixel wide, centred on the edge) drawn as the cell's own top edge
   const edgeY = headY(hubR + Math.min(hid, 1) * tabH + Math.max(0, hid - 1) * pitch);   // the ground's edge on the screen: a cell is cut there, and gone under it (the rows put away)
   const lib = book?.library ?? null;
@@ -478,7 +478,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
             if (ri < 0) return null;
             // the tab's icon centre where it will be once the strip is open (t = 1, zoom ZOOM_MIN), brought into the drawing's coordinates under the zoom of the moment
             const k1 = ZOOM_MIN, tabH1 = ROW1 * (1 + TAB_EXTRA), partR1 = BOOK_R - ROW1 / 2 - tabH1 / 2;
-            const xt = xm + (0 - xm) / k1 + TAB_PAD + ri * (TAB_W + TAB_GAP) + TAB_W / 2, yt = CY - partR1 + dropAt(k1, ROW1, tabH1) - tabH1 / 2 + TAB_IN + 14;
+            const xt = xm + (HEAD_W - xm) / k1 + TAB_PAD + ri * (TAB_W + TAB_GAP) + TAB_W / 2, yt = CY - partR1 + dropAt(k1, ROW1, tabH1) - tabH1 / 2 + TAB_IN + 14;
             const tx = xm + (xt - xm) * k1 / k, ty = BH + (yt - BH) * k1 / k;
             const fx = xm + (W - CORNER - xm) / k, fy = BH + (CY - BH) / k;   // the face's centre, in the drawing's coordinates
             const e = t * t * (3 - 2 * t), px = fx + (tx - fx) * e, py = fy + (ty - fy) * e, sc = (38 / 24 / k) + (0.72 - 38 / 24 / k) * e;   // eased; from the face's 38px icon to the tab's
