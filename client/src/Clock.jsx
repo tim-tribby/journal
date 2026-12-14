@@ -263,12 +263,13 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   const [active, setActive] = useState(null);                 // the event under the finger (or last crossed)
   const touch = useRef(null), hide = useRef(0);
   // the paths gone, newest first, one per chapter, each with its icon: a swipe up on the button runs back through the older ones, a swipe down forward through the newer
+  const chapterIcon = useMemo(() => { const icon = new Map(); for (const sec of sections) { const k = `${sec.bookId}-${sec.chapter}`; if (!icon.has(k)) icon.set(k, sec.heading ? iconFor(sec.heading) : sec.groupName && sec.firstOfGroup ? iconFor(sec.groupName) : bookIcon(sec.bookId)); } return icon; }, [sections]);   // a chapter's icon: its first heading's, or its group's, or its book's; the face and the recents show the same
   const recentPaths = useMemo(() => {
-    const icon = new Map(); for (const sec of sections) { const k = `${sec.bookId}-${sec.chapter}`; if (!icon.has(k)) icon.set(k, sec.heading ? iconFor(sec.heading) : sec.groupName && sec.firstOfGroup ? iconFor(sec.groupName) : bookIcon(sec.bookId)); }
+    const icon = chapterIcon;
     const seen = new Set(), out = [];
     for (const e of [...events].sort((a, b) => b.at - a.at)) { const k = `${e.bookId}-${e.chapter}`; if (seen.has(k) || !icon.has(k)) continue; seen.add(k); out.push({ ...e, key: k, icon: icon.get(k), name: (books ?? []).find((b) => b.id === e.bookId)?.name ?? e.bookName }); }
     return out;
-  }, [events, sections, books]);
+  }, [events, chapterIcon, books]);
   const [lift, setLift] = useState(null);                     // the button drawn like a joystick: { off (the column's travel, up positive), k (paths back, or forward if negative), col (the column), settle, target }
   const DISC = 102, LIFT_PITCH = DISC + 10, LIFT_GAIN = 1;     // the discs' size and pitch in the column; the column moves with the finger, pixel for pixel
   const lastTap = useRef(null);                               // the strip item tapped last: tapped again, once current, it opens the keypad
@@ -334,7 +335,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   if (hidden) return null;
 
   // the face's icon: the section being read, by its heading, or its group's name, or its book
-  const cur = at ? sections[at.index] : null, faceIcon = cur ? (cur.heading ? iconFor(cur.heading) : cur.groupName ? iconFor(cur.groupName) : bookIcon(cur.bookId)) : "book";
+  const cur = at ? sections[at.index] : null, faceIcon = (at && chapterIcon.get(`${at.bookId}-${at.chapter}`)) || (cur ? bookIcon(cur.bookId) : "book");   // the chapter's icon, the same as its tab in the strip's recents
   // drawn up: a column of discs, the current one at the top and the paths before it below, one full disc each, moves up under the
   // hub's clip, so the next disc comes into view from below as the one above leaves; the column moves with the finger, pixel for pixel
   const liftCol = lift?.col ?? { below: [], above: [] };
@@ -392,11 +393,13 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   const tabsRow = (key, r, count, cur) => {   // a row of items set out still across the strip from the gutter, close together, TAB_W wide and TAB_GAP apart (the drawing's units, under its zoom), as many as fit before the screen's right edge
     const path = C(textR(r, BOOK_PX)), band = C(r), left = xm + (HEAD_W - xm) / k + TAB_PAD, right = xm + (W - xm) / k - TAB_PAD, cx = W - CORNER;
     const tw = TAB_W, gap = TAB_GAP, n = Math.max(0, Math.min(count, Math.floor((right - left + gap) / (tw + gap))));
-    const slots = extra > 0 ? Array.from({ length: n }, (_, i) => { const x = left + i * (tw + gap), arc = x - cx; return { i, name: "", arc, w: tw, off: path.reach + arc }; }) : [];
+    const slots = t > 0 ? Array.from({ length: n }, (_, i) => { const x = left + i * (tw + gap), arc = x - cx; return { i, name: "", arc, w: tw, off: path.reach + arc }; }) : [];
     return { key, path, band, slots, cur, through: 0, n, width: () => tw, gap, go: null, still: true };
   };
   const bi = book ? books.indexOf(book) : -1, throughBook = book ? (at.chapter - 1 + at.frac) / nCh : 0;
-  const lastGone = recentPaths.slice(0, TAB_MAX), ri = at ? lastGone.findIndex((p) => p.bookId === at.bookId && p.chapter === at.chapter) : -1;   // the chapters last gone to, newest first, the one being read marked
+  // the chapters last gone to, newest first, the one being read first of all (put there if it is not among them, so the row always has it: the face's icon is its tab's), and marked
+  const lastGone = useMemo(() => { const k = at ? `${at.bookId}-${at.chapter}` : null, out = recentPaths.filter((p) => p.key !== k); if (k) out.unshift(recentPaths.find((p) => p.key === k) ?? { bookId: at.bookId, chapter: at.chapter, key: k, icon: chapterIcon.get(k) ?? "book", name: book?.name ?? "" }); return out.slice(0, TAB_MAX); }, [recentPaths, at?.bookId, at?.chapter, chapterIcon, book]);
+  const ri = at ? lastGone.findIndex((p) => p.bookId === at.bookId && p.chapter === at.chapter) : -1;
   const nameRows = [
     namesRow("book", BOOK_R, BOOK_PX, (books ?? []).map((b) => b.name), bi, throughBook, null, true),   // the books: the rings' inner ring, under the chapters
     tabsRow("recent", partR, lastGone.length, ri),   // under the books: the chapters last gone to, a tab each, set out still across the row
@@ -468,6 +471,16 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
               <textPath href={`#clock-lane-${r.key}`} startOffset={sl.off.toFixed(1)}>{sl.name}</textPath>
             </text>
           )))}
+          {t > 0 && t < 1 && (() => {   // the strip opening (or closing): the face's icon flies from the button's centre to its chapter's tab in the recents, the same icon, so the two read as one; drawn in the group, so in the drawing's coordinates under its zoom
+            if (ri < 0) return null;
+            // the tab's icon centre where it will be once the strip is open (t = 1, zoom ZOOM_MIN), brought into the drawing's coordinates under the zoom of the moment
+            const k1 = ZOOM_MIN, tabH1 = ROW1 * (1 + TAB_EXTRA), partR1 = BOOK_R - ROW1 / 2 - tabH1 / 2;
+            const xt = xm + (HEAD_W - xm) / k1 + TAB_PAD + ri * (TAB_W + TAB_GAP) + TAB_W / 2, yt = CY - partR1 + dropAt(k1, ROW1, tabH1) - tabH1 / 2 + TAB_IN + 14;
+            const tx = xm + (xt - xm) * k1 / k, ty = BH + (yt - BH) * k1 / k;
+            const fx = xm + (W - CORNER - xm) / k, fy = BH + (CY - BH) / k;   // the face's centre, in the drawing's coordinates
+            const e = t * t * (3 - 2 * t), px = fx + (tx - fx) * e, py = fy + (ty - fy) * e, sc = (38 / 24 / k) + (0.72 - 38 / 24 / k) * e;   // eased; from the face's 38px icon to the tab's
+            return <path d={ICON_PATHS[faceIcon] ?? ICON_PATHS.book} transform={`translate(${px.toFixed(2)} ${py.toFixed(2)}) scale(${sc.toFixed(3)}) translate(-12 -12)`} fill="none" stroke="#ffe9b8" strokeWidth={(1.4 + 0.5 * e).toFixed(2)} strokeLinecap="round" strokeLinejoin="round" style={{ opacity: hid > 0 ? 1 - e : 1 }} />;
+          })()}
           {/* under the open strip the ground is darker: the tabs stand on the strip's edge, not run off the screen; drawn last, the rows put away slide down under it */}
           <path d={basePath} className="clock-ring-base" style={{ opacity: extra, pointerEvents: extra > 0.5 ? "auto" : "none" }} {...handlers("hub")} />
           <path d={full(edge)} className="clock-ring-edge" style={{ opacity: extra }} />
