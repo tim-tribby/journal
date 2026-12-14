@@ -31,9 +31,9 @@ import { useDivisions } from "./Keypad.jsx";
 // rings also drop by drop·t so the strip sits on the bottom edge. The face
 // stays put at the far right, in front of the strip. Pressing the rings
 // shrinks them a little under the finger. In the strip, a drag down puts its
-// bottom rows away under the screen's edge, the tabs first and then the books
-// (`hide`, 0 to 2, a row each; the type keeps its size), and, both away, bends
-// it back into the rings; a drag up brings them back; a drag
+// bottom row, the recents, away under the screen's edge (`hide`, 0 to 1; the
+// type keeps its size), and, that away, bends it back into the rings; a drag
+// up brings it back; a drag
 // along a row moves that row, and the page with it, and coasts on when flung;
 // a tap on an item goes there.
 
@@ -59,7 +59,7 @@ const PULL = 170;                                             // finger travel t
 const PRESS = 0.06;                                           // how much the rings and face shrink under the finger
 const ZOOM_MIN = 1.35;                                        // the open strip's zoom: it is drawn at this scale, so its rows and type read large (the zoom does not change)
 const TAB_EXTRA = 0.4;                                        // the recents row is this much taller than the others, for the names under the icons
-const HIDE_MAX = 2, HIDE_ROWS = [ROW1 * (1 + TAB_EXTRA) * ZOOM_MIN, ROW1 * ZOOM_MIN];   // how many of the strip's bottom rows a drag down can put away (the recents, then the books), and the finger travel per row: the row's height on the screen, so the rows follow the finger
+const HIDE_MAX = 1, HIDE_ROWS = [ROW1 * (1 + TAB_EXTRA) * ZOOM_MIN, ROW1 * ZOOM_MIN];   // how many of the strip's bottom rows a drag down can put away (the recents alone; the books stay), and the finger travel per row: the row's height on the screen, so the row follows the finger
 const hidePx = (h) => (h <= 1 ? h * HIDE_ROWS[0] : HIDE_ROWS[0] + (h - 1) * HIDE_ROWS[1]), hideAt = (px) => (px <= HIDE_ROWS[0] ? px / HIDE_ROWS[0] : 1 + (px - HIDE_ROWS[0]) / HIDE_ROWS[1]);   // rows put away ↔ finger travel
 const GAP = 10;                                               // extra room between items per unit of zoom
 const TAP_SLOP = 10;
