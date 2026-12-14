@@ -103,7 +103,7 @@ let ctx = null;                                               // book names are 
 const widthCache = new Map();
 const measure = () => { ctx ??= document.createElement("canvas").getContext("2d"); ctx.font = '500 10.5px "Inter", system-ui, sans-serif'; return (str) => { let v = widthCache.get(str); if (v == null) { v = ctx.measureText(str).width; widthCache.set(str, v); } return v; }; };
 
-export default function Clock({ api, onOpenKeys, onFace, tabDesign = "shoulders", places, events = [], books, sections = [], groups = [], mainRef, scrollRef, onChapter, onGo, hidden = false }) {
+export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline", places, events = [], books, sections = [], groups = [], mainRef, scrollRef, onChapter, onGo, hidden = false }) {
   // the chapter being read and how far through it, kept up with the scroll
   const [at, setAt] = useState(null);                         // { bookId, chapter, frac }
   useEffect(() => {
@@ -432,8 +432,9 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "shoulders"
             if (tabDesign === "pills") {   // a pill, the current one filled, the rest outlined
               const h = Math.min(pitch - 2 * TAB_IN, 30), rx = h / 2;
               body = <g opacity={cur ? 1 : 0.6}><rect x={-hw} y={cy - h / 2} width={sl.w} height={h} rx={rx} fill={cur ? p.color : "none"} stroke={cur ? "none" : "#5a6264"} strokeWidth="1.2" />{icon(cur ? "#fff" : "#aab0b0", 0.7)}</g>;
-            } else if (tabDesign === "underline") {   // the icon alone in the shelf's colour, a bar under the current one along the edge
-              body = <g>{icon(cur ? p.color : "#6c7476", 0.82, cy - 2)}{cur && <rect x={-hw + 4} y={foot - 3} width={sl.w - 8} height={3} rx={1.5} fill={p.color} />}</g>;
+            } else if (tabDesign === "underline") {   // the icon alone in the shelf's colour, a bar as wide as the icon under each along the edge: a hairline under the rest, thick under the current
+              const iw = 24 * 0.82, bh = cur ? 3 : 1;
+              body = <g>{icon(cur ? p.color : "#6c7476", 0.82, cy - 2)}<rect x={-iw / 2} y={foot - bh} width={iw} height={bh} rx={bh / 2} fill={cur ? p.color : "#6c7476"} /></g>;
             } else if (tabDesign === "folders") {   // a file-folder tab with sloping sides, the current one taller and in front
               const sl2 = 6, tp = cur ? top : top + 4;
               body = <g opacity={cur ? 1 : 0.55}><path d={`M ${-hw - 3} ${foot} L ${-hw + sl2} ${tp + 2} Q ${-hw + sl2 + 2} ${tp} ${-hw + sl2 + 5} ${tp} H ${hw - sl2 - 5} Q ${hw - sl2 - 2} ${tp} ${hw - sl2} ${tp + 2} L ${hw + 3} ${foot} Z`} fill={p.color} stroke={cur ? "rgba(255,255,255,0.25)" : "none"} strokeWidth="1" />{icon("#fff", 0.68, (tp + foot) / 2)}</g>;

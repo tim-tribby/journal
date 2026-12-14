@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 // sheet of toggles. Settings persist in localStorage under "gospels.settings".
 
 const KEY = "gospels.settings";
-const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons", keysGroups: false, keysStepped: false, tapsToKeypad: false, peekKeepBand: true, chestsStyle: "cards", tabDesign: "shoulders" };
+const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons", keysGroups: false, keysStepped: false, tapsToKeypad: false, peekKeepBand: true, chestsStyle: "cards", tabDesign: "underline" };
 
 export const TAB_DESIGNS = [   // the shelf tabs along the bottom of the open dial strip (Clock.jsx): their looks
+  { id: "underline", name: "Icons", hint: "The icons alone in their colours, each on a line along the edge: thin under the rest, thick under the current." },
   { id: "shoulders", name: "Blocks", hint: "A coloured block each with rounded shoulders, its foot on the strip's edge; the current one full, the rest faded." },
   { id: "pills", name: "Pills", hint: "A pill each: the current one filled in its colour, the rest outlined." },
-  { id: "underline", name: "Icons", hint: "The icons alone in their colours, a bar under the current one along the edge." },
   { id: "folders", name: "Folders", hint: "File-folder tabs with sloping sides, the current one in front and brighter." },
 ];
 
