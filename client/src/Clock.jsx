@@ -28,7 +28,7 @@ import { useDivisions } from "./Keypad.jsx";
 // 0 (rings) to 1 (strip): every curve is a circle through its ring's top point
 // with radius r / (1 − t)², so at t = 0 it is the ring, as t grows it flattens
 // and its left end sweeps out to the left edge, and at t = 1 it is a line; the
-// rings also drop by DROP·t so the strip sits on the bottom edge. The face
+// rings also drop by drop·t so the strip sits on the bottom edge. The face
 // stays put at the far right, in front of the strip. Pressing the rings
 // shrinks them a little under the finger. In the strip, a drag up grows it
 // and a drag down shrinks it and then bends it back into the rings; a drag
@@ -49,8 +49,8 @@ const BOOK_GAP = 14;                                          // room between bo
 const BH = 260;                                               // the height of the SVG the rings are drawn in; it spans the screen's width, hung off the bottom-right corner
 const CY = BH - 55, CORNER = 55;                              // the clock's centre in it: 55px in from the right and bottom (the corner radius)
 const FACE_GAP = 4;                                           // the face sits this far in from the corner (styles.css --gap)
-const STRIP_BOTTOM = 9;                                       // the strip's inner edge (the tabs' base) sits this far up from the bottom edge at t = 1, in the drawing's units: close over the home indicator, the tabs being plain to read there
-const DROP = BH - STRIP_BOTTOM - (CY - (BOOK_R - 1.5 * ROW1));  // how far the rings drop as they open, so the strip's inner edge (under the parts row) lands STRIP_BOTTOM up from the bottom edge
+const STRIP_BASE = 12, HOME_CLEAR = 14;                       // the strip's inner edge (the tabs' feet) sits this far up from the bottom edge at t = 1, on the screen: or, on a phone with a home indicator, this far short of its safe-area inset, so the tabs stand just over the bar
+const dropFor = (base) => BH - base - (CY - (BOOK_R - 1.5 * ROW1));   // how far the rings drop as they open, so the strip's inner edge (under the parts row) lands `base` (the drawing's units) up from the bottom edge
 const RHO_MAX = 40000;                                        // past this the arc is a line to the eye
 const PULL = 170;                                             // finger travel that opens or closes the strip completely
 const PRESS = 0.06;                                           // how much the rings and face shrink under the finger
@@ -61,9 +61,10 @@ const MARK = 1 / 3;                                           // where the item 
 const markX = (W) => W * MARK;
 const easeOut = (x) => 1 - Math.pow(1 - x, 3);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const safeBottom = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--sab")) || 0;   // styles.css: env(safe-area-inset-bottom)
 // the curve for ring radius `r` at shape `t`, in an SVG `W` wide: a circle through the ring's (dropped) top point, growing flat
-function curve(r, t, W) {
-  const cx = W - CORNER, yTop = CY - r + DROP * t;
+function curve(r, t, W, drop) {
+  const cx = W - CORNER, yTop = CY - r + drop * t;
   const rho = t >= 1 ? Infinity : Math.min(RHO_MAX, r / ((1 - t) * (1 - t)));
   const cyc = yTop + rho;
   const P = (a) => (rho === Infinity ? [cx + a, yTop] : [cx + rho * Math.sin(a / rho), cyc - rho * Math.cos(a / rho)]);   // the point at arc length a clockwise from the top point
@@ -141,7 +142,8 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   const [shape, setShapeState] = useState({ t: 0, press: 0, zoom: ZOOM_MIN }); const shapeRef = useRef(shape), anim = useRef(0), drag = useRef(null);
   const setShape = (v) => { shapeRef.current = v; setShapeState(v); };
   const [W, setW] = useState(() => window.innerWidth);
-  useEffect(() => { const f = () => setW(window.innerWidth); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
+  const [sab, setSab] = useState(() => safeBottom());   // the safe-area inset at the bottom (the home indicator's), in px
+  useEffect(() => { const f = () => { setW(window.innerWidth); setSab(safeBottom()); }; window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
   const svgRef = useRef(null), geom = useRef(null);
   const animate = (to, ms) => {
     cancelAnimationFrame(anim.current);
@@ -310,7 +312,9 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
     if (top) hours.push({ ...top, key: `h${h}`, hour: h });
   }
   // the top of the dial on the screen, up from the bottom edge: the outer ring's edge at rest, the strip's top edge when open, zoom and all; published for the plus above it (a hook, so it sits before the early return below)
-  const dialTop = (() => { const { t, zoom } = shape, k = 1 + (zoom - 1) * t, pitch = ROW + (ROW1 - ROW) * t, chR = BOOK_R + pitch * (1 + t); return (BH - CY + chR + pitch / 2 - DROP * t) * k; })();
+  // the strip's base, on the screen: the tabs' feet this far up from the bottom edge whatever the zoom (in the drawing's units it is that over the zoom)
+  const basePx = Math.max(STRIP_BASE, sab - HOME_CLEAR), dropAt = (k) => dropFor(basePx / k);
+  const dialTop = (() => { const { t, zoom } = shape, k = 1 + (zoom - 1) * t, pitch = ROW + (ROW1 - ROW) * t, chR = BOOK_R + pitch * (1 + t); return (BH - CY + chR + pitch / 2 - dropAt(k) * t) * k; })();
   useEffect(() => { setDial(dialTop, shape.t); }, [dialTop, shape.t]);   // and how far open the strip is, 0 to 1
   if (hidden) return null;
 
@@ -340,7 +344,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   // zoom scales the whole drawing about the marker's foot and opens the gaps between items.
   const { t, press, zoom } = shape, sc = 1 - PRESS * press * (1 - t), k = 1 + (zoom - 1) * t, gapExtra = GAP * (zoom - ZOOM_MIN) * t;
   const book = at && books?.find((b) => b.id === at.bookId), nCh = book?.chapters.length ?? 0;
-  const C = (r) => curve(r * sc, t, W), marker = (r) => (1 - t) * (Math.PI / 4) * r * sc + t * (W - CORNER - markX(W));
+  const drop = dropAt(k), C = (r) => curve(r * sc, t, W, drop), marker = (r) => (1 - t) * (Math.PI / 4) * r * sc + t * (W - CORNER - markX(W));
   const pitch = ROW + (ROW1 - ROW) * t, secR = BOOK_R + pitch * t, chR = BOOK_R + pitch * (1 + t), partR = BOOK_R - pitch, hubR = BOOK_R - pitch * (0.5 + t), extra = clamp01((t - 0.5) / 0.5);   // the strip-only rows fade in over the second half of the opening
   const cv = { ch: C(textR(chR, CH_PX)), chBand: C(chR), hub: C(hubR), mid1: C((chR + secR) / 2), mid2: C(BOOK_R + pitch / 2), mid3: C(BOOK_R - pitch / 2) };   // mid1…mid3: the hairlines between the rows
   // the chapters row runs on through the whole library, one book's chapters straight after the last's (1 2 3 1 2 3 …): the

@@ -64,6 +64,7 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
 }
 :root {
   --pad-bottom: max(10px, env(safe-area-inset-bottom, 0px));   /* the keypad card's clearance from the bottom */
+  --sab: env(safe-area-inset-bottom, 0px);                       /* the inset itself, for the clock's strip to read (Clock.jsx safeBottom) */
 }
 main { padding-top: calc(env(safe-area-inset-top, 0px) + 28px); padding-bottom: 100vh; }   /* room under the last section for it to land anywhere on the screen (a card picked near the end of the document) */
 .section h3 { display: flex; align-items: center; gap: 8px; }
