@@ -88,6 +88,7 @@ function flatten(books, byChapter = false) {
             firstOfLibrary: ci === 0 && vi === 0 && !!b.library?.first, libraryName: b.library?.name ?? null, library: b.library?.id ?? "bible",
             heading: byChapter ? null : v.heading ?? null, num: byChapter ? c.chapter : null,
             chapterTitle: vi === 0 && !b.groups?.length ? c.title ?? null : null,   // a titled chapter: its number and name share one heading row
+            image: vi === 0 ? c.image ?? null : null,   // the chapter's picture (a recipe's dish), under its title
             verses: [], refs: [], gidx: groups.length - 1,
             groupName: groups[groups.length - 1].name,
             firstOfGroup: groups[groups.length - 1].end < groups[groups.length - 1].start,
@@ -149,8 +150,12 @@ const Section = memo(function Section({ s, i, parts, holeRef, holeOffset, holeNo
       {s.firstOfGroup && !s.chapterTitle && <div className="group-label">{s.groupName}</div>}
       {s.chapterTitle && <div className="group-label titled"><span className="chapter-num">{s.chapter}</span>{s.chapterTitle}</div>}
       {s.firstOfChapter && byChapter && !s.chapterTitle && <h2>{s.chapter}</h2>}
+      {s.image && <figure className="dish"><img src={s.image.src} alt={s.image.alt ?? ""} loading="lazy" decoding="async" />{s.image.credit && <figcaption>Photo: {s.image.credit}{s.image.license ? `, ${s.image.license}` : ""}</figcaption>}</figure>}
       {s.heading && <h3><Icon name={iconFor(s.heading)} />{s.heading}</h3>}
-      <p>
+      {s.verses.some((v) => v.items) && (   /* an ingredients list: the items one to a line, with a tick box each, before the paragraph (which holds the same in a sentence, for search) */
+        <ul className="ingredients">{s.verses.flatMap((v) => (v.items ?? []).map((it, i) => <li key={`${v.verse}-${i}`}><span className="tick" aria-hidden="true" />{it}</li>))}</ul>
+      )}
+      <p className={s.verses.some((v) => v.items) ? "listed" : undefined}>
         {s.verses.map((v) => (
           <Fragment key={v.verse}>
           <span className="verse" id={`v-${v.ref}`} data-ref={v.ref}>

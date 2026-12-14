@@ -67,6 +67,7 @@ app.post("/api/journal", (req, res) => {
   } catch (e) { res.status(500).json({ error: String(e.message ?? e) }); }
 });
 
+app.use("/library/files", express.static(join(__dirname, "data", "library", "files"), { maxAge: "7d" }));   // the shelves' pictures (a recipe's dish)
 if (existsSync(dist)) {
   // Hashed assets can be cached forever; index.html must never be cached.
   app.use("/assets", express.static(join(dist, "assets"), { immutable: true, maxAge: "1y" }));

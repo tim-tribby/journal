@@ -48,7 +48,7 @@ const loadShelves = () => SHELVES.flatMap((id) => {
     library: { id: lib.id, name: lib.name, icon: lib.icon, first: di === 0 && bi === 0 },
     groups: b.groups ?? [],
     division: { name: d.name, icon: d.icon, first: bi === 0, library: lib.id },
-    chapters: b.chapters.map((c) => ({ chapter: Number(c.chapter), title: c.title, verses: c.verses.map((v) => ({ verse: Number(v.verse), text: v.text, ...(v.heading ? { heading: v.heading } : {}) })) })),
+    chapters: b.chapters.map((c) => ({ chapter: Number(c.chapter), title: c.title, ...(c.image ? { image: c.image } : {}), verses: c.verses.map((v) => ({ verse: Number(v.verse), text: v.text, ...(v.heading ? { heading: v.heading } : {}), ...(v.items ? { items: v.items } : {}) })) })),   // a chapter's picture (a recipe's dish) and a verse's items (its ingredients, as a list) come along
   })));
 });
 let shelves = loadShelves();
