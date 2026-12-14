@@ -49,12 +49,12 @@ const BOOK_GAP = 14;                                          // room between bo
 const BH = 260;                                               // the height of the SVG the rings are drawn in; it spans the screen's width, hung off the bottom-right corner
 const CY = BH - 55, CORNER = 55;                              // the clock's centre in it: 55px in from the right and bottom (the corner radius)
 const FACE_GAP = 4;                                           // the face sits this far in from the corner (styles.css --gap)
-const STRIP_BOTTOM = 34;                                      // the strip's inner edge sits this far up from the bottom edge at t = 1: a gap under the book names, clear of the home indicator
+const STRIP_BOTTOM = 9;                                       // the strip's inner edge (the tabs' base) sits this far up from the bottom edge at t = 1, in the drawing's units: close over the home indicator, the tabs being plain to read there
 const DROP = BH - STRIP_BOTTOM - (CY - (BOOK_R - 1.5 * ROW1));  // how far the rings drop as they open, so the strip's inner edge (under the parts row) lands STRIP_BOTTOM up from the bottom edge
 const RHO_MAX = 40000;                                        // past this the arc is a line to the eye
 const PULL = 170;                                             // finger travel that opens or closes the strip completely
 const PRESS = 0.06;                                           // how much the rings and face shrink under the finger
-const ZOOM_PX = 150, ZOOM_MAX = 2.6;                          // finger travel per unit of strip zoom, and the largest strip
+const ZOOM_PX = 150, ZOOM_MIN = 1.35, ZOOM_MAX = 2.6;         // finger travel per unit of strip zoom, and the strip at rest and at its largest: the open strip is drawn at ZOOM_MIN at least, so its rows and type read large
 const GAP = 10;                                               // extra room between items per unit of zoom
 const TAP_SLOP = 10;
 const MARK = 1 / 3;                                           // where the item being read sits across the open strip: at the end of its first third (a hairline marks it)
@@ -77,7 +77,7 @@ function curve(r, t, W) {
 }
 
 const H = 3600e3;
-const TILE = 22, TILE_GAP = 6;                                // the parts row's tiles: a rounded square each, an icon on a colour of its own, the part's name this far after it
+const TAB_W = 44, TAB_GAP = 5, TAB_IN = 4;                    // the parts row's tabs: one per shelf, a colour of its own with its icon alone and no name, this wide, this far apart, their tops this far under the hairline above and their feet on the strip's inner edge
 const PART_COLOR = { "The Bible": "#a9823f", "Books": "#5f8f79", "Wikipedia": "#4f82ab", "Recipes": "#b56d4c", "Journal": "#8c6ea8" };
 
 // a click under the finger as it crosses onto a new event. Android has navigator.vibrate; iOS Safari has no such
@@ -138,7 +138,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   // the parts: the shelves of the library, the Bible one of them (both testaments together under its name), each a run of books
   // drawn in the strip as coloured tiles with an icon each: the Bible a cross, the other shelves their own icons
   const parts = useMemo(() => { const out = []; for (const b of books ?? []) { const name = b.library?.name ?? "The Bible", last = out[out.length - 1]; if (last && last.name === name) last.books.push(b); else out.push({ name, books: [b], icon: b.testament ? "cross" : b.library?.icon ?? "book", color: PART_COLOR[name] ?? "#6f7a7c" }); } return out; }, [books]);
-  const [shape, setShapeState] = useState({ t: 0, press: 0, zoom: 1 }); const shapeRef = useRef(shape), anim = useRef(0), drag = useRef(null);
+  const [shape, setShapeState] = useState({ t: 0, press: 0, zoom: ZOOM_MIN }); const shapeRef = useRef(shape), anim = useRef(0), drag = useRef(null);
   const setShape = (v) => { shapeRef.current = v; setShapeState(v); };
   const [W, setW] = useState(() => window.innerWidth);
   useEffect(() => { const f = () => setW(window.innerWidth); window.addEventListener("resize", f); return () => window.removeEventListener("resize", f); }, []);
@@ -221,11 +221,11 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
       if (stepX) g.ratio = 0.5 * g.ratio + 0.5 * Math.abs(moved / (stepX / k));
       return;
     }
-    if (g.kind === "dial") { setShape({ t: clamp01(g.t0 - dy / PULL), press: 0, zoom: 1 }); return; }   // up opens the rings
+    if (g.kind === "dial") { setShape({ t: clamp01(g.t0 - dy / PULL), press: 0, zoom: ZOOM_MIN }); return; }   // up opens the rings
     // the strip: up grows it, down shrinks it and then bends it back into the rings
-    const budget = (g.z0 - 1) * ZOOM_PX;
+    const budget = (g.z0 - ZOOM_MIN) * ZOOM_PX;
     if (dy <= budget) setShape({ t: g.t0, press: 0, zoom: Math.min(ZOOM_MAX, g.z0 - dy / ZOOM_PX) });
-    else setShape({ t: clamp01(g.t0 - (dy - budget) / PULL), press: 0, zoom: 1 });
+    else setShape({ t: clamp01(g.t0 - (dy - budget) / PULL), press: 0, zoom: ZOOM_MIN });
   };
   const stripUp = (e, cancelled) => {
     const g = drag.current; if (!g || g.id !== e.pointerId) return; drag.current = null;
@@ -338,7 +338,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   // sits on the marker with the fraction read so far already past it: a chapter's slot is offset by how many chapters it is
   // ahead; a book's name starts its own fraction before the marker, and the names run on either way with a gap. The strip's
   // zoom scales the whole drawing about the marker's foot and opens the gaps between items.
-  const { t, press, zoom } = shape, sc = 1 - PRESS * press * (1 - t), k = 1 + (zoom - 1) * t, gapExtra = GAP * (zoom - 1) * t;
+  const { t, press, zoom } = shape, sc = 1 - PRESS * press * (1 - t), k = 1 + (zoom - 1) * t, gapExtra = GAP * (zoom - ZOOM_MIN) * t;
   const book = at && books?.find((b) => b.id === at.bookId), nCh = book?.chapters.length ?? 0;
   const C = (r) => curve(r * sc, t, W), marker = (r) => (1 - t) * (Math.PI / 4) * r * sc + t * (W - CORNER - markX(W));
   const pitch = ROW + (ROW1 - ROW) * t, secR = BOOK_R + pitch * t, chR = BOOK_R + pitch * (1 + t), partR = BOOK_R - pitch, hubR = BOOK_R - pitch * (0.5 + t), extra = clamp01((t - 0.5) / 0.5);   // the strip-only rows fade in over the second half of the opening
@@ -353,9 +353,9 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   }
   // the chapter numbers run on in order to the edge: nothing is pinned at the end, so the row reads continuously
   // the names rows: the name being read starts its own fraction before the marker, and the names run on either way with a gap
-  const w = measure(), nameGap = BOOK_GAP + gapExtra;
-  const namesRow = (key, r, px, names, cur, through, go, show, widthOf) => {   // widthOf: an item's width along the row, the name's measure unless given (the parts row's tiles)
-    const path = C(textR(r, px)), band = C(r), mark = marker(textR(r, px)), n = names.length, width = widthOf ?? ((i) => w(names[i])), slots = [];
+  const w = measure(), namesGap = BOOK_GAP + gapExtra;
+  const namesRow = (key, r, px, names, cur, through, go, show, widthOf, gap) => {   // widthOf: an item's width along the row, the name's measure unless given (the parts row's tabs); gap: the room between items, the names' unless given
+    const path = C(textR(r, px)), band = C(r), mark = marker(textR(r, px)), n = names.length, width = widthOf ?? ((i) => w(names[i])), nameGap = gap ?? namesGap, slots = [];
     if (show && cur >= 0 && cur < n) {
       let arc = -mark - through * width(cur);
       for (let i = cur; i < n && arc < path.reach; i++) { slots.push({ i, name: names[i], arc, w: width(i), off: path.reach + arc }); arc += width(i) + nameGap; }
@@ -370,7 +370,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   const nameRows = [
     namesRow("sec", secR, BOOK_PX, groups.map((g) => g.name), gi, throughGrp, null, true),   // the groups: the rings' inner ring, moving out a row in the strip
     namesRow("book", BOOK_R, BOOK_PX, (books ?? []).map((b) => b.name), bi, throughBook, null, extra > 0),   // the books: a strip-only row, under the groups
-    namesRow("part", partR, BOOK_PX, parts.map((p) => p.name.replace(/^The /, "")), pi, throughPart, null, extra > 0, (i) => TILE + TILE_GAP + w(parts[i].name.replace(/^The /, ""))),   // a level up: the shelves (the Bible one of them), under the books, an icon tile and the name after it
+    namesRow("part", partR, BOOK_PX, parts.map((p) => p.name.replace(/^The /, "")), pi, throughPart, null, extra > 0, () => TAB_W, TAB_GAP + gapExtra),   // a level up: the shelves (the Bible one of them), under the books, a tab each
   ];
   // the hub: the room inside the inner ring, down to the bottom edge (at t = 1 the strip has no hub: its inner edge is the bottom)
   const hubPath = (() => { const c = cv.hub, [x0] = c.P(-c.reach), [x1] = c.P(c.reach); return `${c.path(c.reach, c.reach)} L ${x1.toFixed(2)} ${BH + 20} L ${x0.toFixed(2)} ${BH + 20} Z`; })();
@@ -412,14 +412,14 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
               <textPath href="#clock-lane-ch" startOffset={off.toFixed(1)} textAnchor="middle">{n}</textPath>
             </text>
           ))}
-          {nameRows.map((r) => r.slots.map((sl) => r.key === "part" ? (() => {   // the parts: a coloured tile with its icon at the slot's start, set square to the row's curve, the name after it in the row's type; the current tile full, the rest faded
-            const a = sl.arc + TILE / 2, [x, y] = r.band.P(a), [x0, y0] = r.band.P(a - 1), [x1, y1] = r.band.P(a + 1), ang = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI, p = parts[sl.i];
+          {nameRows.map((r) => r.slots.map((sl) => r.key === "part" ? (() => {   // the parts: a tab each, a coloured block with rounded shoulders set square to the row's curve, its foot on the strip's inner edge, the shelf's icon on it and no name; the current one full, the rest faded
+            const a = sl.arc + TAB_W / 2, [x, y] = r.band.P(a), [x0, y0] = r.band.P(a - 1), [x1, y1] = r.band.P(a + 1), ang = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI, p = parts[sl.i];
+            const hw = TAB_W / 2, top = -pitch / 2 + TAB_IN, foot = pitch / 2, rx = 7, cy = (top + foot) / 2;
             return (<g key={`${r.key}:${sl.i}`} className={`clock-ring-tile ${sl.i === r.cur ? "cur" : ""}`} style={{ opacity: extra }}>
-              <g transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${ang.toFixed(2)})`} opacity={sl.i === r.cur ? 1 : 0.55}>
-                <rect x={-TILE / 2} y={-TILE / 2} width={TILE} height={TILE} rx="6" fill={p.color} />
-                <path d={ICON_PATHS[p.icon] ?? ICON_PATHS.book} transform="scale(0.6) translate(-12 -12)" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+              <g transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${ang.toFixed(2)})`} opacity={sl.i === r.cur ? 1 : 0.5}>
+                <path d={`M ${-hw} ${foot} V ${top + rx} Q ${-hw} ${top} ${-hw + rx} ${top} H ${hw - rx} Q ${hw} ${top} ${hw} ${top + rx} V ${foot} Z`} fill={p.color} />
+                <path d={ICON_PATHS[p.icon] ?? ICON_PATHS.book} transform={`translate(0 ${cy.toFixed(2)}) scale(0.72) translate(-12 -12)`} fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
               </g>
-              <text className={`clock-ring-book ${sl.i === r.cur ? "cur" : ""}`}><textPath href={`#clock-lane-${r.key}`} startOffset={(sl.off + TILE + TILE_GAP).toFixed(1)}>{sl.name}</textPath></text>
             </g>);
           })() : (
             <text key={`${r.key}:${sl.i}`} className={`clock-ring-book ${sl.i === r.cur ? "cur" : ""}`} style={r.key === "sec" ? undefined : { opacity: extra }}>
