@@ -564,16 +564,15 @@ main.body-scroll { cursor: grab; }
 .steps-crumb + .steps-crumb::before, .steps-path b::before { content: "›"; color: #5f6667; margin-right: 6px; }
 .steps-path b { color: #ffe9b8; font-weight: 600; padding-left: 4px; }
 .steps-close { margin-left: auto; align-self: center; background: none; border: 0; color: #8f9596; font-size: 20px; line-height: 1; padding: 0 6px; cursor: pointer; }
-.steps-open {   /* the plus: above the dial at the right, over the rings' top at rest and over the strip's top edge when open, following it (Clock.jsx publishes the dial's top); gold, round, breathing a little, as it once was */
+.steps-open {   /* the plus: above the dial at the right, over the rings' top at rest and over the strip's top edge when open, following it (Clock.jsx publishes the dial's top); gold and round, as it once was; still at rest, lit only under a finger */
   position: absolute; z-index: 40; right: max(12px, env(safe-area-inset-right)); bottom: calc(var(--dial-top, 154px) + 12px);
   width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0;
   border: 0; background: #ffe9b8; color: #2b3031; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(255, 233, 184, 0.45);
   cursor: pointer; -webkit-tap-highlight-color: transparent;
-  animation: steps-pop 0.2s cubic-bezier(.2,.8,.2,1), steps-plus-breathe 2.6s ease-in-out 0.4s infinite; transition: opacity 0.15s, transform 0.12s;
+  animation: steps-pop 0.2s cubic-bezier(.2,.8,.2,1); transition: opacity 0.15s, transform 0.12s, box-shadow 0.15s;
 }
 .steps-open:active, .steps-open.holding { transform: scale(0.92); background: #fff3d6; }
-.steps-open.holding { animation: none; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(255, 233, 184, 0.25); }   /* held: the column of events is up out of the clock */
-@keyframes steps-plus-breathe { 0%, 100% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 0 rgba(255, 233, 184, 0.45); } 50% { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 9px rgba(255, 233, 184, 0); } }
+.steps-open.holding { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4), 0 0 0 6px rgba(255, 233, 184, 0.25); }   /* held: the column of events is up out of the clock */
 @keyframes steps-pop { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
 .steps-grid { animation: steps-level 0.12s ease-out; }
 .steps-grid.back { animation: steps-back 0.14s ease-out; }   /* come back to from a swipe to the right: the level slides in from the left */
