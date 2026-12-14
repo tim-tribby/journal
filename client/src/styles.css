@@ -344,9 +344,9 @@ main.peeking { opacity: 0; }
 .peek-book.lit { color: #ffe9b8; }
 
 /* ---- settings: tiny gear in the top-right corner (the bottom belongs to the keypad, the top-left to the pinned headings), small sheet of toggles ---- */
-.settings-gear {   /* beside the plus (Stepped.jsx .steps-open), which sits at the far right */
+.settings-gear {
   position: absolute; z-index: 40;
-  right: calc(max(10px, env(safe-area-inset-right)) + 36px); top: calc(env(safe-area-inset-top, 0px) + 10px);
+  right: max(10px, env(safe-area-inset-right)); top: calc(env(safe-area-inset-top, 0px) + 10px);
   width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #7f8586;
   cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color 0.2s, background 0.2s, transform 0.3s;
@@ -564,10 +564,10 @@ main.body-scroll { cursor: grab; }
 .steps-crumb + .steps-crumb::before, .steps-path b::before { content: "›"; color: #5f6667; margin-right: 6px; }
 .steps-path b { color: #ffe9b8; font-weight: 600; padding-left: 4px; }
 .steps-close { margin-left: auto; align-self: center; background: none; border: 0; color: #8f9596; font-size: 20px; line-height: 1; padding: 0 6px; cursor: pointer; }
-.steps-open {   /* the plus, at the far top right, the settings gear beside it, drawn like it */
-  position: absolute; z-index: 40; right: max(10px, env(safe-area-inset-right)); top: calc(env(safe-area-inset-top, 0px) + 10px);
-  width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0;
-  background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #7f8586;
+.steps-open {   /* the plus: above the dial at the right, over the rings' top at rest and over the strip's top edge when open, following it (Clock.jsx publishes the dial's top) */
+  position: absolute; z-index: 40; right: max(14px, env(safe-area-inset-right)); bottom: calc(var(--dial-top, 154px) + 12px);
+  width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0;
+  background: rgba(43, 48, 49, 0.9); border: 1px solid rgba(255, 255, 255, 0.12); color: #b9bebf; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
   cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .steps-open:active { background: rgba(255, 233, 184, 0.14); color: #ffe9b8; }
@@ -685,9 +685,10 @@ main.body-scroll { cursor: grab; }
 .clock-head svg { display: block; }
 .clock-head:active { background: #343a3c; color: #ffe9b8; }
 .clock-head.head-ch { color: #ffe9b8; }
-.clock-face {   /* the button shrinks a little with the rings under a finger; as the strip opens it rides up out of the corner and shrinks to sit above the strip, left of the plus, still the current icon and still a button */
-  transform: translate(calc(-35px * var(--t, 0)), calc((19px - var(--dial-top, 154px)) * var(--t, 0))) scale(calc((1 - 0.53 * var(--t, 0)) * (1 - 0.06 * var(--press, 0))));   /* to 48px, its foot level with the plus, 12px above the strip */
+.clock-face {   /* the button shrinks a little with the rings under a finger; as the strip opens it fades out in the corner (the strip has no button for the dock) */
+  transform: scale(calc(1 - 0.06 * var(--press, 0))); opacity: calc(1 - 1.5 * var(--t, 0));
 }
+.clock.opening .clock-face { pointer-events: none; }
 .dock ~ .clock.opening .clock-face { opacity: 0; pointer-events: none; }   /* the dock over the strip takes its place */
 
 .clock-ring-ch { font: 500 11.5px "Inter", system-ui, sans-serif; fill: #9aa09f; letter-spacing: 0.02em; pointer-events: none; }
@@ -872,8 +873,8 @@ main.body-scroll { cursor: grab; }
 .style-pinned .chest-empty { text-align: center; padding: 8px 0 12px; }
 
 /* ---- writing: the pen at the top right, and the blank page it opens ---- */
-.steps-write {   /* at the top right beside the keypad button, drawn like it */
-  position: absolute; z-index: 40; right: calc(max(10px, env(safe-area-inset-right)) + 72px); top: calc(env(safe-area-inset-top, 0px) + 10px);
+.steps-write {   /* at the top right beside the settings gear, drawn like it */
+  position: absolute; z-index: 40; right: calc(max(10px, env(safe-area-inset-right)) + 36px); top: calc(env(safe-area-inset-top, 0px) + 10px);
   width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0;
   background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #7f8586;
   cursor: pointer; -webkit-tap-highlight-color: transparent; animation: steps-pop 0.15s cubic-bezier(.2,.8,.2,1);
