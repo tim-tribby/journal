@@ -344,9 +344,9 @@ main.peeking { opacity: 0; }
 .peek-book.lit { color: #ffe9b8; }
 
 /* ---- settings: tiny gear in the top-right corner (the bottom belongs to the keypad, the top-left to the pinned headings), small sheet of toggles ---- */
-.settings-gear {
+.settings-gear {   /* beside the plus (Stepped.jsx .steps-open), which sits at the far right */
   position: absolute; z-index: 40;
-  right: max(10px, env(safe-area-inset-right)); top: calc(env(safe-area-inset-top, 0px) + 10px);
+  right: calc(max(10px, env(safe-area-inset-right)) + 36px); top: calc(env(safe-area-inset-top, 0px) + 10px);
   width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #7f8586;
   cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color 0.2s, background 0.2s, transform 0.3s;
@@ -564,8 +564,8 @@ main.body-scroll { cursor: grab; }
 .steps-crumb + .steps-crumb::before, .steps-path b::before { content: "›"; color: #5f6667; margin-right: 6px; }
 .steps-path b { color: #ffe9b8; font-weight: 600; padding-left: 4px; }
 .steps-close { margin-left: auto; align-self: center; background: none; border: 0; color: #8f9596; font-size: 20px; line-height: 1; padding: 0 6px; cursor: pointer; }
-.steps-open {   /* beside the settings gear at the top right, drawn like it */
-  position: absolute; z-index: 40; right: calc(max(10px, env(safe-area-inset-right)) + 36px); top: calc(env(safe-area-inset-top, 0px) + 10px);
+.steps-open {   /* the plus, at the far top right, the settings gear beside it, drawn like it */
+  position: absolute; z-index: 40; right: max(10px, env(safe-area-inset-right)); top: calc(env(safe-area-inset-top, 0px) + 10px);
   width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; padding: 0;
   background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #7f8586;
   cursor: pointer; -webkit-tap-highlight-color: transparent;
