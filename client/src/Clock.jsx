@@ -237,7 +237,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
       if (stepX) g.ratio = 0.5 * g.ratio + 0.5 * Math.abs(moved / (stepX / k));
       return;
     }
-    if (g.kind === "dial") { setShape({ ...sh, t: clamp01(g.t0 - dy / PULL), press: 0 }); return; }   // up opens the rings
+    if (g.kind === "dial") { setShape({ ...sh, t: clamp01(g.t0 - dy / PULL), press: 0, hide: 0 }); return; }   // up opens the rings, into the whole strip (any row put away comes back)
     // the strip: down puts its bottom rows away one by one, and, all away, bends it back into the rings; up brings them back
     const budget = hidePx(HIDE_MAX) - hidePx(g.h0);
     if (dy <= budget) setShape({ ...sh, t: g.t0, press: 0, hide: Math.max(0, Math.min(HIDE_MAX, hideAt(hidePx(g.h0) + dy))) });
@@ -247,8 +247,8 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
     const g = drag.current; if (!g || g.id !== e.pointerId) return; drag.current = null;
     const sh = shapeRef.current;
     if (g.kind === "dial") {
-      if (!g.moved && !cancelled) animate({ t: 1, press: 0 }, 420);                 // a tap on the rings opens them
-      else animate({ t: cancelled ? g.t0 : sh.t > 0.25 ? 1 : 0, press: 0 }, 200);
+      if (!g.moved && !cancelled) animate({ t: 1, press: 0, hide: 0 }, 420);        // a tap on the rings opens them, into the whole strip
+      else animate({ t: cancelled ? g.t0 : sh.t > 0.25 ? 1 : 0, press: 0, hide: 0 }, 200);
     } else if (g.kind === "lane") {
       if (!cancelled && performance.now() - g.lt < 80 && scrollRef?.current?.fling) { const k = 1 + (sh.zoom - 1) * sh.t; const v = -(g.vx / k) * g.ratio; if (Number.isFinite(v)) scrollRef.current.fling(v); }   // coast on
     } else if (!g.moved) {
