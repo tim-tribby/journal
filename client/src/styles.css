@@ -740,14 +740,20 @@ main.body-scroll { cursor: grab; }
 /* the recents pad (from the strip's bottom head): a row of tabs along the top, an icon and a name each, for how far back to look, the one on show lit in gold; under it the chapters last gone to in that span, a key each with the chapter's icon and name, or a line saying there are none */
 .steps-recent-wrap { display: flex; flex-direction: column; gap: 8px; height: 100%; animation: steps-level 0.12s ease-out; }
 .steps-recent-wrap.back { animation: steps-back 0.14s ease-out; }
-.steps-tabs { display: flex; gap: 4px; padding: 3px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); }
-.steps-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 5px; border: 0; border-radius: 11px; background: none; color: #8f9596; cursor: pointer; transition: color 0.15s, background 0.15s; }
-.steps-tab .icon { width: 18px; height: 18px; }
-.steps-tab small { font: 500 10px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.01em; }
-.steps-tab:active { background: rgba(255, 255, 255, 0.1); }
-.steps-tab.cur { color: #ffe9b8; background: rgba(255, 233, 184, 0.14); }
+.steps-tabs { display: flex; gap: 5px; }
+.steps-tab { --shape-bg: #1b2021; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 7px 0 6px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.06); color: var(--tile); cursor: pointer; transition: color 0.15s, background 0.15s, transform 0.12s; }   /* each tab its span's shape in its colour on a dark cap; the one on show turns into a tile of its colour, the shape cut out white */
+.steps-tab svg { width: 22px; height: 22px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.3)); }
+.steps-tab small { font: 600 10px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.01em; color: #9aa09f; }
+.steps-tab:active { transform: scale(0.94); }
+.steps-tab.cur { --shape-bg: var(--tile); color: #fff; background: var(--tile); background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 10px rgba(0, 0, 0, 0.3); }
+.steps-tab.cur small { color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25); }
 .keys.steps .steps-grid.steps-recent { flex: 1; height: auto; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 6px; }
-.keys.steps .steps-grid.steps-recent .key small { font-size: 10px; }
+/* the chapters as tiles in the tab's colour, lighter and darker by turns, the icon large and the name in bold white, popping in one after another as a tab is picked */
+.keys.steps .steps-grid.steps-recent .key.tile { position: relative; overflow: hidden; gap: 5px; border-radius: 14px; color: #fff; background: var(--tile); background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.12)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 3px 8px rgba(0, 0, 0, 0.3); animation: root-pop 0.35s cubic-bezier(.2,.9,.3,1.25) both; animation-delay: calc(var(--i, 0) * 35ms); transition: transform 0.12s; }
+.keys.steps .steps-grid.steps-recent .key.tile:nth-child(even) { filter: brightness(0.86); }
+.keys.steps .steps-grid.steps-recent .key.tile:active { transform: scale(0.94) rotate(-1.5deg); filter: brightness(1.12); }
+.keys.steps .steps-grid.steps-recent .key.tile .icon { width: 26px; height: 26px; stroke-width: 1.7; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }
+.keys.steps .steps-grid.steps-recent .key.tile small { font: 700 10.5px/1.1 "Inter", system-ui, sans-serif; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25); }
 .steps-empty { flex: 1; display: flex; align-items: center; justify-content: center; color: #6f7677; font: 400 14px/1.3 "Inter", system-ui, sans-serif; text-align: center; padding: 0 20px; }
 @keyframes root-pop { from { transform: scale(0.6) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
 /* the shelf (the divisions level), drawn like a picture-book chart: the card is a cream page, and on it, under a purple banner per testament (or per shelf) with a yellow tag counting its books, every book stands as a spine in columns read down then across; the spines of a group (a division) share one bright colour, each outlined in ink, glossy along its top, a block of cream pages at its end, and leaning a hair this way and that. A tap on a spine goes to that book, and the pad goes away */

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useDial, dialVars } from "./dial.js";
 import { Icon, iconFor, bookIcon } from "./icons.jsx";
-// the recents pad's tabs: how far back each looks, with an icon of the library's own and a name
-const SPANS = [["second", "Second", "fire", 60e3], ["hour", "Hour", "lamp", 3600e3], ["day", "Day", "sun", 24 * 3600e3], ["week", "Week", "wheat", 7 * 24 * 3600e3], ["month", "Month", "ring", 30 * 24 * 3600e3]];
+// the recents pad's tabs: how far back each looks, each with the places' shape for that span (the circle, the dot, the bar, the square) and a colour of its own
+const SPANS = [["second", "Second", "#e0609f", 60e3], ["hour", "Hour", "#ef8a3c", 3600e3], ["day", "Day", "#e3b232", 24 * 3600e3], ["week", "Week", "#3aa86e", 7 * 24 * 3600e3], ["month", "Month", "#3d7fd3", 30 * 24 * 3600e3]];
 const RECENT_MAX = 12;
 import { useCurrentSection, useDivisions } from "./Keypad.jsx";
+import { Shape } from "./Places.jsx";
 // the divisions drawn as the spines of books on a shelf: muted bindings in the picture's tones, with a short name on each
 export const TILE_NAME = { "Pentateuch": "Law", "Historical Books": "History", "Wisdom and Poetry": "Poetry", "Major Prophets": "Prophets", "Minor Prophets": "Minor", "Gospels": "Gospels", "Acts": "Acts", "Paul's Letters": "Paul", "General Letters": "Letters", "Revelation": "Rev.",
   "Scripture and History": "History", "Food and Nature": "Food", "Everyday Cooking": "Everyday", "Sweets and Baking": "Sweets", "Notebook 2026": "2026" };
@@ -203,14 +204,14 @@ export default function Stepped({ clockApi, api, events = [], sections, groups, 
       ) : level === "recent" ? (
         <div key={level} ref={gridRef} className={`steps-recent-wrap ${backing ? "back" : ""}`} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setBacking(false); }}>
           <div className="steps-tabs" role="tablist" aria-label="How far back">
-            {SPANS.map(([k, name, ic]) => (
-              <button key={k} type="button" role="tab" aria-selected={k === span} className={`steps-tab ${k === span ? "cur" : ""}`} onClick={() => setSpan(k)}><Icon name={ic} /><small>{name}</small></button>
+            {SPANS.map(([k, name, color]) => (
+              <button key={k} type="button" role="tab" aria-selected={k === span} className={`steps-tab ${k === span ? "cur" : ""}`} style={{ "--tile": color }} onClick={() => setSpan(k)}><Shape bucket={k} /><small>{name}</small></button>
             ))}
           </div>
           {keys.length ? (
-            <div className="steps-grid steps-recent">
-              {keys.map((k) => (
-                <button key={k.key} type="button" className="key" aria-label={k.label} onClick={k.go}><Icon name={k.icon} /><small>{k.label}</small></button>
+            <div key={span} className="steps-grid steps-recent" style={{ "--tile": SPANS.find(([k]) => k === span)?.[2] }}>
+              {keys.map((k, i) => (
+                <button key={k.key} type="button" className="key tile" aria-label={k.label} onClick={k.go} style={{ "--i": i }}><Icon name={k.icon} /><small>{k.label}</small></button>
               ))}
             </div>
           ) : <div className="steps-empty">Nothing gone to in the last {span}</div>}
