@@ -6,10 +6,10 @@ import { useEffect, useState } from "react";
 const KEY = "gospels.settings";
 const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons", keysGroups: false, keysStepped: false, tapsToKeypad: false, peekKeepBand: true, chestsStyle: "cards", tabDesign: "underline" };
 
-export const TAB_DESIGNS = [   // the shelf tabs along the bottom of the open dial strip (Clock.jsx): their looks
-  { id: "underline", name: "Icons", hint: "The icons alone in their colours, each on a line along the edge: thin under the rest, thick under the current." },
-  { id: "shoulders", name: "Blocks", hint: "A coloured block each with rounded shoulders, its foot on the strip's edge; the current one full, the rest faded." },
-  { id: "pills", name: "Pills", hint: "A pill each: the current one filled in its colour, the rest outlined." },
+export const TAB_DESIGNS = [   // the tabs of the chapters last gone to along the bottom of the open dial strip (Clock.jsx): their looks
+  { id: "underline", name: "Icons", hint: "Each chapter's icon with its name under, on a line along the edge: thin under the rest, thick under the current." },
+  { id: "shoulders", name: "Blocks", hint: "A block each with rounded shoulders, its foot on the strip's edge; the current one lit." },
+  { id: "pills", name: "Pills", hint: "A pill about each icon: the current one filled, the rest outlined; the names under." },
   { id: "folders", name: "Folders", hint: "File-folder tabs with sloping sides, the current one in front and brighter." },
 ];
 
@@ -129,7 +129,7 @@ export default function Settings({ settings, onChange, onResetSticky, onChests }
           </label>}
           {settings.bottomView === "buttons" && settings.keysStepped && <label className="settings-row">
             <span>
-              <b>Shelf tabs</b>
+              <b>Recent tabs</b>
               <small>{TAB_DESIGNS.find((l) => l.id === settings.tabDesign)?.hint}</small>
             </span>
             <select className="select" value={settings.tabDesign} onChange={(e) => set("tabDesign", e.target.value)}>

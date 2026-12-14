@@ -43,7 +43,7 @@ const SLOT = 18, SLOT1 = 21;                                  // arc length per 
 const BOOK_R = 66, ROW = 22, ROW1 = 33.4;                     // the books ring's centreline, from the clock's centre; a row's height in the rings, and in the strip (a little taller)
 // the rows sit a row apart: at t the pitch is ROW + (ROW1 − ROW)·t; the groups are the rings' inner ring at BOOK_R, moving out to
 // BOOK_R + pitch in the strip, and the chapters at BOOK_R + pitch·(1 + t) beyond them; the books, a strip-only row, fade in at BOOK_R under the groups;
-// the parts (the shelves, the Bible one of them) at BOOK_R − pitch, under the books, a row the strip alone has: the hub's edge moves in a row as the strip opens to make room
+// the recents (the chapters last gone to, their icons with their names under) in a taller row (TAB_EXTRA more) under the books, a row the strip alone has: the hub's edge moves in by it as the strip opens to make room
 const CH_R = BOOK_R + ROW;
 const BOOK_PX = 10.5, CH_PX = 11.5;                           // their type sizes; a row's text path runs a little inside its centreline so the glyphs sit centred in the band
 const textR = (r, px) => r - px * 0.36;
@@ -52,12 +52,14 @@ const BH = 260;                                               // the height of t
 const CY = BH - 55, CORNER = 55;                              // the clock's centre in it: 55px in from the right and bottom (the corner radius)
 const FACE_GAP = 4;                                           // the face sits this far in from the corner (styles.css --gap)
 const STRIP_BASE = 12, HOME_CLEAR = 14;                       // the strip's inner edge (the tabs' feet) sits this far up from the bottom edge at t = 1, on the screen: or, on a phone with a home indicator, this far short of its safe-area inset, so the tabs stand just over the bar
-const dropFor = (base) => BH - base - (CY - (BOOK_R - 1.5 * ROW1));   // how far the rings drop as they open, so the strip's inner edge (under the parts row) lands `base` (the drawing's units) up from the bottom edge
+const dropFor = (base) => BH - base - (CY - (BOOK_R - ROW1 * (1.5 + TAB_EXTRA)));   // how far the rings drop as they open, so the strip's inner edge (under the parts row) lands `base` (the drawing's units) up from the bottom edge
 const RHO_MAX = 40000;                                        // past this the arc is a line to the eye
 const PULL = 170;                                             // finger travel that opens or closes the strip completely
 const PRESS = 0.06;                                           // how much the rings and face shrink under the finger
 const ZOOM_MIN = 1.35;                                        // the open strip's zoom: it is drawn at this scale, so its rows and type read large (the zoom does not change)
-const HIDE_MAX = 2, HIDE_PX = ROW1 * ZOOM_MIN;                // how many of the strip's bottom rows a drag down can put away (the tabs, then the books), and the finger travel per row: a row's height on the screen, so the rows follow the finger
+const TAB_EXTRA = 0.4;                                        // the recents row is this much taller than the others, for the names under the icons
+const HIDE_MAX = 2, HIDE_ROWS = [ROW1 * (1 + TAB_EXTRA) * ZOOM_MIN, ROW1 * ZOOM_MIN];   // how many of the strip's bottom rows a drag down can put away (the recents, then the books), and the finger travel per row: the row's height on the screen, so the rows follow the finger
+const hidePx = (h) => (h <= 1 ? h * HIDE_ROWS[0] : HIDE_ROWS[0] + (h - 1) * HIDE_ROWS[1]), hideAt = (px) => (px <= HIDE_ROWS[0] ? px / HIDE_ROWS[0] : 1 + (px - HIDE_ROWS[0]) / HIDE_ROWS[1]);   // rows put away ↔ finger travel
 const GAP = 10;                                               // extra room between items per unit of zoom
 const TAP_SLOP = 10;
 const MARK = 1 / 3;                                           // where the item being read sits across the open strip: at the end of its first third (a hairline marks it)
@@ -81,7 +83,7 @@ function curve(r, t, W, drop) {
 }
 
 const H = 3600e3;
-const TAB_W = 44, TAB_IN = 4, TAB_PAD = 10;                   // the parts row's tabs: one per shelf, a colour of its own with its icon alone and no name, set out still across the strip (the row does not scroll) this wide at most, this far in from the gutter and the screen's edge, their tops this far under the hairline above and their feet on the strip's inner edge
+const TAB_W = 64, TAB_IN = 3, TAB_PAD = 8, TAB_MAX = 4, TAB_NAME_PX = 8;   // the recents row's tabs: one per chapter last gone to (this many at most), its icon with its name under it, set out still across the strip (the row does not scroll) this wide at most, this far in from the gutter and the screen's edge, their tops this far under the hairline above and their feet on the strip's inner edge; the name's type size (the drawing's units)
 const HEAD_W = 40;                                            // the gutter's width on the screen (styles.css .clock-head)
 const PART_COLOR = { "The Bible": "#a9823f", "Books": "#5f8f79", "Wikipedia": "#4f82ab", "Recipes": "#b56d4c", "Journal": "#8c6ea8" };
 
@@ -175,7 +177,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
     const again = (key, isCur) => isCur && onOpenKeys && (lastTap.current === key || lastTap.current === "*");
     const pick = (key, open, go) => () => { if (again(key, open !== null) && open) { lastTap.current = null; open(); } else { lastTap.current = key; go(); } };
     for (const sl of g.chSlots) { const d = near(g.cv.chBand.P(sl.arc)); if (d < 12 && (!best || d < best.d)) best = { d, go: pick(`ch:${sl.bookId}:${sl.n}`, sl.bookId === g.at.bookId && sl.n === g.at.chapter ? () => onOpenKeys(sl.bookId, "chapter") : null, () => onChapter?.(sl.bookId, sl.n)) }; }
-    for (const row of g.nameRows) for (const sl of row.slots) for (let k = 0; k <= 1; k += 0.1) { const d = near(row.band.P(sl.arc + k * sl.w)); if (d < 11 && (!best || d < best.d)) best = { d, go: pick(`${row.key}:${sl.i}`, sl.i === row.cur ? () => onOpenKeys(row.key === "book" ? g.books[sl.i]?.id : row.key === "div" ? g.divisions[sl.i]?.books[0]?.id : row.key === "part" ? g.parts[sl.i]?.books[0]?.id : groups[sl.i]?.bookId, row.key === "book" ? "book" : row.key === "div" ? "div" : row.key === "part" ? "lib" : "group") : null, () => seekNames(row.key, sl.i, 0)) }; }
+    for (const row of g.nameRows) for (const sl of row.slots) for (let k = 0; k <= 1; k += 0.1) { const d = near(row.band.P(sl.arc + k * sl.w)); if (d < (row.still ? 24 : 11) && (!best || d < best.d)) best = { d, go: row.key === "recent" ? (() => { const p = g.recent[sl.i]; return pick(`recent:${p.key}`, sl.i === row.cur ? () => onOpenKeys(p.bookId, "chapter") : null, () => onChapter?.(p.bookId, p.chapter)); })() : pick(`${row.key}:${sl.i}`, sl.i === row.cur ? () => onOpenKeys(row.key === "book" ? g.books[sl.i]?.id : row.key === "div" ? g.divisions[sl.i]?.books[0]?.id : row.key === "part" ? g.parts[sl.i]?.books[0]?.id : groups[sl.i]?.bookId, row.key === "book" ? "book" : row.key === "div" ? "div" : row.key === "part" ? "lib" : "group") : null, () => seekNames(row.key, sl.i, 0)) }; }
     return best;
   };
   // scroll the page so that a point of a chapter's section is at the reading point; returns the pixels moved
@@ -229,8 +231,8 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
     }
     if (g.kind === "dial") { setShape({ ...sh, t: clamp01(g.t0 - dy / PULL), press: 0 }); return; }   // up opens the rings
     // the strip: down puts its bottom rows away one by one, and, all away, bends it back into the rings; up brings them back
-    const budget = (HIDE_MAX - g.h0) * HIDE_PX;
-    if (dy <= budget) setShape({ ...sh, t: g.t0, press: 0, hide: Math.max(0, Math.min(HIDE_MAX, g.h0 + dy / HIDE_PX)) });
+    const budget = hidePx(HIDE_MAX) - hidePx(g.h0);
+    if (dy <= budget) setShape({ ...sh, t: g.t0, press: 0, hide: Math.max(0, Math.min(HIDE_MAX, hideAt(hidePx(g.h0) + dy))) });
     else setShape({ ...sh, t: clamp01(g.t0 - (dy - budget) / PULL), press: 0, hide: HIDE_MAX });
   };
   const stripUp = (e, cancelled) => {
@@ -318,8 +320,8 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   }
   // the top of the dial on the screen, up from the bottom edge: the outer ring's edge at rest, the strip's top edge when open, zoom and all; published for the plus above it (a hook, so it sits before the early return below)
   // the strip's base, on the screen: the tabs' feet this far up from the bottom edge whatever the zoom (in the drawing's units it is that over the zoom)
-  const basePx = Math.max(STRIP_BASE, sab - HOME_CLEAR), dropAt = (k, pitch) => dropFor(basePx / k) + shape.hide * pitch;   // the rows put away take the strip down a row each, under the screen's edge
-  const dialTop = (() => { const { t, zoom } = shape, k = 1 + (zoom - 1) * t, pitch = ROW + (ROW1 - ROW) * t, chR = BOOK_R + pitch * (1 + t); return (BH - CY + chR + pitch / 2 - dropAt(k, pitch) * t) * k; })();
+  const basePx = Math.max(STRIP_BASE, sab - HOME_CLEAR), dropAt = (k, pitch, tabH) => dropFor(basePx / k) + Math.min(shape.hide, 1) * tabH + Math.max(0, shape.hide - 1) * pitch;   // the rows put away take the strip down a row each (the recents' taller), under the screen's edge
+  const dialTop = (() => { const { t, zoom } = shape, k = 1 + (zoom - 1) * t, pitch = ROW + (ROW1 - ROW) * t, chR = BOOK_R + pitch * (1 + t); return (BH - CY + chR + pitch / 2 - dropAt(k, pitch, pitch * (1 + TAB_EXTRA * t)) * t) * k; })();
   useEffect(() => { setDial(dialTop, shape.t); }, [dialTop, shape.t]);   // and how far open the strip is, 0 to 1
   if (hidden) return null;
 
@@ -349,8 +351,8 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   // zoom scales the whole drawing about the marker's foot and opens the gaps between items.
   const { t, press, zoom, hide: hid } = shape, sc = 1 - PRESS * press * (1 - t), k = 1 + (zoom - 1) * t, gapExtra = GAP * (zoom - ZOOM_MIN) * t;
   const book = at && books?.find((b) => b.id === at.bookId), nCh = book?.chapters.length ?? 0;
-  const xm = markX(W), drop = dropAt(k, ROW + (ROW1 - ROW) * t), C = (r) => curve(r * sc, t, W, drop), marker = (r) => (1 - t) * (Math.PI / 4) * r * sc + t * (W - CORNER - markX(W));
-  const pitch = ROW + (ROW1 - ROW) * t, secR = BOOK_R + pitch * t, chR = BOOK_R + pitch * (1 + t), partR = BOOK_R - pitch, hubR = BOOK_R - pitch * (0.5 + t), extra = clamp01((t - 0.5) / 0.5);   // the strip-only rows fade in over the second half of the opening
+  const xm = markX(W), drop = dropAt(k, ROW + (ROW1 - ROW) * t, (ROW + (ROW1 - ROW) * t) * (1 + TAB_EXTRA * t)), C = (r) => curve(r * sc, t, W, drop), marker = (r) => (1 - t) * (Math.PI / 4) * r * sc + t * (W - CORNER - markX(W));
+  const pitch = ROW + (ROW1 - ROW) * t, secR = BOOK_R + pitch * t, chR = BOOK_R + pitch * (1 + t), tabH = pitch * (1 + TAB_EXTRA * t), partR = BOOK_R - pitch / 2 - tabH / 2, hubR = BOOK_R - pitch / 2 - tabH * t, extra = clamp01((t - 0.5) / 0.5);   // the strip-only rows fade in over the second half of the opening
   const cv = { ch: C(textR(chR, CH_PX)), chBand: C(chR), hub: C(hubR), mid1: C((chR + secR) / 2), mid2: C(BOOK_R + pitch / 2), mid3: C(BOOK_R - pitch / 2) };   // mid1…mid3: the hairlines between the rows
   // the chapters row runs on through the whole library, one book's chapters straight after the last's (1 2 3 1 2 3 …): the
   // chapter being read sits on the marker and the rest follow in order either way, across the books, with no gap between
@@ -363,6 +365,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   // the chapter numbers run on in order to the edge: nothing is pinned at the end, so the row reads continuously
   // the names rows: the name being read starts its own fraction before the marker, and the names run on either way with a gap
   const w = measure(), namesGap = BOOK_GAP + gapExtra;
+  const fitName = (str, room) => { const sc = TAB_NAME_PX / 10.5; if (w(str) * sc <= room) return str; let n = str.length; while (n > 1 && w(str.slice(0, n) + "…") * sc > room) n--; return str.slice(0, n).replace(/\s+$/, "") + "…"; };   // a name cut to the room it has, an ellipsis after
   const namesRow = (key, r, px, names, cur, through, go, show, widthOf, gap) => {   // widthOf: an item's width along the row, the name's measure unless given (the parts row's tabs); gap: the room between items, the names' unless given
     const path = C(textR(r, px)), band = C(r), mark = marker(textR(r, px)), n = names.length, width = widthOf ?? ((i) => w(names[i])), nameGap = gap ?? namesGap, slots = [];
     if (show && cur >= 0 && cur < n) {
@@ -381,16 +384,16 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   };
   const bi = book ? books.indexOf(book) : -1, throughBook = book ? (at.chapter - 1 + at.frac) / nCh : 0;
   const grp = at ? groups[sections[at.index]?.gidx] : null, gi = grp ? groups.indexOf(grp) : -1, throughGrp = grp ? (at.index - grp.start + at.fracS) / (grp.end - grp.start + 1) : 0;
-  const part = book ? parts.find((p) => p.books.includes(book)) : null, pi = part ? parts.indexOf(part) : -1, throughPart = part ? (part.books.indexOf(book) + throughBook) / part.books.length : 0;
+  const lastGone = recentPaths.slice(0, TAB_MAX), ri = at ? lastGone.findIndex((p) => p.bookId === at.bookId && p.chapter === at.chapter) : -1;   // the chapters last gone to, newest first, the one being read marked
   const nameRows = [
     namesRow("sec", secR, BOOK_PX, groups.map((g) => g.name), gi, throughGrp, null, true),   // the groups: the rings' inner ring, moving out a row in the strip
     namesRow("book", BOOK_R, BOOK_PX, (books ?? []).map((b) => b.name), bi, throughBook, null, extra > 0),   // the books: a strip-only row, under the groups
-    tabsRow("part", partR, parts.length, pi),   // a level up: the shelves (the Bible one of them), under the books, a tab each, set out still across the row
+    tabsRow("recent", partR, lastGone.length, ri),   // under the books: the chapters last gone to, a tab each, set out still across the row
   ];
   // the hub: the room inside the inner ring, down to the bottom edge (at t = 1 the strip has no hub: its inner edge is the bottom)
   const inside = (c) => { const [x0] = c.P(-c.reach), [x1] = c.P(c.reach); return `${c.path(c.reach, c.reach)} L ${x1.toFixed(2)} ${BH + 20} L ${x0.toFixed(2)} ${BH + 20} Z`; };   // the room inside a curve, down to the bottom edge
-  const hubPath = inside(cv.hub), edge = C(hubR + hid * pitch), basePath = inside(edge);   // the ground under the open strip: from the inner edge of the last row still in view (the rows put away slide down under it)
-  geom.current = { cv, chSlots, nameRows, at, book, books: books ?? [], divisions, parts, nCh, slot, allCh, g0 };
+  const hubPath = inside(cv.hub), edge = C(hubR + Math.min(hid, 1) * tabH + Math.max(0, hid - 1) * pitch), basePath = inside(edge);   // the ground under the open strip: from the inner edge of the last row still in view (the rows put away slide down under it)
+  geom.current = { cv, chSlots, nameRows, at, book, books: books ?? [], divisions, parts, recent: lastGone, nCh, slot, allCh, g0 };
   const handlers = (row) => ({ onPointerDown: (e) => stripDown(e, row), onPointerMove: stripMove, onPointerUp: (e) => stripUp(e, false), onPointerCancel: (e) => stripUp(e, true) });
   const full = (c) => c.path(c.reach, c.reach);
   // the heads: a gutter down the left end of the strip, one cell per row, each a shade darker than its row and as tall, the rows' hairlines
@@ -398,14 +401,14 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   // the books, the groups, the chapters) to change what is read there, where the trail's nodes used to. The rows' names fade out as they
   // pass under the gutter. It sits on the rows' lines at the left edge, so it comes in only once the strip is all but flat, and rides with its zoom
   const headOn = clamp01((t - 0.75) / 0.25), headY = (r) => BH + (C(r).P(0)[1] - BH) * k;   // the line at radius r on the screen, the strip's zoom and all: a cell runs from its row's outer edge to its inner, the hairline there (a pixel wide, centred on the edge) drawn as the cell's own top edge
-  const edgeY = headY(hubR + hid * pitch);   // the ground's edge on the screen: a cell is cut there, and gone under it (the rows put away)
+  const edgeY = headY(hubR + Math.min(hid, 1) * tabH + Math.max(0, hid - 1) * pitch);   // the ground's edge on the screen: a cell is cut there, and gone under it (the rows put away)
   const lib = book?.library ?? null;
   const heads = at && book ? [
     { key: "ch", r: chR, aria: "Change the chapter", at: "chapter" },
     grp ? { key: "sec", r: secR, aria: "Change the group", at: "group" } : null,
     { key: "book", r: BOOK_R, aria: "Change the book", at: "book" },
-    lib ? { key: "part", r: partR, aria: "Change the shelf", at: "lib" } : null,
-  ].filter(Boolean).filter((h) => headY(h.r + pitch / 2) < edgeY - 0.5) : [];
+    lib ? { key: "part", r: partR, h: tabH, aria: "Change the shelf", at: "lib" } : null,
+  ].filter(Boolean).map((h) => ({ ...h, h: h.h ?? pitch })).filter((h) => headY(h.r + h.h / 2) < edgeY - 0.5) : [];
   return (
     <div className={`clock ${stack ? "stacked" : ""} ${t > 0 ? "opening" : ""}`} style={{ "--t": t, "--press": press, "--dial-top": `${dialTop.toFixed(1)}px` }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {RING && <svg ref={svgRef} className="clock-ring" viewBox={`0 0 ${W} ${BH}`} width={W} height={BH} aria-hidden="true">
@@ -417,36 +420,38 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
         <g clipPath="url(#clock-strip-clip)" transform={k === 1 ? undefined : `translate(${xm} ${BH}) scale(${k.toFixed(4)}) translate(${-xm} ${-BH})`}>
           {/* one solid ground under every row, a shade off the page, with a hairline between the rows */}
           <path d={full(cv.chBand)} className="clock-ring-band" style={{ strokeWidth: pitch }} {...handlers("ch")} />
-          {nameRows.map((r) => <path key={r.key} d={full(r.band)} className="clock-ring-band" style={{ strokeWidth: pitch, ...(r.key === "sec" ? {} : { opacity: extra, pointerEvents: extra > 0.5 ? undefined : "none" }) }} {...handlers(r.key)} />)}
+          {nameRows.map((r) => <path key={r.key} d={full(r.band)} className="clock-ring-band" style={{ strokeWidth: r.key === "recent" ? tabH : pitch, ...(r.key === "sec" ? {} : { opacity: extra, pointerEvents: extra > 0.5 ? undefined : "none" }) }} {...handlers(r.key)} />)}
           <path d={hubPath} className="clock-ring-hub" {...handlers("hub")} />
           <path d={full(cv.mid1)} className="clock-ring-edge" />
           <path d={full(cv.mid2)} className="clock-ring-edge" style={{ opacity: extra }} />
           <path d={full(cv.mid3)} className="clock-ring-edge" style={{ opacity: extra }} />
           {/* the marker: a hairline down the strip where the item being read sits, through the rows that scroll (not the tabs, which stand still) */}
-          <line x1={xm} x2={xm} y1={cv.chBand.P(-cv.chBand.reach + (cv.chBand.reach + marker(chR)))[1] - pitch / 2} y2={Math.min(cv.mid3.P(-cv.mid3.reach + (cv.mid3.reach + marker(BOOK_R - pitch / 2)))[1], edge.P(-edge.reach + (edge.reach + marker(hubR + hid * pitch)))[1])} className="clock-ring-mark" style={{ opacity: extra }} />
+          <line x1={xm} x2={xm} y1={cv.chBand.P(-cv.chBand.reach + (cv.chBand.reach + marker(chR)))[1] - pitch / 2} y2={Math.min(cv.mid3.P(-cv.mid3.reach + (cv.mid3.reach + marker(BOOK_R - pitch / 2)))[1], edge.P(-edge.reach + (edge.reach + marker(hubR + Math.min(hid, 1) * tabH + Math.max(0, hid - 1) * pitch)))[1])} className="clock-ring-mark" style={{ opacity: extra }} />
           {chSlots.map(({ n, bookId, g, off }) => (
             <text key={g} className={`clock-ring-ch ${bookId === at.bookId && n === at.chapter ? "cur" : ""}`}>
               <textPath href="#clock-lane-ch" startOffset={off.toFixed(1)} textAnchor="middle">{n}</textPath>
             </text>
           ))}
-          {nameRows.map((r) => r.slots.map((sl) => r.key === "part" ? (() => {   // the parts: a tab each, set square to the row's curve, the shelf's icon on it and no name, in the design chosen (Settings: Shelf tabs); the current one marked
-            const a = sl.arc + sl.w / 2, [x, y] = r.band.P(a), [x0, y0] = r.band.P(a - 1), [x1, y1] = r.band.P(a + 1), ang = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI, p = parts[sl.i], cur = sl.i === r.cur;
-            const hw = sl.w / 2, top = -pitch / 2 + TAB_IN, foot = pitch / 2, cy = (top + foot) / 2, icon = (fill, sc, dy = cy) => <path d={ICON_PATHS[p.icon] ?? ICON_PATHS.book} transform={`translate(0 ${dy.toFixed(2)}) scale(${sc}) translate(-12 -12)`} fill="none" stroke={fill} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />;
+          {nameRows.map((r) => r.slots.map((sl) => r.key === "recent" ? (() => {   // the recents: a tab each, set square to the row's curve, the chapter's icon with its name under it, in the design chosen (Settings: Recent tabs); the one being read marked
+            const a = sl.arc + sl.w / 2, [x, y] = r.band.P(a), [x0, y0] = r.band.P(a - 1), [x1, y1] = r.band.P(a + 1), ang = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI, p = lastGone[sl.i], cur = sl.i === r.cur;
+            const hw = sl.w / 2, top = -tabH / 2 + TAB_IN, foot = tabH / 2, gold = "#ffe9b8", grey = "#6c7476";
+            const icon = (fill, sc, dy) => <path d={ICON_PATHS[p.icon] ?? ICON_PATHS.book} transform={`translate(0 ${dy.toFixed(2)}) scale(${sc}) translate(-12 -12)`} fill="none" stroke={fill} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />;
+            const label = fitName(`${p.name} ${p.chapter}`, sl.w - 4), name = (fill, dy) => <text x="0" y={dy.toFixed(2)} textAnchor="middle" fontSize={TAB_NAME_PX} fontWeight={cur ? 600 : 500} fill={fill} style={{ fontFamily: '"Inter", system-ui, sans-serif', letterSpacing: "0.01em" }}>{label}</text>;
             let body;
-            if (tabDesign === "pills") {   // a pill, the current one filled, the rest outlined
-              const h = Math.min(pitch - 2 * TAB_IN, 30), rx = h / 2;
-              body = <g opacity={cur ? 1 : 0.6}><rect x={-hw} y={cy - h / 2} width={sl.w} height={h} rx={rx} fill={cur ? p.color : "none"} stroke={cur ? "none" : "#5a6264"} strokeWidth="1.2" />{icon(cur ? "#fff" : "#aab0b0", 0.7)}</g>;
-            } else if (tabDesign === "underline") {   // the icon alone in the shelf's colour, a bar as wide as the icon under each along the edge: a hairline under the rest, thick under the current
-              const iw = 24 * 0.82, bh = cur ? 3 : 1;
-              body = <g>{icon(cur ? p.color : "#6c7476", 0.82, cy - 2)}<rect x={-iw / 2} y={foot - bh} width={iw} height={bh} rx={bh / 2} fill={cur ? p.color : "#6c7476"} /></g>;
+            if (tabDesign === "pills") {   // a pill about the icon, the current one filled, the rest outlined; the name under
+              const h = 22, cy = top + 2 + h / 2;
+              body = <g opacity={cur ? 1 : 0.65}><rect x={-hw + 6} y={cy - h / 2} width={Math.max(0, sl.w - 12)} height={h} rx={h / 2} fill={cur ? gold : "none"} stroke={cur ? "none" : "#5a6264"} strokeWidth="1.2" />{icon(cur ? "#2b3031" : "#aab0b0", 0.62, cy)}{name(cur ? gold : "#aab0b0", foot - 5)}</g>;
+            } else if (tabDesign === "underline") {   // the icon with its name under it, a bar as wide as the icon under each along the edge: a hairline under the rest, thick under the current
+              const iw = 24 * 0.72, bh = cur ? 3 : 1;
+              body = <g>{icon(cur ? gold : grey, 0.72, top + 11)}{name(cur ? gold : "#8a9192", foot - 6)}<rect x={-iw / 2} y={foot - bh} width={iw} height={bh} rx={bh / 2} fill={cur ? gold : grey} /></g>;
             } else if (tabDesign === "folders") {   // a file-folder tab with sloping sides, the current one taller and in front
-              const sl2 = 6, tp = cur ? top : top + 4;
-              body = <g opacity={cur ? 1 : 0.55}><path d={`M ${-hw - 3} ${foot} L ${-hw + sl2} ${tp + 2} Q ${-hw + sl2 + 2} ${tp} ${-hw + sl2 + 5} ${tp} H ${hw - sl2 - 5} Q ${hw - sl2 - 2} ${tp} ${hw - sl2} ${tp + 2} L ${hw + 3} ${foot} Z`} fill={p.color} stroke={cur ? "rgba(255,255,255,0.25)" : "none"} strokeWidth="1" />{icon("#fff", 0.68, (tp + foot) / 2)}</g>;
-            } else {   // shoulders: a coloured block with rounded shoulders, its foot on the edge
-              const rx = 7;
-              body = <g opacity={cur ? 1 : 0.5}><path d={`M ${-hw} ${foot} V ${top + rx} Q ${-hw} ${top} ${-hw + rx} ${top} H ${hw - rx} Q ${hw} ${top} ${hw} ${top + rx} V ${foot} Z`} fill={p.color} />{icon("#fff", 0.72)}</g>;
+              const sl2 = 6, tp = cur ? top : top + 4, fill = cur ? "#4a4f51" : "#3a4042";
+              body = <g><path d={`M ${-hw - 3} ${foot} L ${-hw + sl2} ${tp + 2} Q ${-hw + sl2 + 2} ${tp} ${-hw + sl2 + 5} ${tp} H ${hw - sl2 - 5} Q ${hw - sl2 - 2} ${tp} ${hw - sl2} ${tp + 2} L ${hw + 3} ${foot} Z`} fill={fill} stroke={cur ? "rgba(255,233,184,0.35)" : "none"} strokeWidth="1" />{icon(cur ? gold : "#aab0b0", 0.62, tp + 12)}{name(cur ? gold : "#aab0b0", foot - 5)}</g>;
+            } else {   // shoulders: a block with rounded shoulders, its foot on the edge, the current one lit
+              const rx = 7, fill = cur ? "#4a4f51" : "#3a4042";
+              body = <g opacity={cur ? 1 : 0.8}><path d={`M ${-hw} ${foot} V ${top + rx} Q ${-hw} ${top} ${-hw + rx} ${top} H ${hw - rx} Q ${hw} ${top} ${hw} ${top + rx} V ${foot} Z`} fill={fill} />{icon(cur ? gold : "#aab0b0", 0.62, top + 12)}{name(cur ? gold : "#aab0b0", foot - 5)}</g>;
             }
-            return (<g key={`${r.key}:${sl.i}`} className={`clock-ring-tile ${cur ? "cur" : ""}`} style={{ opacity: extra }}>
+            return (<g key={`${r.key}:${p.key}`} className={`clock-ring-tile ${cur ? "cur" : ""}`} style={{ opacity: extra }}>
               <g transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${ang.toFixed(2)})`}>{body}</g>
             </g>);
           })() : (
@@ -461,7 +466,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
       </svg>}
       {RING && headOn > 0 && onOpenKeys && <div className="clock-heads" style={{ opacity: headOn, pointerEvents: t >= 1 ? undefined : "none" }}>
         {heads.map((h) => (
-          <button key={h.key} type="button" className={`clock-head head-${h.key}`} style={{ top: `${headY(h.r + pitch / 2).toFixed(2)}px`, height: `${(Math.min(headY(h.r - pitch / 2), edgeY) - headY(h.r + pitch / 2)).toFixed(2)}px` }} aria-label={h.aria}
+          <button key={h.key} type="button" className={`clock-head head-${h.key}`} style={{ top: `${headY(h.r + h.h / 2).toFixed(2)}px`, height: `${(Math.min(headY(h.r - h.h / 2), edgeY) - headY(h.r + h.h / 2)).toFixed(2)}px` }} aria-label={h.aria}
             onPointerDown={(e) => e.stopPropagation()} onClick={() => onOpenKeys(at.bookId, h.at)}>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4" /></svg>
           </button>
