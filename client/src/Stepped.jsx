@@ -65,7 +65,7 @@ export default function Stepped({ clockApi, api, events = [], sections, groups, 
     const b = (books ?? []).find((x) => x.id === bookId), d = b && divisions.find((x) => x.books.includes(b)), l = d && libraries.find((x) => x.divisions.includes(d));
     const level = at === "recent" ? "recent" : !d || at === "lib" ? "lib" : at === "div" || at === "book" ? "div" : at === "group" && showGroups ? "group" : "chapter";   // a book asked for from the dial opens the whole shelf, every book on it to pick
     if (level === "recent") { const now = Date.now(); setSpan((SPANS.find(([, , , ms]) => events.some((e) => now - e.at < ms)) ?? SPANS[2])[0]); }   // the recents open on the nearest tab with anything in it
-    setPick(level === "lib" ? START : { level, lib: l?.id ?? null, div: level === "div" ? null : d.name, book: level === "div" || level === "book" ? null : b.id });
+    setPick(level === "lib" ? START : level === "recent" ? { ...START, level } : { level, lib: l?.id ?? null, div: level === "div" ? null : d.name, book: level === "div" || level === "book" ? null : b.id });   // (the recents need no book: the face opens them too)
     setLeaving(false); setOpen(true);
   } };
   // swipe the pad down to dismiss it, or off to the right to go back a level (at the top level, there being nowhere back to go, that dismisses it too):

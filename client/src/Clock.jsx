@@ -317,7 +317,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
       else { setLift({ off: 0, k: 0, col, settle: true }); }
       return;
     }
-    if (!t.moved && e.type !== "pointercancel") onFace?.();   // a tap on the face brings up the dock (the rings open the strip)
+    if (!t.moved && e.type !== "pointercancel") onFace?.();   // a tap on the face brings up the recents pad (the rings open the strip)
   };
   // the chapter that took most of each of the last twelve hours: arrivals count a minute each plus the reading time that followed
   const hours = [];
