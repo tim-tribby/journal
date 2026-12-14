@@ -7,6 +7,8 @@ export const TILE_NAME = { "Pentateuch": "Law", "Historical Books": "History", "
   "Scripture and History": "History", "Food and Nature": "Food", "Everyday Cooking": "Everyday", "Sweets and Baking": "Sweets", "Notebook 2026": "2026" };
 // the shelf's colours, one per group, bright as a picture book's; every spine of a group takes the same
 const SHELF_COLOR = ["#d9534f", "#ef8a3c", "#e3b232", "#8db53a", "#3aa86e", "#2ea3b7", "#3d7fd3", "#6f5fd8", "#b55cc7", "#e0609f"];
+// the root's tiles: a bright colour per shelf, the Bible's first
+const ROOT_COLOR = ["#d9534f", "#3d7fd3", "#3aa86e", "#ef8a3c", "#b55cc7", "#2ea3b7", "#e3b232", "#6f5fd8", "#8db53a", "#e0609f"];
 const TILE_COLOR = ["#857866", "#6b7e78", "#86707a", "#6d7585", "#a8b5a0", "#788590", "#8e8577", "#7b7489", "#6e8177", "#8a7a6d"];
 
 // The keypad one level at a time, like a phone's 12-key pad: first the
@@ -105,7 +107,7 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   if (!open) return (<>
     {arrival && <div key={arrival.at} className="steps-arrival" style={dv} aria-hidden="true">{arrival.text}</div>}
     <button type="button" className="steps-open" style={dv} aria-label="Keypad" onPointerDown={plusDown} onPointerMove={plusMove} onPointerUp={plusUp} onPointerCancel={plusUp}
-      onClick={(e) => { if (hold.current?.held) { e.preventDefault(); return; } setLeaving(false); setOpen(true); }}>{plus}</button>
+      onClick={(e) => { if (hold.current?.held) { e.preventDefault(); return; } setPick(START); setLeaving(false); setOpen(true); }}>{plus}</button>   /* the plus always opens at the root, the shelves, wherever the pad was last left */
     {onWrite && <button type="button" className="steps-write" aria-label="Write in the journal" onPointerDown={(e) => e.stopPropagation()} onClick={onWrite}><Icon name="pen" /></button>}
   </>);
   const lib = libraries.find((l) => l.id === pick.lib) ?? null;
@@ -126,7 +128,7 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
 
   let keys = [];
   if (level === "lib") {
-    keys = libraries.map((l) => ({ key: l.id, icon: l.icon, label: l.name.replace(/^The /, ""), go: () => goLib(l) }));   // the shelves: an icon and a name each
+    keys = libraries.map((l, i) => ({ key: l.id, icon: l.icon, label: l.name.replace(/^The /, ""), tile: ROOT_COLOR[i % ROOT_COLOR.length], hero: i === 0, count: l.divisions.reduce((n, d) => n + d.books.length, 0), go: () => goLib(l) }));   // the shelves: big bright tiles, the first across the whole card, each with its icon, name and the count of its books
   } else if (level === "div") {
     keys = [];   // the shelf: every book of the shelf as a spine, stacked in columns, each group of books (a division) in a colour of its own; a tap on a spine goes to that book and the pad goes away (see below)
   } else if (level === "book") {
@@ -184,10 +186,10 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
           ))}
         </div>
       ) : (
-      <div key={level} ref={gridRef} className={`steps-grid steps-${level} ${keys.length > 12 ? "cols4" : ""} ${backing ? "back" : ""}`} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setBacking(false); }}>
-        {keys.map((k) => (
-          <button key={k.key} type="button" className={`key ${k.big ? "big" : ""} ${k.dim ? "dim" : ""} ${k.tile ? "tile" : ""}`} aria-label={k.label} onClick={k.go} style={k.tile ? { "--tile": k.tile } : undefined}>
-            {k.icon && <Icon name={k.icon} />}<small>{k.label}</small>
+      <div key={level} ref={gridRef} className={`steps-grid steps-${level} ${level === "lib" ? "steps-root" : ""} ${keys.length > 12 ? "cols4" : ""} ${backing ? "back" : ""}`} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setBacking(false); }}>
+        {keys.map((k, i) => (
+          <button key={k.key} type="button" className={`key ${k.big ? "big" : ""} ${k.dim ? "dim" : ""} ${k.tile ? "tile" : ""} ${k.hero ? "hero" : ""}`} aria-label={k.label} onClick={k.go} style={k.tile ? { "--tile": k.tile, "--i": i } : undefined}>
+            {k.icon && <Icon name={k.icon} />}<small>{k.label}</small>{k.count > 0 && <b className="key-count">{k.count}</b>}
           </button>
         ))}
       </div>

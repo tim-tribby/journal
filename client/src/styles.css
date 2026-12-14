@@ -726,6 +726,18 @@ main.body-scroll { cursor: grab; }
 .keys.steps .steps-grid .key:active { background: rgba(255, 255, 255, 0.14); }
 .keys.steps .steps-grid .key.tile { background: var(--tile); }
 .keys.steps .steps-grid .key.big small { font-size: 24px; }
+/* the root (the shelves): a mosaic of big bright tiles filling the card, the Bible's across the top, each in its own colour with a gloss along its top, a large icon, its name in bold white and a little pill counting its books; they pop in one after another, and dip under a finger */
+.keys.steps .steps-grid.steps-root { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 1fr); gap: 8px; }
+.keys.steps .steps-grid.steps-root .key { position: relative; overflow: hidden; gap: 6px; border-radius: 18px; color: #fff; background: var(--tile); background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 45%, rgba(0, 0, 0, 0.14)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 12px rgba(0, 0, 0, 0.35); transform-origin: 50% 60%; animation: root-pop 0.4s cubic-bezier(.2,.9,.3,1.25) both; animation-delay: calc(var(--i, 0) * 45ms); transition: transform 0.12s, filter 0.12s; }
+.keys.steps .steps-grid.steps-root .key::after { content: ""; position: absolute; right: -22px; bottom: -26px; width: 92px; height: 92px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); pointer-events: none; }   /* a pale moon in the corner, as on a toy's button */
+.keys.steps .steps-grid.steps-root .key.hero { grid-column: span 2; flex-direction: row; gap: 14px; }
+.keys.steps .steps-grid.steps-root .key.hero .icon { width: 44px; height: 44px; }
+.keys.steps .steps-grid.steps-root .key.hero small { font-size: 22px; }
+.keys.steps .steps-grid.steps-root .key .icon { width: 32px; height: 32px; stroke-width: 1.7; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }
+.keys.steps .steps-grid.steps-root .key small { font: 700 15px/1.1 "Inter", system-ui, sans-serif; color: #fff; letter-spacing: 0.01em; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25); }
+.keys.steps .steps-grid.steps-root .key .key-count { position: absolute; top: 9px; right: 10px; min-width: 18px; padding: 0 6px; border-radius: 9px; background: rgba(0, 0, 0, 0.22); color: rgba(255, 255, 255, 0.9); font: 600 10px/18px "Inter", system-ui, sans-serif; text-align: center; }
+.keys.steps .steps-grid.steps-root .key:active { background: var(--tile); transform: scale(0.95) rotate(-1deg); filter: brightness(1.12); }
+@keyframes root-pop { from { transform: scale(0.6) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
 /* the shelf (the divisions level), drawn like a picture-book chart: the card is a cream page, and on it, under a purple banner per testament (or per shelf) with a yellow tag counting its books, every book stands as a spine in columns read down then across; the spines of a group (a division) share one bright colour, each outlined in ink, glossy along its top, a block of cream pages at its end, and leaning a hair this way and that. A tap on a spine goes to that book, and the pad goes away */
 .keys.steps.tall { background: #f6ecd3 linear-gradient(180deg, #faf3e1, #f1e4c6); border-color: #cdb07a; border-top-color: #e8d7ad; }
 .steps-shelf { height: 100%; display: flex; gap: 10px; animation: steps-level 0.12s ease-out; }
