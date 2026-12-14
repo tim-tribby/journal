@@ -440,16 +440,16 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
             let body;
             if (tabDesign === "pills") {   // a pill about the icon, the current one filled, the rest outlined; the name under
               const h = 22, cy = top + 2 + h / 2;
-              body = <g opacity={cur ? 1 : 0.65}><rect x={-hw + 6} y={cy - h / 2} width={Math.max(0, sl.w - 12)} height={h} rx={h / 2} fill={cur ? gold : "none"} stroke={cur ? "none" : "#5a6264"} strokeWidth="1.2" />{icon(cur ? "#2b3031" : "#aab0b0", 0.62, cy)}{name(cur ? gold : "#aab0b0", foot - 5)}</g>;
+              body = <g opacity={cur ? 1 : 0.65}><rect x={-hw + 6} y={cy - h / 2} width={Math.max(0, sl.w - 12)} height={h} rx={h / 2} fill={cur ? gold : "none"} stroke={cur ? "none" : "#5a6264"} strokeWidth="1.2" />{icon(cur ? "#2b3031" : "#aab0b0", 0.62, cy)}{name(cur ? gold : "#aab0b0", foot - 6)}</g>;
             } else if (tabDesign === "underline") {   // the icon with its name under it, a bar as wide as the icon under each along the edge: a hairline under the rest, thick under the current
               const iw = 24 * 0.72, bh = cur ? 3 : 1;
-              body = <g>{icon(cur ? gold : grey, 0.72, top + 11)}{name(cur ? gold : "#8a9192", foot - 6)}<rect x={-iw / 2} y={foot - bh} width={iw} height={bh} rx={bh / 2} fill={cur ? gold : grey} /></g>;
+              body = <g>{icon(cur ? gold : grey, 0.72, top + 14)}{name(cur ? gold : "#8a9192", foot - 8)}<rect x={-iw / 2} y={foot - bh} width={iw} height={bh} rx={bh / 2} fill={cur ? gold : grey} /></g>;
             } else if (tabDesign === "folders") {   // a file-folder tab with sloping sides, the current one taller and in front
               const sl2 = 6, tp = cur ? top : top + 4, fill = cur ? "#4a4f51" : "#3a4042";
-              body = <g><path d={`M ${-hw - 3} ${foot} L ${-hw + sl2} ${tp + 2} Q ${-hw + sl2 + 2} ${tp} ${-hw + sl2 + 5} ${tp} H ${hw - sl2 - 5} Q ${hw - sl2 - 2} ${tp} ${hw - sl2} ${tp + 2} L ${hw + 3} ${foot} Z`} fill={fill} stroke={cur ? "rgba(255,233,184,0.35)" : "none"} strokeWidth="1" />{icon(cur ? gold : "#aab0b0", 0.62, tp + 12)}{name(cur ? gold : "#aab0b0", foot - 5)}</g>;
+              body = <g><path d={`M ${-hw - 3} ${foot} L ${-hw + sl2} ${tp + 2} Q ${-hw + sl2 + 2} ${tp} ${-hw + sl2 + 5} ${tp} H ${hw - sl2 - 5} Q ${hw - sl2 - 2} ${tp} ${hw - sl2} ${tp + 2} L ${hw + 3} ${foot} Z`} fill={fill} stroke={cur ? "rgba(255,233,184,0.35)" : "none"} strokeWidth="1" />{icon(cur ? gold : "#aab0b0", 0.62, tp + 13)}{name(cur ? gold : "#aab0b0", foot - 6)}</g>;
             } else {   // shoulders: a block with rounded shoulders, its foot on the edge, the current one lit
               const rx = 7, fill = cur ? "#4a4f51" : "#3a4042";
-              body = <g opacity={cur ? 1 : 0.8}><path d={`M ${-hw} ${foot} V ${top + rx} Q ${-hw} ${top} ${-hw + rx} ${top} H ${hw - rx} Q ${hw} ${top} ${hw} ${top + rx} V ${foot} Z`} fill={fill} />{icon(cur ? gold : "#aab0b0", 0.62, top + 12)}{name(cur ? gold : "#aab0b0", foot - 5)}</g>;
+              body = <g opacity={cur ? 1 : 0.8}><path d={`M ${-hw} ${foot} V ${top + rx} Q ${-hw} ${top} ${-hw + rx} ${top} H ${hw - rx} Q ${hw} ${top} ${hw} ${top + rx} V ${foot} Z`} fill={fill} />{icon(cur ? gold : "#aab0b0", 0.62, top + 13)}{name(cur ? gold : "#aab0b0", foot - 6)}</g>;
             }
             return (<g key={`${r.key}:${p.key}`} className={`clock-ring-tile ${cur ? "cur" : ""}`} style={{ opacity: extra }}>
               <g transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${ang.toFixed(2)})`}>{body}</g>
