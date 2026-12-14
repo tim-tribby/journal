@@ -674,6 +674,7 @@ main.body-scroll { cursor: grab; }
 .clock-ring { position: absolute; right: calc(0px - var(--gap)); bottom: calc(0px - var(--gap)); width: 100vw; height: 260px; pointer-events: none; overflow: hidden; }   /* spans the screen, so the strip can open across it */
 .clock-ring-band { fill: none; stroke: #303638; pointer-events: stroke; touch-action: none; }   /* the rows are thick strokes along their curves, so they bend with the strip; one colour throughout */
 .clock-ring-hub { fill: #303638; pointer-events: auto; touch-action: none; }
+.clock-ring-base { fill: #242829; pointer-events: none; }   /* the ground under the open strip, darker than its rows: the tabs' feet on the edge between */
 .clock-ring-edge { fill: none; stroke: #434a4c; stroke-width: 1px; pointer-events: none; }   /* the hairline between rows */
 .clock-ring-mark { stroke: rgba(255, 233, 184, 0.55); stroke-width: 1px; pointer-events: none; }   /* the marker down the open strip, in the gold of the current chapter */
 /* the heads: a gutter down the left end of the strip, a cell per row, each the row's height and a shade darker than the row, the hairline between rows running through as the cell's top edge; a pick glyph (a chevron up and a chevron down) on each, the chapter row's in gold. The rows' names fade out into the gutter's right edge as they pass under it */

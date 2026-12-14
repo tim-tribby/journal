@@ -406,6 +406,8 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
           <path d={full(cv.chBand)} className="clock-ring-band" style={{ strokeWidth: pitch }} {...handlers("ch")} />
           {nameRows.map((r) => <path key={r.key} d={full(r.band)} className="clock-ring-band" style={{ strokeWidth: pitch, ...(r.key === "sec" ? {} : { opacity: extra, pointerEvents: extra > 0.5 ? undefined : "none" }) }} {...handlers(r.key)} />)}
           <path d={hubPath} className="clock-ring-hub" {...handlers("hub")} />
+          <path d={hubPath} className="clock-ring-base" style={{ opacity: extra }} />   {/* under the open strip the hub is a darker ground: the tabs stand on the strip's edge, not run off the screen */}
+          <path d={full(cv.hub)} className="clock-ring-edge" style={{ opacity: extra }} />
           <path d={full(cv.mid1)} className="clock-ring-edge" />
           <path d={full(cv.mid2)} className="clock-ring-edge" style={{ opacity: extra }} />
           <path d={full(cv.mid3)} className="clock-ring-edge" style={{ opacity: extra }} />
