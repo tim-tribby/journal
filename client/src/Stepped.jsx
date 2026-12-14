@@ -1,23 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useDial, dialVars } from "./dial.js";
 import { Icon, iconFor, bookIcon } from "./icons.jsx";
-// the recents pad's tabs: how far back each looks, each with the places' shape for that span (the circle, the dot, the bar, the square) and a colour of its own
+// the recents pad's tabs: how far back each looks, each with the places' shape for that span (the circle with a dot, the circle, the dot, the bar, the square) and a colour of its own
 const SPANS = [["second", "Second", "#e0609f", 60e3], ["hour", "Hour", "#ef8a3c", 3600e3], ["day", "Day", "#e3b232", 24 * 3600e3], ["week", "Week", "#3aa86e", 7 * 24 * 3600e3], ["month", "Month", "#3d7fd3", 30 * 24 * 3600e3]];
 const RECENT_MAX = 12;
-// the tabs' shapes, in the places' family (a solid shape with a mark cut out of it) but each its own at a glance: the second a circle with a dot at its heart,
-// the hour a circle with a clock's hands, the day a rounded square with a sun and its rays, the week a wide bar with a stripe, the month a rounded square with a calendar's four days
-function SpanShape({ span }) {
-  return (
-    <svg viewBox="0 0 26 26" width="26" height="26" fill="currentColor" aria-hidden="true">
-      {span === "second" && <><circle cx="13" cy="13" r="11" /><circle cx="13" cy="13" r="3.6" fill="var(--shape-bg)" /></>}
-      {span === "hour" && <><circle cx="13" cy="13" r="11" /><path d="M13 13V6.5M13 13l5 3" fill="none" stroke="var(--shape-bg)" strokeWidth="2.6" strokeLinecap="round" /><circle cx="13" cy="13" r="1.6" fill="var(--shape-bg)" /></>}
-      {span === "day" && <><rect x="2" y="2" width="22" height="22" rx="7" /><circle cx="13" cy="13" r="3.4" fill="var(--shape-bg)" /><path d="M13 5.5v2.2M13 18.3v2.2M5.5 13h2.2M18.3 13h2.2M7.7 7.7l1.6 1.6M16.7 16.7l1.6 1.6M7.7 18.3l1.6-1.6M16.7 9.3l1.6-1.6" fill="none" stroke="var(--shape-bg)" strokeWidth="2" strokeLinecap="round" /></>}
-      {span === "week" && <><rect x="1" y="6" width="24" height="14" rx="5" /><rect x="5" y="11.5" width="16" height="3" rx="1.5" fill="var(--shape-bg)" /></>}
-      {span === "month" && <><rect x="2" y="2" width="22" height="22" rx="7" /><g fill="var(--shape-bg)"><rect x="7" y="7" width="5" height="5" rx="1.5" /><rect x="14" y="7" width="5" height="5" rx="1.5" /><rect x="7" y="14" width="5" height="5" rx="1.5" /><rect x="14" y="14" width="5" height="5" rx="1.5" /></g></>}
-    </svg>
-  );
-}
 import { useCurrentSection, useDivisions } from "./Keypad.jsx";
+import { Shape } from "./Places.jsx";
 // the divisions drawn as the spines of books on a shelf: muted bindings in the picture's tones, with a short name on each
 export const TILE_NAME = { "Pentateuch": "Law", "Historical Books": "History", "Wisdom and Poetry": "Poetry", "Major Prophets": "Prophets", "Minor Prophets": "Minor", "Gospels": "Gospels", "Acts": "Acts", "Paul's Letters": "Paul", "General Letters": "Letters", "Revelation": "Rev.",
   "Scripture and History": "History", "Food and Nature": "Food", "Everyday Cooking": "Everyday", "Sweets and Baking": "Sweets", "Notebook 2026": "2026" };
@@ -153,7 +141,8 @@ export default function Stepped({ clockApi, api, events = [], sections, groups, 
       if (now - e.at >= ms || keys.length >= RECENT_MAX) break;
       const k = `${e.bookId}-${e.chapter}`; if (seen.has(k) || !icon.has(k)) continue; seen.add(k);
       const name = (books ?? []).find((b) => b.id === e.bookId)?.name ?? e.bookName, label = `${name} ${e.chapter}`;
-      keys.push({ key: k, icon: icon.get(k), label, go: () => { onChapter?.(e.bookId, e.chapter); onArrive?.(e.bookId, e.chapter); done(label); } });
+      const d = divisions.find((x) => x.books.some((b) => b.id === e.bookId));   // the tile's colour is its book's group's, as on the shelf: the same chapter is the same colour on every tab, so a path through them can be followed by eye
+      keys.push({ key: k, icon: icon.get(k), label, tile: SHELF_COLOR[Math.max(0, divisions.indexOf(d)) % SHELF_COLOR.length], go: () => { onChapter?.(e.bookId, e.chapter); onArrive?.(e.bookId, e.chapter); done(label); } });
     }
   } else if (level === "lib") {
     keys = libraries.map((l, i) => ({ key: l.id, icon: l.icon, label: l.name.replace(/^The /, ""), tile: ROOT_COLOR[i % ROOT_COLOR.length], hero: i === 0, count: l.divisions.reduce((n, d) => n + d.books.length, 0), go: () => goLib(l) }));   // the shelves: big bright tiles, the first across the whole card, each with its icon, name and the count of its books
@@ -217,13 +206,13 @@ export default function Stepped({ clockApi, api, events = [], sections, groups, 
         <div key={level} ref={gridRef} className={`steps-recent-wrap ${backing ? "back" : ""}`} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setBacking(false); }}>
           <div className="steps-tabs" role="tablist" aria-label="How far back">
             {SPANS.map(([k, name, color]) => (
-              <button key={k} type="button" role="tab" aria-selected={k === span} className={`steps-tab ${k === span ? "cur" : ""}`} style={{ "--tile": color }} onClick={() => setSpan(k)}><SpanShape span={k} /><small>{name}</small></button>
+              <button key={k} type="button" role="tab" aria-selected={k === span} className={`steps-tab ${k === span ? "cur" : ""}`} style={{ "--tile": color }} onClick={() => setSpan(k)}><Shape bucket={k} /><small>{name}</small></button>
             ))}
           </div>
           {keys.length ? (
-            <div key={span} className="steps-grid steps-recent" style={{ "--tile": SPANS.find(([k]) => k === span)?.[2] }}>
+            <div key={span} className="steps-grid steps-recent">
               {keys.map((k, i) => (
-                <button key={k.key} type="button" className="key tile" aria-label={k.label} onClick={k.go} style={{ "--i": i }}><Icon name={k.icon} /><small>{k.label}</small></button>
+                <button key={k.key} type="button" className="key tile" aria-label={k.label} onClick={k.go} style={{ "--tile": k.tile, "--i": i }}><Icon name={k.icon} /><small>{k.label}</small></button>
               ))}
             </div>
           ) : <div className="steps-empty">Nothing gone to in the last {span}</div>}

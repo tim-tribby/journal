@@ -748,9 +748,8 @@ main.body-scroll { cursor: grab; }
 .steps-tab.cur { --shape-bg: var(--tile); color: #fff; background: var(--tile); background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0) 55%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 10px rgba(0, 0, 0, 0.3); }
 .steps-tab.cur small { color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25); }
 .keys.steps .steps-grid.steps-recent { flex: 1; height: auto; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 6px; }
-/* the chapters as tiles in the tab's colour, lighter and darker by turns, the icon large and the name in bold white, popping in one after another as a tab is picked */
+/* the chapters as tiles, each in its book's group's colour (as on the shelf), the icon large and the name in bold white */
 .keys.steps .steps-grid.steps-recent .key.tile { position: relative; overflow: hidden; gap: 5px; border-radius: 14px; color: #fff; background: var(--tile); background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0) 50%, rgba(0, 0, 0, 0.12)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 3px 8px rgba(0, 0, 0, 0.3); animation: tile-in 0.16s ease-out both; animation-delay: calc(var(--i, 0) * 10ms); transition: transform 0.12s; }   /* quick: a tab's chapters are all there within a quarter second */
-.keys.steps .steps-grid.steps-recent .key.tile:nth-child(even) { filter: brightness(0.86); }
 .keys.steps .steps-grid.steps-recent .key.tile:active { transform: scale(0.94) rotate(-1.5deg); filter: brightness(1.12); }
 .keys.steps .steps-grid.steps-recent .key.tile .icon { width: 26px; height: 26px; stroke-width: 1.7; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25)); }
 .keys.steps .steps-grid.steps-recent .key.tile small { font: 700 10.5px/1.1 "Inter", system-ui, sans-serif; color: #fff; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25); }
