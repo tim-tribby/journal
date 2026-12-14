@@ -154,24 +154,22 @@ const Section = memo(function Section({ s, i, parts, holeRef, holeOffset, holeNo
       {s.image && <figure className="dish"><img src={s.image.src} alt={s.image.alt ?? ""} loading="lazy" decoding="async" />{s.image.credit && <figcaption>Photo: {s.image.credit}{s.image.license ? `, ${s.image.license}` : ""}</figcaption>}</figure>}
       {s.facts && <dl className="dish-facts">{[["serves", "Serves"], ["prep", "Prep"], ["cook", "Cook"], ["wait", "Rising"]].filter(([k]) => s.facts[k]).map(([k, name]) => <div key={k}><dt>{name}</dt><dd>{s.facts[k]}</dd></div>)}</dl>}
       {s.heading && <h3><Icon name={iconFor(s.heading)} />{s.heading}</h3>}
-      {s.verses.some((v) => v.steps) && (   /* the method as numbered steps, one to a row; the paragraph holds the same for search */
-        <ol className="steps">{s.verses.flatMap((v) => (v.steps ?? []).map((st, i) => <li key={`${v.verse}-${i}`}><span className="step-num" aria-hidden="true">{i + 1}</span><span>{st}</span></li>))}</ol>
-      )}
-      {s.verses.some((v) => v.items) && (   /* an ingredients list: the items one to a line, with a tick box each, before the paragraph (which holds the same in a sentence, for search) */
-        <ul className="ingredients">{s.verses.flatMap((v) => (v.items ?? []).map((it, i) => <li key={`${v.verse}-${i}`}><span className="tick" aria-hidden="true" />{it}</li>))}</ul>
-      )}
-      <p className={s.verses.some((v) => v.items || v.steps) ? "listed" : s.verses.some((v) => v.lead) ? "lead" : undefined}>
+      {/* a recipe's ingredients and steps are rows inside the paragraph, inside their verse, so the paragraph stays where the text is, the full column wide:
+          the peek, the focus and the break-apart all measure it. (Search reads the sentence the rows came from, on the server.) */}
+      <p className={s.verses.some((v) => v.items) ? "rows ingredients" : s.verses.some((v) => v.steps) ? "rows steps" : s.verses.some((v) => v.lead) ? "lead" : undefined}>
         {s.verses.map((v) => (
           <Fragment key={v.verse}>
           <span className="verse" id={`v-${v.ref}`} data-ref={v.ref}>
             {/* verse numbers are the Bible's; the shelves' books show none */}
             {showNumbers && s.library === "bible" && <sup>{v.verse}</sup>}
-            <VerseBody
+            {v.items ? v.items.map((it, i) => <span key={i} className="row"><span className="tick" aria-hidden="true" />{it}</span>)
+            : v.steps ? v.steps.map((st, i) => <span key={i} className="row"><span className="step-num" aria-hidden="true">{i + 1}</span><span>{st}</span></span>)
+            : <VerseBody
               text={v.text}
               parts={parts?.[v.ref] ?? null}
               cut={holeRef === v.ref ? holeOffset : null}
               holeNode={holeNode}
-            />
+            />}
           </span>{" "}
           </Fragment>
         ))}
