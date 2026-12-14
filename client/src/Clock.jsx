@@ -30,8 +30,10 @@ import { useDivisions } from "./Keypad.jsx";
 // and its left end sweeps out to the left edge, and at t = 1 it is a line; the
 // rings also drop by drop·t so the strip sits on the bottom edge. The face
 // stays put at the far right, in front of the strip. Pressing the rings
-// shrinks them a little under the finger. In the strip, a drag up grows it
-// and a drag down shrinks it and then bends it back into the rings; a drag
+// shrinks them a little under the finger. In the strip, a drag down puts its
+// bottom rows away under the screen's edge, the tabs first and then the books
+// (`hide`, 0 to 2, a row each; the type keeps its size), and, both away, bends
+// it back into the rings; a drag up brings them back; a drag
 // along a row moves that row, and the page with it, and coasts on when flung;
 // a tap on an item goes there.
 
@@ -54,7 +56,8 @@ const dropFor = (base) => BH - base - (CY - (BOOK_R - 1.5 * ROW1));   // how far
 const RHO_MAX = 40000;                                        // past this the arc is a line to the eye
 const PULL = 170;                                             // finger travel that opens or closes the strip completely
 const PRESS = 0.06;                                           // how much the rings and face shrink under the finger
-const ZOOM_PX = 150, ZOOM_MIN = 1.35, ZOOM_MAX = 2.6;         // finger travel per unit of strip zoom, and the strip at rest and at its largest: the open strip is drawn at ZOOM_MIN at least, so its rows and type read large
+const ZOOM_MIN = 1.35;                                        // the open strip's zoom: it is drawn at this scale, so its rows and type read large (the zoom does not change)
+const HIDE_MAX = 2, HIDE_PX = ROW1 * ZOOM_MIN;                // how many of the strip's bottom rows a drag down can put away (the tabs, then the books), and the finger travel per row: a row's height on the screen, so the rows follow the finger
 const GAP = 10;                                               // extra room between items per unit of zoom
 const TAP_SLOP = 10;
 const MARK = 1 / 3;                                           // where the item being read sits across the open strip: at the end of its first third (a hairline marks it)
@@ -140,7 +143,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   // the parts: the shelves of the library, the Bible one of them (both testaments together under its name), each a run of books
   // drawn in the strip as coloured tiles with an icon each: the Bible a cross, the other shelves their own icons
   const parts = useMemo(() => { const out = []; for (const b of books ?? []) { const name = b.library?.name ?? "The Bible", last = out[out.length - 1]; if (last && last.name === name) last.books.push(b); else out.push({ name, books: [b], icon: b.testament ? "cross" : b.library?.icon ?? "book", color: PART_COLOR[name] ?? "#6f7a7c" }); } return out; }, [books]);
-  const [shape, setShapeState] = useState({ t: 0, press: 0, zoom: ZOOM_MIN }); const shapeRef = useRef(shape), anim = useRef(0), drag = useRef(null);
+  const [shape, setShapeState] = useState({ t: 0, press: 0, zoom: ZOOM_MIN, hide: 0 }); const shapeRef = useRef(shape), anim = useRef(0), drag = useRef(null);
   const setShape = (v) => { shapeRef.current = v; setShapeState(v); };
   const [W, setW] = useState(() => window.innerWidth);
   const [sab, setSab] = useState(() => safeBottom());   // the safe-area inset at the bottom (the home indicator's), in px
@@ -151,7 +154,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
     const from = { ...shapeRef.current }, t0 = performance.now();
     const step = (now) => {
       const x = Math.min(1, (now - t0) / ms), e = easeOut(x);
-      setShape({ t: from.t + ((to.t ?? from.t) - from.t) * e, press: from.press + ((to.press ?? from.press) - from.press) * e, zoom: from.zoom + ((to.zoom ?? from.zoom) - from.zoom) * e });
+      setShape({ t: from.t + ((to.t ?? from.t) - from.t) * e, press: from.press + ((to.press ?? from.press) - from.press) * e, zoom: from.zoom + ((to.zoom ?? from.zoom) - from.zoom) * e, hide: from.hide + ((to.hide ?? from.hide) - from.hide) * e });
       if (x < 1) anim.current = requestAnimationFrame(step);
     };
     anim.current = requestAnimationFrame(step);
@@ -190,7 +193,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   const stripDown = (e, row) => {
     e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); cancelAnimationFrame(anim.current);
     const sh = shapeRef.current;
-    drag.current = { kind: sh.t < 0.5 ? "dial" : "strip", row, id: e.pointerId, x: e.clientX, y: e.clientY, t0: sh.t, z0: sh.zoom, moved: false, vx: 0, vy: 0, lx: e.clientX, ly: e.clientY, lt: performance.now(), ratio: 0 };
+    drag.current = { kind: sh.t < 0.5 ? "dial" : "strip", row, id: e.pointerId, x: e.clientX, y: e.clientY, t0: sh.t, h0: sh.hide, moved: false, vx: 0, vy: 0, lx: e.clientX, ly: e.clientY, lt: performance.now(), ratio: 0 };
     if (drag.current.kind === "dial") animate({ press: 1 }, 120);
   };
   const stripMove = (e) => {
@@ -224,11 +227,11 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
       if (stepX) g.ratio = 0.5 * g.ratio + 0.5 * Math.abs(moved / (stepX / k));
       return;
     }
-    if (g.kind === "dial") { setShape({ t: clamp01(g.t0 - dy / PULL), press: 0, zoom: ZOOM_MIN }); return; }   // up opens the rings
-    // the strip: up grows it, down shrinks it and then bends it back into the rings
-    const budget = (g.z0 - ZOOM_MIN) * ZOOM_PX;
-    if (dy <= budget) setShape({ t: g.t0, press: 0, zoom: Math.min(ZOOM_MAX, g.z0 - dy / ZOOM_PX) });
-    else setShape({ t: clamp01(g.t0 - (dy - budget) / PULL), press: 0, zoom: ZOOM_MIN });
+    if (g.kind === "dial") { setShape({ ...sh, t: clamp01(g.t0 - dy / PULL), press: 0 }); return; }   // up opens the rings
+    // the strip: down puts its bottom rows away one by one, and, all away, bends it back into the rings; up brings them back
+    const budget = (HIDE_MAX - g.h0) * HIDE_PX;
+    if (dy <= budget) setShape({ ...sh, t: g.t0, press: 0, hide: Math.max(0, Math.min(HIDE_MAX, g.h0 + dy / HIDE_PX)) });
+    else setShape({ ...sh, t: clamp01(g.t0 - (dy - budget) / PULL), press: 0, hide: HIDE_MAX });
   };
   const stripUp = (e, cancelled) => {
     const g = drag.current; if (!g || g.id !== e.pointerId) return; drag.current = null;
@@ -242,7 +245,8 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
       if (!cancelled && sh.t >= 1) itemAt(e.clientX, e.clientY)?.go();           // a tap on an item in the strip goes there
     } else {
       const closing = !cancelled && (sh.t < 0.5 || (g.vy > 0.4 && sh.t < 0.92));
-      animate({ t: closing ? 0 : 1, press: 0 }, 160 + 260 * Math.abs((closing ? 0 : 1) - sh.t));
+      const hide = cancelled ? g.h0 : Math.max(0, Math.min(HIDE_MAX, Math.round(sh.hide + (g.vy > 0.3 ? 0.4 : g.vy < -0.3 ? -0.4 : 0))));   // the rows settle on a whole number put away, a flick carrying them on
+      animate({ t: closing ? 0 : 1, press: 0, hide }, 160 + 260 * Math.max(Math.abs((closing ? 0 : 1) - sh.t), Math.abs(hide - sh.hide) / 2));
     }
   };
   const [stack, setStack] = useState(false);                  // the events are up out of the clock
@@ -314,8 +318,8 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   }
   // the top of the dial on the screen, up from the bottom edge: the outer ring's edge at rest, the strip's top edge when open, zoom and all; published for the plus above it (a hook, so it sits before the early return below)
   // the strip's base, on the screen: the tabs' feet this far up from the bottom edge whatever the zoom (in the drawing's units it is that over the zoom)
-  const basePx = Math.max(STRIP_BASE, sab - HOME_CLEAR), dropAt = (k) => dropFor(basePx / k);
-  const dialTop = (() => { const { t, zoom } = shape, k = 1 + (zoom - 1) * t, pitch = ROW + (ROW1 - ROW) * t, chR = BOOK_R + pitch * (1 + t); return (BH - CY + chR + pitch / 2 - dropAt(k) * t) * k; })();
+  const basePx = Math.max(STRIP_BASE, sab - HOME_CLEAR), dropAt = (k, pitch) => dropFor(basePx / k) + shape.hide * pitch;   // the rows put away take the strip down a row each, under the screen's edge
+  const dialTop = (() => { const { t, zoom } = shape, k = 1 + (zoom - 1) * t, pitch = ROW + (ROW1 - ROW) * t, chR = BOOK_R + pitch * (1 + t); return (BH - CY + chR + pitch / 2 - dropAt(k, pitch) * t) * k; })();
   useEffect(() => { setDial(dialTop, shape.t); }, [dialTop, shape.t]);   // and how far open the strip is, 0 to 1
   if (hidden) return null;
 
@@ -343,9 +347,9 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   // sits on the marker with the fraction read so far already past it: a chapter's slot is offset by how many chapters it is
   // ahead; a book's name starts its own fraction before the marker, and the names run on either way with a gap. The strip's
   // zoom scales the whole drawing about the marker's foot and opens the gaps between items.
-  const { t, press, zoom } = shape, sc = 1 - PRESS * press * (1 - t), k = 1 + (zoom - 1) * t, gapExtra = GAP * (zoom - ZOOM_MIN) * t;
+  const { t, press, zoom, hide: hid } = shape, sc = 1 - PRESS * press * (1 - t), k = 1 + (zoom - 1) * t, gapExtra = GAP * (zoom - ZOOM_MIN) * t;
   const book = at && books?.find((b) => b.id === at.bookId), nCh = book?.chapters.length ?? 0;
-  const xm = markX(W), drop = dropAt(k), C = (r) => curve(r * sc, t, W, drop), marker = (r) => (1 - t) * (Math.PI / 4) * r * sc + t * (W - CORNER - markX(W));
+  const xm = markX(W), drop = dropAt(k, ROW + (ROW1 - ROW) * t), C = (r) => curve(r * sc, t, W, drop), marker = (r) => (1 - t) * (Math.PI / 4) * r * sc + t * (W - CORNER - markX(W));
   const pitch = ROW + (ROW1 - ROW) * t, secR = BOOK_R + pitch * t, chR = BOOK_R + pitch * (1 + t), partR = BOOK_R - pitch, hubR = BOOK_R - pitch * (0.5 + t), extra = clamp01((t - 0.5) / 0.5);   // the strip-only rows fade in over the second half of the opening
   const cv = { ch: C(textR(chR, CH_PX)), chBand: C(chR), hub: C(hubR), mid1: C((chR + secR) / 2), mid2: C(BOOK_R + pitch / 2), mid3: C(BOOK_R - pitch / 2) };   // mid1…mid3: the hairlines between the rows
   // the chapters row runs on through the whole library, one book's chapters straight after the last's (1 2 3 1 2 3 …): the
@@ -384,7 +388,8 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
     tabsRow("part", partR, parts.length, pi),   // a level up: the shelves (the Bible one of them), under the books, a tab each, set out still across the row
   ];
   // the hub: the room inside the inner ring, down to the bottom edge (at t = 1 the strip has no hub: its inner edge is the bottom)
-  const hubPath = (() => { const c = cv.hub, [x0] = c.P(-c.reach), [x1] = c.P(c.reach); return `${c.path(c.reach, c.reach)} L ${x1.toFixed(2)} ${BH + 20} L ${x0.toFixed(2)} ${BH + 20} Z`; })();
+  const inside = (c) => { const [x0] = c.P(-c.reach), [x1] = c.P(c.reach); return `${c.path(c.reach, c.reach)} L ${x1.toFixed(2)} ${BH + 20} L ${x0.toFixed(2)} ${BH + 20} Z`; };   // the room inside a curve, down to the bottom edge
+  const hubPath = inside(cv.hub), edge = C(hubR + hid * pitch), basePath = inside(edge);   // the ground under the open strip: from the inner edge of the last row still in view (the rows put away slide down under it)
   geom.current = { cv, chSlots, nameRows, at, book, books: books ?? [], divisions, parts, nCh, slot, allCh, g0 };
   const handlers = (row) => ({ onPointerDown: (e) => stripDown(e, row), onPointerMove: stripMove, onPointerUp: (e) => stripUp(e, false), onPointerCancel: (e) => stripUp(e, true) });
   const full = (c) => c.path(c.reach, c.reach);
@@ -393,13 +398,14 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   // the books, the groups, the chapters) to change what is read there, where the trail's nodes used to. The rows' names fade out as they
   // pass under the gutter. It sits on the rows' lines at the left edge, so it comes in only once the strip is all but flat, and rides with its zoom
   const headOn = clamp01((t - 0.75) / 0.25), headY = (r) => BH + (C(r).P(0)[1] - BH) * k;   // the line at radius r on the screen, the strip's zoom and all: a cell runs from its row's outer edge to its inner, the hairline there (a pixel wide, centred on the edge) drawn as the cell's own top edge
+  const edgeY = headY(hubR + hid * pitch);   // the ground's edge on the screen: a cell is cut there, and gone under it (the rows put away)
   const lib = book?.library ?? null;
   const heads = at && book ? [
     { key: "ch", r: chR, aria: "Change the chapter", at: "chapter" },
     grp ? { key: "sec", r: secR, aria: "Change the group", at: "group" } : null,
     { key: "book", r: BOOK_R, aria: "Change the book", at: "book" },
     lib ? { key: "part", r: partR, aria: "Change the shelf", at: "lib" } : null,
-  ].filter(Boolean) : [];
+  ].filter(Boolean).filter((h) => headY(h.r + pitch / 2) < edgeY - 0.5) : [];
   return (
     <div className={`clock ${stack ? "stacked" : ""} ${t > 0 ? "opening" : ""}`} style={{ "--t": t, "--press": press, "--dial-top": `${dialTop.toFixed(1)}px` }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       {RING && <svg ref={svgRef} className="clock-ring" viewBox={`0 0 ${W} ${BH}`} width={W} height={BH} aria-hidden="true">
@@ -413,13 +419,11 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
           <path d={full(cv.chBand)} className="clock-ring-band" style={{ strokeWidth: pitch }} {...handlers("ch")} />
           {nameRows.map((r) => <path key={r.key} d={full(r.band)} className="clock-ring-band" style={{ strokeWidth: pitch, ...(r.key === "sec" ? {} : { opacity: extra, pointerEvents: extra > 0.5 ? undefined : "none" }) }} {...handlers(r.key)} />)}
           <path d={hubPath} className="clock-ring-hub" {...handlers("hub")} />
-          <path d={hubPath} className="clock-ring-base" style={{ opacity: extra }} />   {/* under the open strip the hub is a darker ground: the tabs stand on the strip's edge, not run off the screen */}
-          <path d={full(cv.hub)} className="clock-ring-edge" style={{ opacity: extra }} />
           <path d={full(cv.mid1)} className="clock-ring-edge" />
           <path d={full(cv.mid2)} className="clock-ring-edge" style={{ opacity: extra }} />
           <path d={full(cv.mid3)} className="clock-ring-edge" style={{ opacity: extra }} />
           {/* the marker: a hairline down the strip where the item being read sits, through the rows that scroll (not the tabs, which stand still) */}
-          <line x1={xm} x2={xm} y1={cv.chBand.P(-cv.chBand.reach + (cv.chBand.reach + marker(chR)))[1] - pitch / 2} y2={cv.mid3.P(-cv.mid3.reach + (cv.mid3.reach + marker(BOOK_R - pitch / 2)))[1]} className="clock-ring-mark" style={{ opacity: extra }} />
+          <line x1={xm} x2={xm} y1={cv.chBand.P(-cv.chBand.reach + (cv.chBand.reach + marker(chR)))[1] - pitch / 2} y2={Math.min(cv.mid3.P(-cv.mid3.reach + (cv.mid3.reach + marker(BOOK_R - pitch / 2)))[1], edge.P(-edge.reach + (edge.reach + marker(hubR + hid * pitch)))[1])} className="clock-ring-mark" style={{ opacity: extra }} />
           {chSlots.map(({ n, bookId, g, off }) => (
             <text key={g} className={`clock-ring-ch ${bookId === at.bookId && n === at.chapter ? "cur" : ""}`}>
               <textPath href="#clock-lane-ch" startOffset={off.toFixed(1)} textAnchor="middle">{n}</textPath>
@@ -450,11 +454,14 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
               <textPath href={`#clock-lane-${r.key}`} startOffset={sl.off.toFixed(1)}>{sl.name}</textPath>
             </text>
           )))}
+          {/* under the open strip the ground is darker: the tabs stand on the strip's edge, not run off the screen; drawn last, the rows put away slide down under it */}
+          <path d={basePath} className="clock-ring-base" style={{ opacity: extra, pointerEvents: extra > 0.5 ? "auto" : "none" }} {...handlers("hub")} />
+          <path d={full(edge)} className="clock-ring-edge" style={{ opacity: extra }} />
         </g>
       </svg>}
       {RING && headOn > 0 && onOpenKeys && <div className="clock-heads" style={{ opacity: headOn, pointerEvents: t >= 1 ? undefined : "none" }}>
         {heads.map((h) => (
-          <button key={h.key} type="button" className={`clock-head head-${h.key}`} style={{ top: `${headY(h.r + pitch / 2).toFixed(2)}px`, height: `${(headY(h.r - pitch / 2) - headY(h.r + pitch / 2)).toFixed(2)}px` }} aria-label={h.aria}
+          <button key={h.key} type="button" className={`clock-head head-${h.key}`} style={{ top: `${headY(h.r + pitch / 2).toFixed(2)}px`, height: `${(Math.min(headY(h.r - pitch / 2), edgeY) - headY(h.r + pitch / 2)).toFixed(2)}px` }} aria-label={h.aria}
             onPointerDown={(e) => e.stopPropagation()} onClick={() => onOpenKeys(at.bookId, h.at)}>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 9.5l4-4 4 4M8 14.5l4 4 4-4" /></svg>
           </button>
