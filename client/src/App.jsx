@@ -89,6 +89,7 @@ function flatten(books, byChapter = false) {
             heading: byChapter ? null : v.heading ?? null, num: byChapter ? c.chapter : null,
             chapterTitle: vi === 0 && !b.groups?.length ? c.title ?? null : null,   // a titled chapter: its number and name share one heading row
             image: vi === 0 ? c.image ?? null : null,   // the chapter's picture (a recipe's dish), under its title
+            facts: vi === 0 ? c.facts ?? null : null,   // a recipe's servings and times, in a row under the picture
             verses: [], refs: [], gidx: groups.length - 1,
             groupName: groups[groups.length - 1].name,
             firstOfGroup: groups[groups.length - 1].end < groups[groups.length - 1].start,
@@ -151,11 +152,15 @@ const Section = memo(function Section({ s, i, parts, holeRef, holeOffset, holeNo
       {s.chapterTitle && <div className="group-label titled"><span className="chapter-num">{s.chapter}</span>{s.chapterTitle}</div>}
       {s.firstOfChapter && byChapter && !s.chapterTitle && <h2>{s.chapter}</h2>}
       {s.image && <figure className="dish"><img src={s.image.src} alt={s.image.alt ?? ""} loading="lazy" decoding="async" />{s.image.credit && <figcaption>Photo: {s.image.credit}{s.image.license ? `, ${s.image.license}` : ""}</figcaption>}</figure>}
+      {s.facts && <dl className="dish-facts">{[["serves", "Serves"], ["prep", "Prep"], ["cook", "Cook"], ["wait", "Rising"]].filter(([k]) => s.facts[k]).map(([k, name]) => <div key={k}><dt>{name}</dt><dd>{s.facts[k]}</dd></div>)}</dl>}
       {s.heading && <h3><Icon name={iconFor(s.heading)} />{s.heading}</h3>}
+      {s.verses.some((v) => v.steps) && (   /* the method as numbered steps, one to a row; the paragraph holds the same for search */
+        <ol className="steps">{s.verses.flatMap((v) => (v.steps ?? []).map((st, i) => <li key={`${v.verse}-${i}`}><span className="step-num" aria-hidden="true">{i + 1}</span><span>{st}</span></li>))}</ol>
+      )}
       {s.verses.some((v) => v.items) && (   /* an ingredients list: the items one to a line, with a tick box each, before the paragraph (which holds the same in a sentence, for search) */
         <ul className="ingredients">{s.verses.flatMap((v) => (v.items ?? []).map((it, i) => <li key={`${v.verse}-${i}`}><span className="tick" aria-hidden="true" />{it}</li>))}</ul>
       )}
-      <p className={s.verses.some((v) => v.items) ? "listed" : undefined}>
+      <p className={s.verses.some((v) => v.items || v.steps) ? "listed" : s.verses.some((v) => v.lead) ? "lead" : undefined}>
         {s.verses.map((v) => (
           <Fragment key={v.verse}>
           <span className="verse" id={`v-${v.ref}`} data-ref={v.ref}>

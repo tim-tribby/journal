@@ -1,5 +1,5 @@
 {
- "_readme": "Sample data: a small recipe collection. Divisions are the kinds of cooking, books are the kinds of dish, chapters are recipes (titled), verses are paragraphs; the ingredients and the method get headings. A chapter may carry an image (src under /library/, alt, credit, license, page) and an ingredients verse may carry its items as a list; the paragraph text stays for search.",
+ "_readme": "Sample data: a small recipe collection. Divisions are the kinds of cooking, books are the kinds of dish, chapters are recipes (titled), verses are paragraphs; the ingredients and the method get headings. A chapter may carry an image (src under /library/, alt, credit, license, page) and an ingredients verse may carry its items as a list; the paragraph text stays for search. A chapter's first verse may be its lead (a description), the chapter may carry facts (serves, prep, cook, wait), and the method verse its steps, numbered.",
  "id": "recipes",
  "name": "Recipes",
  "icon": "bread",
@@ -18,7 +18,8 @@
        "verses": [
         {
          "verse": 1,
-         "text": "A loaf for a day with nothing in it. It rises slowly on its own and bakes in a hot covered pot, which gives it a crackling crust and an open crumb with almost no work."
+         "text": "A loaf for a day with nothing in it. It rises slowly on its own and bakes in a hot covered pot, which gives it a crackling crust and an open crumb with almost no work. Start it the evening before and bake it the next afternoon: the long, slow rise does the kneading for you and gives the bread a deeper flavour.",
+         "lead": true
         },
         {
          "verse": 2,
@@ -35,15 +36,18 @@
         {
          "verse": 3,
          "heading": "Method",
-         "text": "Stir the flour, salt and yeast together in a large bowl. Pour in the water and mix with a spoon until there is no dry flour left; the dough will be shaggy and sticky. Cover the bowl and leave it on the counter for twelve to eighteen hours, until it has doubled and the surface is covered in bubbles."
-        },
-        {
-         "verse": 4,
-         "text": "Turn the dough out onto a floured surface, fold it over itself twice, and shape it loosely into a round. Rest it, seam side down, on a floured cloth for an hour and a half."
-        },
-        {
-         "verse": 5,
-         "text": "Half an hour before baking, put a heavy lidded pot into the oven and heat it to 230 degrees. Drop the dough into the hot pot, cover, and bake for thirty minutes. Take the lid off and bake fifteen minutes more, until the crust is deep brown. Cool on a rack before cutting, however hard that is."
+         "text": "Stir the flour, salt and yeast together in a large bowl. Pour in the water and mix with a spoon until there is no dry flour left. The dough will be shaggy and sticky. Cover the bowl and leave it on the counter for 12 to 18 hours, until it has doubled and the surface is covered in bubbles. Turn the dough out onto a floured surface, fold it over itself twice, and shape it loosely into a round. Rest it, seam side down, on a floured cloth for an hour and a half. Half an hour before baking, put a heavy lidded pot into the oven and heat it to 230 °C. Drop the dough into the hot pot, cover, and bake for 30 minutes. Take the lid off and bake 15 minutes more, until the crust is deep brown. Cool on a rack before cutting, however hard that is.",
+         "steps": [
+          "Stir the flour, salt and yeast together in a large bowl.",
+          "Pour in the water and mix with a spoon until there is no dry flour left. The dough will be shaggy and sticky.",
+          "Cover the bowl and leave it on the counter for 12 to 18 hours, until it has doubled and the surface is covered in bubbles.",
+          "Turn the dough out onto a floured surface, fold it over itself twice, and shape it loosely into a round.",
+          "Rest it, seam side down, on a floured cloth for an hour and a half.",
+          "Half an hour before baking, put a heavy lidded pot into the oven and heat it to 230 °C.",
+          "Drop the dough into the hot pot, cover, and bake for 30 minutes.",
+          "Take the lid off and bake 15 minutes more, until the crust is deep brown.",
+          "Cool on a rack before cutting, however hard that is."
+         ]
         }
        ],
        "image": {
@@ -52,6 +56,12 @@
         "credit": "Kbedell",
         "license": "CC BY-SA 3.0",
         "page": "https://commons.wikimedia.org/wiki/File:Bread_baked_in_my_home_using_the_%27no-knead%27_baking_method.jpg"
+       },
+       "facts": {
+        "serves": "1 loaf",
+        "prep": "10 min",
+        "cook": "45 min",
+        "wait": "14–20 h"
        }
       },
       {
@@ -60,7 +70,8 @@
        "verses": [
         {
          "verse": 1,
-         "text": "Quick bread for a weeknight, cooked in a dry pan in minutes. Good torn and dipped into soup or wrapped around whatever is on the table."
+         "text": "Quick bread for a weeknight, cooked in a dry pan in minutes. Good torn and dipped into soup or wrapped around whatever is on the table. The yoghurt keeps them soft and the baking powder puffs them up in blisters, so there is no yeast and no waiting.",
+         "lead": true
         },
         {
          "verse": 2,
@@ -77,7 +88,15 @@
         {
          "verse": 3,
          "heading": "Method",
-         "text": "Mix the dry ingredients, then stir in the yoghurt and oil until a soft dough forms. Knead for a minute, divide into six, and roll each piece thin. Cook one at a time in a hot dry frying pan for about a minute a side, until blistered and spotted brown. Keep them under a cloth while the rest cook."
+         "text": "Mix the flour, salt and baking powder in a bowl. Stir in the yoghurt and oil until a soft dough forms. Knead for a minute, then divide into six pieces. Roll each piece out thin on a floured surface. Cook one at a time in a hot dry frying pan for about a minute a side, until blistered and spotted brown. Keep them under a cloth while the rest cook.",
+         "steps": [
+          "Mix the flour, salt and baking powder in a bowl.",
+          "Stir in the yoghurt and oil until a soft dough forms.",
+          "Knead for a minute, then divide into six pieces.",
+          "Roll each piece out thin on a floured surface.",
+          "Cook one at a time in a hot dry frying pan for about a minute a side, until blistered and spotted brown.",
+          "Keep them under a cloth while the rest cook."
+         ]
         }
        ],
        "image": {
@@ -86,6 +105,11 @@
         "credit": "safaritravelplus",
         "license": "CC0",
         "page": "https://commons.wikimedia.org/wiki/File:Chapati-1.jpg"
+       },
+       "facts": {
+        "serves": "6 breads",
+        "prep": "10 min",
+        "cook": "12 min"
        }
       },
       {
@@ -94,7 +118,8 @@
        "verses": [
         {
          "verse": 1,
-         "text": "No yeast and no waiting. Mixed and in the oven in ten minutes, and best eaten the same day with butter and honey."
+         "text": "No yeast and no waiting. Mixed and in the oven in ten minutes, and best eaten the same day with butter and honey. The oats give it a nubbly, nutty crumb, and the cross cut into the top lets the middle bake through as fast as the edges.",
+         "lead": true
         },
         {
          "verse": 2,
@@ -111,7 +136,15 @@
         {
          "verse": 3,
          "heading": "Method",
-         "text": "Heat the oven to 200 degrees. Mix the dry ingredients, pour in the buttermilk, and bring it together quickly into a soft dough; do not knead. Shape into a round on a floured tray, cut a deep cross in the top, and bake for forty minutes, until it sounds hollow when tapped underneath."
+         "text": "Heat the oven to 200 °C and dust a baking tray with flour. Mix the flour, oats, bicarbonate of soda and salt in a bowl. Pour in the buttermilk and bring it together quickly into a soft dough. Do not knead. Shape it into a round on the tray and cut a deep cross into the top. Bake for 35 to 40 minutes, until it sounds hollow when tapped underneath. Wrap it in a clean cloth while it cools, for a soft crust.",
+         "steps": [
+          "Heat the oven to 200 °C and dust a baking tray with flour.",
+          "Mix the flour, oats, bicarbonate of soda and salt in a bowl.",
+          "Pour in the buttermilk and bring it together quickly into a soft dough. Do not knead.",
+          "Shape it into a round on the tray and cut a deep cross into the top.",
+          "Bake for 35 to 40 minutes, until it sounds hollow when tapped underneath.",
+          "Wrap it in a clean cloth while it cools, for a soft crust."
+         ]
         }
        ],
        "image": {
@@ -120,6 +153,11 @@
         "credit": "O'Dea",
         "license": "CC BY-SA 4.0",
         "page": "https://commons.wikimedia.org/wiki/File:Irish_brown_soda_bread.JPG"
+       },
+       "facts": {
+        "serves": "1 loaf",
+        "prep": "10 min",
+        "cook": "40 min"
        }
       }
      ]
@@ -134,7 +172,8 @@
        "verses": [
         {
          "verse": 1,
-         "text": "The soup for whatever is left in the fridge on a rainy Sunday. The quantities are suggestions; the method is the recipe."
+         "text": "The soup for whatever is left in the fridge on a rainy Sunday. The quantities are suggestions; the method is the recipe. Soft tomatoes, a tired carrot, the end of a cabbage: it all goes in, and an hour later there is lunch for days.",
+         "lead": true
         },
         {
          "verse": 2,
@@ -156,11 +195,15 @@
         {
          "verse": 3,
          "heading": "Method",
-         "text": "Chop everything roughly. Warm the oil in a pot and soften the onion and garlic for five minutes without browning. Add the rest of the vegetables and stir for a minute, then pour in the water, season, and simmer for twenty-five minutes until the potato is soft."
-        },
-        {
-         "verse": 4,
-         "text": "Blend half of it and stir it back in for a soup that is thick but still has pieces, or blend all of it, or none. Finish with a thread of good olive oil and the herb."
+         "text": "Chop everything roughly. Warm the oil in a pot and soften the onion and garlic for five minutes without browning. Add the rest of the vegetables and stir them in the oil for a minute or two. Pour in the water or stock, season, and simmer for 25 minutes, until everything is tender. Blend half of it and stir it back in for a soup that is thick but still has pieces, or blend all of it, or none. Finish with a thread of good olive oil and the herbs.",
+         "steps": [
+          "Chop everything roughly.",
+          "Warm the oil in a pot and soften the onion and garlic for five minutes without browning.",
+          "Add the rest of the vegetables and stir them in the oil for a minute or two.",
+          "Pour in the water or stock, season, and simmer for 25 minutes, until everything is tender.",
+          "Blend half of it and stir it back in for a soup that is thick but still has pieces, or blend all of it, or none.",
+          "Finish with a thread of good olive oil and the herbs."
+         ]
         }
        ],
        "image": {
@@ -169,6 +212,11 @@
         "credit": "Horacio Cambeiro",
         "license": "CC BY-SA 3.0",
         "page": "https://commons.wikimedia.org/wiki/File:Traditional_Vegetable_Soup_from_Argentina.jpg"
+       },
+       "facts": {
+        "serves": "4",
+        "prep": "10 min",
+        "cook": "35 min"
        }
       },
       {
@@ -177,7 +225,8 @@
        "verses": [
         {
          "verse": 1,
-         "text": "Warming, cheap, and ready in half an hour. The lemon at the end is not optional; it is what makes the soup taste of something."
+         "text": "Warming, cheap, and ready in half an hour. The lemon at the end is not optional; it is what makes the soup taste of something. Red lentils need no soaking and fall apart as they cook, so the soup thickens itself.",
+         "lead": true
         },
         {
          "verse": 2,
@@ -198,7 +247,14 @@
         {
          "verse": 3,
          "heading": "Method",
-         "text": "Soften the chopped onion and garlic in the oil, then stir in the spices for thirty seconds. Add the rinsed lentils and the stock and simmer for twenty minutes, until the lentils have collapsed. Blend if you like it smooth. Season, and add the lemon juice just before serving, tasting as you go; it will want more than you think."
+         "text": "Soften the chopped onion and garlic in the oil. Stir in the cumin and coriander for thirty seconds, until they smell toasted. Add the rinsed lentils and the stock and simmer for 20 minutes, until the lentils have collapsed. Blend until smooth, or leave it rough. Stir in the lemon juice and season with salt to taste.",
+         "steps": [
+          "Soften the chopped onion and garlic in the oil.",
+          "Stir in the cumin and coriander for thirty seconds, until they smell toasted.",
+          "Add the rinsed lentils and the stock and simmer for 20 minutes, until the lentils have collapsed.",
+          "Blend until smooth, or leave it rough.",
+          "Stir in the lemon juice and season with salt to taste."
+         ]
         }
        ],
        "image": {
@@ -207,6 +263,11 @@
         "credit": "Andy Li",
         "license": "CC0",
         "page": "https://commons.wikimedia.org/wiki/File:Lentil_Soup_-_Schnitzel_%26_Co._2026-05-16.jpg"
+       },
+       "facts": {
+        "serves": "4",
+        "prep": "10 min",
+        "cook": "25 min"
        }
       },
       {
@@ -215,7 +276,8 @@
        "verses": [
         {
          "verse": 1,
-         "text": "A slow pot for a cold evening. The barley swells and thickens the broth so it needs nothing else to go with it but bread."
+         "text": "A slow pot for a cold evening. The barley swells and thickens the broth so it needs nothing else to go with it but bread. Browning the mushrooms hard at the start is what gives it its deep, meaty flavour.",
+         "lead": true
         },
         {
          "verse": 2,
@@ -239,7 +301,15 @@
         {
          "verse": 3,
          "heading": "Method",
-         "text": "Brown the sliced mushrooms hard in a little oil and set them aside. In the same pot soften the onion, carrot, celery and garlic for ten minutes. Stir in the purée, then the barley, herbs and stock. Simmer gently for forty-five minutes, until the barley is tender, then return the mushrooms and warm them through. Season well."
+         "text": "Brown the sliced mushrooms hard in a little oil and set them aside. In the same pot soften the onion, carrot, celery and garlic for ten minutes. Stir in the tomato purée and cook it for a minute. Add the barley, thyme, bay leaf and stock and simmer gently for 40 minutes. Return the mushrooms and simmer 10 minutes more, until the barley is tender and the stew is thick. Season with salt and pepper and take out the bay leaf and thyme stalk before serving.",
+         "steps": [
+          "Brown the sliced mushrooms hard in a little oil and set them aside.",
+          "In the same pot soften the onion, carrot, celery and garlic for ten minutes.",
+          "Stir in the tomato purée and cook it for a minute.",
+          "Add the barley, thyme, bay leaf and stock and simmer gently for 40 minutes.",
+          "Return the mushrooms and simmer 10 minutes more, until the barley is tender and the stew is thick.",
+          "Season with salt and pepper and take out the bay leaf and thyme stalk before serving."
+         ]
         }
        ],
        "image": {
@@ -248,6 +318,11 @@
         "credit": "Cajsa Lilliehook from Portland",
         "license": "CC BY-SA 2.0",
         "page": "https://commons.wikimedia.org/wiki/File:Mushroom_Barley_Soup_(9117161491).jpg"
+       },
+       "facts": {
+        "serves": "4",
+        "prep": "15 min",
+        "cook": "1 h"
        }
       }
      ]
@@ -268,7 +343,8 @@
        "verses": [
         {
          "verse": 1,
-         "text": "A dark, moist cake that keeps for days and improves for the first two of them. A strong honey, buckwheat or chestnut, gives it depth; a light one gives something gentler."
+         "text": "A dark, moist cake that keeps for days and improves for the first two of them. A strong honey, buckwheat or chestnut, gives it depth; a light one gives a gentler cake. The tea keeps it moist and takes the edge off the sweetness.",
+         "lead": true
         },
         {
          "verse": 2,
@@ -291,11 +367,15 @@
         {
          "verse": 3,
          "heading": "Method",
-         "text": "Heat the oven to 170 degrees and line a deep 20 cm tin. Whisk the honey, sugar, oil and eggs together until smooth, then whisk in the tea. Sift the dry ingredients over the top and fold until just combined."
-        },
-        {
-         "verse": 4,
-         "text": "Pour into the tin and bake for fifty to sixty minutes, until a skewer comes out clean. The top may crack; that is fine. Cool in the tin for twenty minutes, then turn out. Wrap and leave until tomorrow if you can bear it."
+         "text": "Heat the oven to 170 °C and line a deep 20 cm tin. Whisk the honey, sugar, oil and eggs together until smooth, then whisk in the tea. Sift the flour, baking powder, bicarbonate of soda, spices and salt over the top and fold them in until just combined. Pour into the tin and bake for 50 to 60 minutes, until a skewer comes out clean. The top may crack; that is fine. Cool in the tin for 20 minutes, then turn out onto a rack. Wrap it once cold and keep it a day before cutting, if you can.",
+         "steps": [
+          "Heat the oven to 170 °C and line a deep 20 cm tin.",
+          "Whisk the honey, sugar, oil and eggs together until smooth, then whisk in the tea.",
+          "Sift the flour, baking powder, bicarbonate of soda, spices and salt over the top and fold them in until just combined.",
+          "Pour into the tin and bake for 50 to 60 minutes, until a skewer comes out clean. The top may crack; that is fine.",
+          "Cool in the tin for 20 minutes, then turn out onto a rack.",
+          "Wrap it once cold and keep it a day before cutting, if you can."
+         ]
         }
        ],
        "image": {
@@ -304,6 +384,11 @@
         "credit": "NDElsga",
         "license": "CC BY-SA 4.0",
         "page": "https://commons.wikimedia.org/wiki/File:Six-layered_Russian_honeycake_(%D0%9C%D0%B5%D0%B4%D0%BE%D0%B2%D0%B8%D0%BA).jpg"
+       },
+       "facts": {
+        "serves": "10 slices",
+        "prep": "15 min",
+        "cook": "1 h"
        }
       },
       {
@@ -312,7 +397,8 @@
        "verses": [
         {
          "verse": 1,
-         "text": "The simplest hot pudding there is. Put them in the oven when the bread comes out and they are ready by the end of dinner."
+         "text": "The simplest hot pudding there is. Put them in the oven when the bread comes out and they are ready by the end of dinner. The skins split and the insides turn to soft, sweet fluff around a sticky middle of raisins and butter.",
+         "lead": true
         },
         {
          "verse": 2,
@@ -330,7 +416,15 @@
         {
          "verse": 3,
          "heading": "Method",
-         "text": "Core the apples and score a line around the middle of each so the skin does not burst. Stand them in a baking dish, fill the holes with raisins and sugar, top each with butter and cinnamon, and pour a little water around them. Bake at 180 degrees for forty to fifty minutes, until soft right through. Serve with the juices from the dish and cold cream."
+         "text": "Heat the oven to 180 °C. Core the apples and score a line around the middle of each so the skin does not burst. Stand them in a baking dish and fill the holes with raisins and sugar or honey. Top each with a knob of butter and a pinch of cinnamon. Splash a little water into the dish and bake for 40 to 45 minutes, until soft right through. Serve hot, with the juices from the dish spooned over.",
+         "steps": [
+          "Heat the oven to 180 °C.",
+          "Core the apples and score a line around the middle of each so the skin does not burst.",
+          "Stand them in a baking dish and fill the holes with raisins and sugar or honey.",
+          "Top each with a knob of butter and a pinch of cinnamon.",
+          "Splash a little water into the dish and bake for 40 to 45 minutes, until soft right through.",
+          "Serve hot, with the juices from the dish spooned over."
+         ]
         }
        ],
        "image": {
@@ -339,6 +433,11 @@
         "credit": "Andrey Korzun",
         "license": "CC BY-SA 4.0",
         "page": "https://commons.wikimedia.org/wiki/File:Baked_apple_02.JPG"
+       },
+       "facts": {
+        "serves": "4",
+        "prep": "10 min",
+        "cook": "45 min"
        }
       },
       {
@@ -347,7 +446,8 @@
        "verses": [
         {
          "verse": 1,
-         "text": "Plain, crisp, and good with cheese as well as with tea. They keep for a week in a tin."
+         "text": "Plain, crisp, and good with cheese as well as with tea. They keep for a week in a tin. Not too sweet, with the toasted flavour of oats; roll them thin for snap, or thicker for a softer bite.",
+         "lead": true
         },
         {
          "verse": 2,
@@ -366,7 +466,15 @@
         {
          "verse": 3,
          "heading": "Method",
-         "text": "Rub the butter into the flour, oats, sugar, salt and soda until it looks like damp sand. Add just enough milk to bring it together, roll out thinly, and cut into rounds. Bake at 180 degrees for twelve to fifteen minutes, until pale gold at the edges. Cool on a rack; they crisp as they cool."
+         "text": "Heat the oven to 180 °C and line two baking trays. Rub the butter into the flour, oats, sugar, salt and soda until it looks like damp sand. Add just enough milk to bring it together into a firm dough. Roll it out thinly and cut into rounds. Bake for 15 to 20 minutes, until pale gold at the edges. Cool on the trays for five minutes, then on a rack. They crisp as they cool.",
+         "steps": [
+          "Heat the oven to 180 °C and line two baking trays.",
+          "Rub the butter into the flour, oats, sugar, salt and soda until it looks like damp sand.",
+          "Add just enough milk to bring it together into a firm dough.",
+          "Roll it out thinly and cut into rounds.",
+          "Bake for 15 to 20 minutes, until pale gold at the edges.",
+          "Cool on the trays for five minutes, then on a rack. They crisp as they cool."
+         ]
         }
        ],
        "image": {
@@ -375,6 +483,11 @@
         "credit": "Paul Martin",
         "license": "CC BY 2.0",
         "page": "https://commons.wikimedia.org/wiki/File:Oatmeal_Cookies_with_orange_zest,_golden_raisins,_and_chocolate_chips.jpg"
+       },
+       "facts": {
+        "serves": "about 20",
+        "prep": "15 min",
+        "cook": "20 min"
        }
       }
      ]

@@ -67,6 +67,17 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
 .ingredients li { display: flex; align-items: baseline; gap: 10px; padding: 5px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
 .ingredients li:last-child { border-bottom: 0; }
 .ingredients .tick { flex: none; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid #6f7677; transform: translateY(2px); }
+/* a recipe's servings and times: a row of small cells under the photo */
+.dish-facts { display: flex; gap: 8px; margin: 0 0 18px; padding: 0; }
+.dish-facts > div { flex: 1; padding: 8px 6px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); text-align: center; }
+.dish-facts dt { font: 600 9.5px/1 "Inter", system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #7f8586; }
+.dish-facts dd { margin: 5px 0 0; font: 500 13px/1.1 "Inter", system-ui, sans-serif; color: #e6e6e3; }
+/* the description: the recipe's opening paragraph, set as a lead in italic */
+.section p.lead { font-style: italic; color: #c9ccc8; }
+/* the method as numbered steps: a gold number in a round chip beside each */
+.steps { list-style: none; margin: 0 0 12px; padding: 0; }
+.steps li { display: flex; gap: 12px; padding: 8px 0; }
+.steps .step-num { flex: none; width: 24px; height: 24px; margin-top: 4px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 600 12px/1 "Inter", system-ui, sans-serif; color: #2b3031; background: #ffe9b8; }
 .section p.listed { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .section h3 {
   font-family: "Inter", system-ui, sans-serif; font-size: 14px; font-weight: 600;
