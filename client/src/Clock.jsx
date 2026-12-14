@@ -39,8 +39,8 @@ const RING = true;                                            // the rings of ch
 const HOURS = false;                                          // the hour lines are off for now; set true to bring them back
 const SLOT = 18, SLOT1 = 21;                                  // arc length per chapter number in the rings, and in the strip
 const BOOK_R = 66, ROW = 22, ROW1 = 33.4;                     // the books ring's centreline, from the clock's centre; a row's height in the rings, and in the strip (a little taller)
-// the rows sit a row apart out from the books: at t the pitch is ROW + (ROW1 − ROW)·t, the sections at BOOK_R + pitch, and the
-// chapters at BOOK_R + pitch·(1 + t), moving out a row in the strip to make room for the sections between them and the books;
+// the rows sit a row apart: at t the pitch is ROW + (ROW1 − ROW)·t; the groups are the rings' inner ring at BOOK_R, moving out to
+// BOOK_R + pitch in the strip, and the chapters at BOOK_R + pitch·(1 + t) beyond them; the books, a strip-only row, fade in at BOOK_R under the groups;
 // the parts (the shelves, the Bible one of them) at BOOK_R − pitch, under the books, a row the strip alone has: the hub's edge moves in a row as the strip opens to make room
 const CH_R = BOOK_R + ROW;
 const BOOK_PX = 10.5, CH_PX = 11.5;                           // their type sizes; a row's text path runs a little inside its centreline so the glyphs sit centred in the band
@@ -341,7 +341,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   const { t, press, zoom } = shape, sc = 1 - PRESS * press * (1 - t), k = 1 + (zoom - 1) * t, gapExtra = GAP * (zoom - 1) * t;
   const book = at && books?.find((b) => b.id === at.bookId), nCh = book?.chapters.length ?? 0;
   const C = (r) => curve(r * sc, t, W), marker = (r) => (1 - t) * (Math.PI / 4) * r * sc + t * (W - CORNER - markX(W));
-  const pitch = ROW + (ROW1 - ROW) * t, secR = BOOK_R + pitch, chR = BOOK_R + pitch * (1 + t), partR = BOOK_R - pitch, hubR = BOOK_R - pitch * (0.5 + t), extra = clamp01((t - 0.5) / 0.5);   // the strip-only rows fade in over the second half of the opening
+  const pitch = ROW + (ROW1 - ROW) * t, secR = BOOK_R + pitch * t, chR = BOOK_R + pitch * (1 + t), partR = BOOK_R - pitch, hubR = BOOK_R - pitch * (0.5 + t), extra = clamp01((t - 0.5) / 0.5);   // the strip-only rows fade in over the second half of the opening
   const cv = { ch: C(textR(chR, CH_PX)), chBand: C(chR), hub: C(hubR), mid1: C((chR + secR) / 2), mid2: C(BOOK_R + pitch / 2), mid3: C(BOOK_R - pitch / 2) };   // mid1…mid3: the hairlines between the rows
   // the chapters row runs on through the whole library, one book's chapters straight after the last's (1 2 3 1 2 3 …): the
   // chapter being read sits on the marker and the rest follow in order either way, across the books, with no gap between
@@ -368,8 +368,8 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   const grp = at ? groups[sections[at.index]?.gidx] : null, gi = grp ? groups.indexOf(grp) : -1, throughGrp = grp ? (at.index - grp.start + at.fracS) / (grp.end - grp.start + 1) : 0;
   const part = book ? parts.find((p) => p.books.includes(book)) : null, pi = part ? parts.indexOf(part) : -1, throughPart = part ? (part.books.indexOf(book) + throughBook) / part.books.length : 0;
   const nameRows = [
-    namesRow("sec", secR, BOOK_PX, groups.map((g) => g.name), gi, throughGrp, null, extra > 0),
-    namesRow("book", BOOK_R, BOOK_PX, (books ?? []).map((b) => b.name), bi, throughBook, null, true),
+    namesRow("sec", secR, BOOK_PX, groups.map((g) => g.name), gi, throughGrp, null, true),   // the groups: the rings' inner ring, moving out a row in the strip
+    namesRow("book", BOOK_R, BOOK_PX, (books ?? []).map((b) => b.name), bi, throughBook, null, extra > 0),   // the books: a strip-only row, under the groups
     namesRow("part", partR, BOOK_PX, parts.map((p) => p.name.replace(/^The /, "")), pi, throughPart, null, extra > 0, (i) => TILE + TILE_GAP + w(parts[i].name.replace(/^The /, ""))),   // a level up: the shelves (the Bible one of them), under the books, an icon tile and the name after it
   ];
   // the hub: the room inside the inner ring, down to the bottom edge (at t = 1 the strip has no hub: its inner edge is the bottom)
@@ -400,10 +400,10 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
         <g clipPath="url(#clock-strip-clip)" transform={k === 1 ? undefined : `translate(${xm} ${BH}) scale(${k.toFixed(4)}) translate(${-xm} ${-BH})`}>
           {/* one solid ground under every row, a shade off the page, with a hairline between the rows */}
           <path d={full(cv.chBand)} className="clock-ring-band" style={{ strokeWidth: pitch }} {...handlers("ch")} />
-          {nameRows.map((r) => <path key={r.key} d={full(r.band)} className="clock-ring-band" style={{ strokeWidth: pitch, ...(r.key === "book" ? {} : { opacity: extra, pointerEvents: extra > 0.5 ? undefined : "none" }) }} {...handlers(r.key)} />)}
+          {nameRows.map((r) => <path key={r.key} d={full(r.band)} className="clock-ring-band" style={{ strokeWidth: pitch, ...(r.key === "sec" ? {} : { opacity: extra, pointerEvents: extra > 0.5 ? undefined : "none" }) }} {...handlers(r.key)} />)}
           <path d={hubPath} className="clock-ring-hub" {...handlers("hub")} />
-          <path d={full(cv.mid2)} className="clock-ring-edge" />
-          <path d={full(cv.mid1)} className="clock-ring-edge" style={{ opacity: extra }} />
+          <path d={full(cv.mid1)} className="clock-ring-edge" />
+          <path d={full(cv.mid2)} className="clock-ring-edge" style={{ opacity: extra }} />
           <path d={full(cv.mid3)} className="clock-ring-edge" style={{ opacity: extra }} />
           {/* the marker: a hairline down the strip where the item being read sits, through every row */}
           <line x1={xm} x2={xm} y1={cv.chBand.P(-cv.chBand.reach + (cv.chBand.reach + marker(chR)))[1] - pitch / 2} y2={cv.hub.P(-cv.hub.reach + (cv.hub.reach + marker(hubR)))[1]} className="clock-ring-mark" style={{ opacity: extra }} />
@@ -422,7 +422,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
               <text className={`clock-ring-book ${sl.i === r.cur ? "cur" : ""}`}><textPath href={`#clock-lane-${r.key}`} startOffset={(sl.off + TILE + TILE_GAP).toFixed(1)}>{sl.name}</textPath></text>
             </g>);
           })() : (
-            <text key={`${r.key}:${sl.i}`} className={`clock-ring-book ${sl.i === r.cur ? "cur" : ""}`} style={r.key === "book" ? undefined : { opacity: extra }}>
+            <text key={`${r.key}:${sl.i}`} className={`clock-ring-book ${sl.i === r.cur ? "cur" : ""}`} style={r.key === "sec" ? undefined : { opacity: extra }}>
               <textPath href={`#clock-lane-${r.key}`} startOffset={sl.off.toFixed(1)}>{sl.name}</textPath>
             </text>
           )))}
