@@ -651,7 +651,8 @@ main.body-scroll { cursor: grab; }
 @keyframes clock-dial-in { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
 .clock-hourmark { stroke: #8c9a94; stroke-width: 0.8; stroke-linecap: round; }   /* the hours in a duller, cooler tone than the minutes */
 .clock-stack { position: relative; z-index: 1; display: flex; flex-direction: column-reverse; align-items: flex-end; align-self: flex-end; width: max-content; margin-bottom: 100px; padding: 6px 0 6px 10px; border-radius: 12px; background: rgba(43, 48, 49, 0.6); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); opacity: 0; pointer-events: none; }   /* the column starts clear of the rings' top at the screen edge, on one frosted panel that softens the page beneath all of it; the lines sit flush with the right edge of the clock, at the screen's edge */
-.clock.stacked .clock-stack { opacity: 1; }
+.clock-stack { visibility: hidden; }   /* out of the way entirely until held up: its frosted backdrop would otherwise be blurred afresh under every frame of the rings' animation */
+.clock.stacked .clock-stack { opacity: 1; visibility: visible; }
 .clock.stacked .clock-stack { pointer-events: auto; }
 /* each event is a thin line that comes up out of the clock on a touch, the most recent first; it names itself under the finger */
 .clock-item { --pitch: 22px; display: flex; align-items: center; justify-content: flex-end; gap: 10px; align-self: stretch; height: var(--pitch); opacity: 0; transform: translateY(calc(var(--pitch) * (var(--i) + 1))); transition: transform 0.12s cubic-bezier(.2,.8,.2,1), opacity 0.08s; transition-delay: calc(var(--i) * 4ms); }   /* the column comes up fast */

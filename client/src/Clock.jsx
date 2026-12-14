@@ -79,7 +79,7 @@ function curve(r, t, W, drop) {
     const [x0, y0] = P(-L0), [xm, ym] = P((L1 - L0) / 2), [x1, y1] = P(L1);
     return `M ${x0.toFixed(2)} ${y0.toFixed(2)} A ${rho.toFixed(2)} ${rho.toFixed(2)} 0 0 1 ${xm.toFixed(2)} ${ym.toFixed(2)} A ${rho.toFixed(2)} ${rho.toFixed(2)} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
   };
-  const reach = rho === Infinity ? 2 * W : Math.min(0.95 * Math.PI * rho, 2 * W);   // how far either way the path is drawn
+  const reach = Math.min(rho === Infinity ? Infinity : 0.95 * Math.PI * rho, cx + 60);   // how far either way the path is drawn: as far as the screen's left edge and a little past it (the top point sits CORNER in from the right edge), no further: every unit of path is laid out each frame, the type along it most of all
   return { P, path, reach };
 }
 
@@ -428,10 +428,9 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
       {RING && <svg ref={svgRef} className="clock-ring" viewBox={`0 0 ${W} ${BH}`} width={W} height={BH} aria-hidden="true">
         <defs>
           <path id="clock-lane-ch" d={full(cv.ch)} />{nameRows.map((r) => <path key={r.key} id={`clock-lane-${r.key}`} d={full(r.path)} />)}
-          {/* the strip ends at the clock: as it opens, the drawing is clipped at the face's centre line and at the circle's foot, so the rows stop against the circle and nothing shows past or under it */}
-          <clipPath id="clock-strip-clip"><path d={`M -20 -20 H ${W + 20} V ${BH + 40} H -20 Z`} /></clipPath>   {/* no notch: the face fades out as the strip opens, and the rows run to the screen's edge */}
+          {/* no notch and no clip: the face fades out as the strip opens, the rows run to the screen's edges, and the SVG's own box clips them */}
         </defs>
-        <g clipPath="url(#clock-strip-clip)" transform={k === 1 ? undefined : `translate(${xm} ${BH}) scale(${k.toFixed(4)}) translate(${-xm} ${-BH})`}>
+        <g transform={k === 1 ? undefined : `translate(${xm} ${BH}) scale(${k.toFixed(4)}) translate(${-xm} ${-BH})`}>
           {/* one solid ground under every row, a shade off the page, with a hairline between the rows */}
           <path d={full(cv.chBand)} className="clock-ring-band" style={{ strokeWidth: pitch }} {...handlers("ch")} />
           {nameRows.map((r) => <path key={r.key} d={full(r.band)} className="clock-ring-band" style={{ strokeWidth: r.key === "recent" ? tabH : pitch, ...(r.key === "book" ? {} : { opacity: extra, pointerEvents: extra > 0.5 ? undefined : "none" }) }} {...handlers(r.key)} />)}
