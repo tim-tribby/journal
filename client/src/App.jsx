@@ -2,6 +2,7 @@ import { Fragment, forwardRef, memo, useCallback, useEffect, useImperativeHandle
 import { flushSync } from "react-dom";
 import { fetchGospels } from "./api.js";
 import Write from "./Write.jsx";
+import { DishIcon } from "./DishIcon.jsx";
 import { Icon, iconFor } from "./icons.jsx";
 import Trackpad from "./Trackpad.jsx";
 import Dials from "./Dials.jsx";
@@ -90,6 +91,7 @@ function flatten(books, byChapter = false) {
             chapterTitle: vi === 0 && !b.groups?.length ? c.title ?? null : null,   // a titled chapter: its number and name share one heading row
             image: vi === 0 ? c.image ?? null : null,   // the chapter's picture (a recipe's dish), under its title
             facts: vi === 0 ? c.facts ?? null : null,   // a recipe's servings and times, in a row under the picture
+            dish: c.dish ?? null,   // the recipe's icon (DishIcon.jsx), on every section of the chapter: the page draws it by the title, the keypad and the swipe in colour
             verses: [], refs: [], gidx: groups.length - 1,
             groupName: groups[groups.length - 1].name,
             firstOfGroup: groups[groups.length - 1].end < groups[groups.length - 1].start,
@@ -149,7 +151,7 @@ const Section = memo(function Section({ s, i, parts, holeRef, holeOffset, holeNo
       {s.firstOfDivision && <div className="division-label">{s.divisionName}</div>}
       {s.firstOfBook && <h1 id={s.bookId}>{s.bookName}</h1>}
       {s.firstOfGroup && !s.chapterTitle && <div className="group-label">{s.groupName}</div>}
-      {s.chapterTitle && <div className="group-label titled"><span className="chapter-num">{s.chapter}</span>{s.chapterTitle}</div>}
+      {s.chapterTitle && <div className="group-label titled"><span className="chapter-num">{s.chapter}</span>{s.dish && <DishIcon id={s.dish} p={0} size={26} />}{s.chapterTitle}</div>}   {/* a recipe's icon by its title: the line drawing on the page */}
       {s.firstOfChapter && byChapter && !s.chapterTitle && <h2>{s.chapter}</h2>}
       {s.image && <figure className="dish"><img src={s.image.src} alt={s.image.alt ?? ""} loading="lazy" decoding="async" />{s.image.credit && <figcaption>Photo: {s.image.credit}{s.image.license ? `, ${s.image.license}` : ""}</figcaption>}</figure>}
       {s.facts && <dl className="dish-facts">{[["serves", "Serves"], ["prep", "Prep"], ["cook", "Cook"], ["wait", "Rising"]].filter(([k]) => s.facts[k]).map(([k, name]) => <div key={k}><dt>{name}</dt><dd>{s.facts[k]}</dd></div>)}</dl>}

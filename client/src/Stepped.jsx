@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useDial, dialVars } from "./dial.js";
 import { Icon, iconFor, bookIcon } from "./icons.jsx";
+import { DishIcon } from "./DishIcon.jsx";
 // the recents pad's tabs: how far back each looks, each with the places' shape for that span (the circle with a dot, the circle, the dot, the bar, the square) and a colour of its own
 const SPANS = [["second", "Second", "#e0609f", 60e3], ["hour", "Hour", "#ef8a3c", 3600e3], ["day", "Day", "#e3b232", 24 * 3600e3], ["week", "Week", "#3aa86e", 7 * 24 * 3600e3], ["month", "Month", "#3d7fd3", 30 * 24 * 3600e3]];
 const RECENT_MAX = 12;
@@ -124,7 +125,8 @@ export default function Stepped({ clockApi, api, events = [], sections, groups, 
 
   const goLib = (l) => { setPick(l.divisions.length === 1 ? { level: "book", lib: l.id, div: l.divisions[0].name, book: null } : { level: "div", lib: l.id, div: null, book: null }); onSection?.(bookStart.get(l.divisions[0].books[0].id) ?? 0); };   // one division only: straight to its books
   // a book picked on the shelf: the page goes to it and the pad goes away (the shelf is where the book is chosen; the chapter is picked on the page or the dial)
-  const goSpine = (b) => { onSection?.(bookStart.get(b.id) ?? 0); onArrive?.(b.id, 1); done(b.name); };
+  // (a book of recipes opens its recipes instead, as app icons: the page goes to the book meanwhile)
+  const goSpine = (b, d) => { onSection?.(bookStart.get(b.id) ?? 0); if (b.chapters?.some((c) => c.dish)) { setPick({ level: "chapter", lib: lib.id, div: d.name, book: b.id }); return; } onArrive?.(b.id, 1); done(b.name); };
   // with the strip open its chapters row is there to pick the chapter on, so a pick that would end at the chapter pad ends here instead: the page is
   // at the place picked and the pad goes away (the pad opened at the chapter pad itself, from a chapter, still shows it)
   const done = (text) => { setArrival({ text, at: Date.now() }); close(); setPick(START); };
@@ -137,13 +139,14 @@ export default function Stepped({ clockApi, api, events = [], sections, groups, 
   if (level === "recent") {
     // the chapters last gone to within the tab's span, newest first, one key each with the chapter's icon (its first heading's, or its group's, or its book's, as on the clock)
     const now = Date.now(), ms = SPANS.find(([k]) => k === span)?.[3] ?? Infinity, seen = new Set(), icon = new Map();
-    for (const sec of sections) { const k = `${sec.bookId}-${sec.chapter}`; if (!icon.has(k)) icon.set(k, sec.heading ? iconFor(sec.heading) : sec.groupName && sec.firstOfGroup ? iconFor(sec.groupName) : bookIcon(sec.bookId)); }
+    const dish = new Map();   // a recipe's own icon, in colour, in place of its heading's
+    for (const sec of sections) { const k = `${sec.bookId}-${sec.chapter}`; if (sec.dish) dish.set(k, sec.dish); if (!icon.has(k)) icon.set(k, sec.heading ? iconFor(sec.heading) : sec.groupName && sec.firstOfGroup ? iconFor(sec.groupName) : bookIcon(sec.bookId)); }
     for (const e of [...events].sort((a, b) => b.at - a.at)) {
       if (now - e.at >= ms || keys.length >= RECENT_MAX) break;
       const k = `${e.bookId}-${e.chapter}`; if (seen.has(k) || !icon.has(k)) continue; seen.add(k);
       const name = (books ?? []).find((b) => b.id === e.bookId)?.name ?? e.bookName, label = `${name} ${e.chapter}`;
       const d = divisions.find((x) => x.books.some((b) => b.id === e.bookId));   // the tile's colour is its book's group's, as on the shelf: the same chapter is the same colour on every tab, so a path through them can be followed by eye
-      keys.push({ key: k, icon: icon.get(k), label, tile: SHELF_COLOR[Math.max(0, divisions.indexOf(d)) % SHELF_COLOR.length], go: () => { onChapter?.(e.bookId, e.chapter); onArrive?.(e.bookId, e.chapter); done(label); } });
+      keys.push({ key: k, icon: icon.get(k), dish: dish.get(k), label, tile: SHELF_COLOR[Math.max(0, divisions.indexOf(d)) % SHELF_COLOR.length], go: () => { onChapter?.(e.bookId, e.chapter); onArrive?.(e.bookId, e.chapter); done(label); } });
     }
   } else if (level === "lib") {
     keys = libraries.map((l, i) => ({ key: l.id, icon: l.icon, label: l.name.replace(/^The /, ""), tile: ROOT_COLOR[i % ROOT_COLOR.length], hero: i === 0, count: l.divisions.reduce((n, d) => n + d.books.length, 0), go: () => goLib(l) }));   // the shelves: big bright tiles, the first across the whole card, each with its icon, name and the count of its books
@@ -154,6 +157,9 @@ export default function Stepped({ clockApi, api, events = [], sections, groups, 
   } else {
     if (level === "group") {
       keys = groups.map((g, i) => [g, i]).filter(([g]) => g.bookId === book.id).map(([g, i]) => ({ key: g.key, icon: iconFor(g.name), label: g.name, go: () => goGroup(g) }));
+    } else if (book.chapters.some((c) => c.dish)) {
+      // a book of recipes: its recipes as app icons on a home screen, each its dish in colour with its name under it; a tap goes to the recipe
+      keys = book.chapters.map((c) => ({ key: c.chapter, dish: c.dish, label: c.title ?? `${book.name} ${c.chapter}`, go: () => { onChapter?.(book.id, c.chapter); onArrive?.(book.id, c.chapter); done(c.title ?? `${book.name} ${c.chapter}`); } }));
     } else {
       const maxCh = book.chapters.length;
       const send = (n) => { setTyped(0); if (n > 0) { onChapter?.(book.id, clamp(n, 1, maxCh)); onArrive?.(book.id, clamp(n, 1, maxCh)); setArrival({ text: `${book.name} ${clamp(n, 1, maxCh)}`, at: Date.now() }); close(); setPick(START); } };   // arrived: the pad goes away and starts over from the shelves next time
@@ -182,7 +188,7 @@ export default function Stepped({ clockApi, api, events = [], sections, groups, 
   return (<>
     {/* where we are going, floating above the card's top right corner, outside it: it fills in as the levels are picked through */}
     <div className={`steps-where-to ${level === "lib" ? "ask" : ""} ${leaving ? "leaving" : ""} ${shelf ? "tall" : ""}`} style={dv} aria-live="polite">
-      {level === "lib" ? "Where to?" : level === "recent" ? "Recents" : level === "div" ? <>{(lib?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "book" ? <>{(div?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "group" ? <>{book?.name} <i>›</i></> : <>{book?.name} {typed ? <b>{typed}</b> : <i>…</i>}</>}
+      {level === "lib" ? "Where to?" : level === "recent" ? "Recents" : level === "div" ? <>{(lib?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "book" ? <>{(div?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "group" ? <>{book?.name} <i>›</i></> : book?.chapters?.some((c) => c.dish) ? <>{book.name} <i>›</i></> : <>{book?.name} {typed ? <b>{typed}</b> : <i>…</i>}</>}
     </div>
     <div ref={rootRef} className={`keys steps ${besidePad ? "beside-pad" : ""} ${leaving ? "leaving" : ""} ${shelf ? "tall" : ""}`} style={dv}
       onPointerDown={swipeDown} onPointerMove={swipeMove} onPointerUp={(e) => swipeUp(e, false)} onPointerCancel={(e) => swipeUp(e, true)}
@@ -197,7 +203,7 @@ export default function Stepped({ clockApi, api, events = [], sections, groups, 
               <div className="steps-stack">
                 {p.spines.map((sp) => (
                   <button key={sp.b.id} type="button" className={`steps-spine ${sp.first ? "first" : ""} ${sp.last ? "last" : ""} ${sp.wrap ? "two" : ""}`} style={{ "--tile": sp.color, fontSize: `${sp.px.toFixed(2)}px` }} aria-label={`${sp.d.name}: ${sp.b.name}`}
-                    onClick={() => goSpine(sp.b)}><small>{sp.wrap ? <>{sp.lines[0]}<br />{sp.lines[1]}</> : sp.b.name}</small></button>
+                    onClick={() => goSpine(sp.b, sp.d)}><small>{sp.wrap ? <>{sp.lines[0]}<br />{sp.lines[1]}</> : sp.b.name}</small></button>
                 ))}
               </div>
             </div>
@@ -213,16 +219,16 @@ export default function Stepped({ clockApi, api, events = [], sections, groups, 
           {keys.length ? (
             <div key={span} className="steps-grid steps-recent">
               {keys.map((k, i) => (
-                <button key={k.key} type="button" className="key tile" aria-label={k.label} onClick={k.go} style={{ "--tile": k.tile, "--i": i }}><Icon name={k.icon} /><small>{k.label}</small></button>
+                <button key={k.key} type="button" className="key tile" aria-label={k.label} onClick={k.go} style={{ "--tile": k.tile, "--i": i }}>{k.dish ? <DishIcon id={k.dish} p={1} size={28} /> : <Icon name={k.icon} />}<small>{k.label}</small></button>
               ))}
             </div>
           ) : <div className="steps-empty">Nothing gone to in the last {span}</div>}
         </div>
       ) : (
-      <div key={level} ref={gridRef} className={`steps-grid steps-${level} ${level === "lib" ? "steps-root" : ""} ${keys.length > 12 ? "cols4" : ""} ${backing ? "back" : ""}`} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setBacking(false); }}>
+      <div key={level} ref={gridRef} className={`steps-grid steps-${level} ${level === "lib" ? "steps-root" : ""} ${keys.some((k) => k.dish) ? "steps-apps" : ""} ${keys.length > 12 ? "cols4" : ""} ${backing ? "back" : ""}`} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setBacking(false); }}>
         {keys.map((k, i) => (
           <button key={k.key} type="button" className={`key ${k.big ? "big" : ""} ${k.dim ? "dim" : ""} ${k.tile ? "tile" : ""} ${k.hero ? "hero" : ""}`} aria-label={k.label} onClick={k.go} style={k.tile ? { "--tile": k.tile, "--i": i } : undefined}>
-            {k.icon && <Icon name={k.icon} />}<small>{k.label}</small>{k.count > 0 && <b className="key-count">{k.count}</b>}
+            {k.dish ? <DishIcon id={k.dish} p={1} size={58} /> : k.icon && <Icon name={k.icon} />}<small>{k.label}</small>{k.count > 0 && <b className="key-count">{k.count}</b>}
           </button>
         ))}
       </div>

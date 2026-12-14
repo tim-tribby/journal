@@ -63,6 +63,18 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
 .dish img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 14px; background: #1f2425; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
 .dish figcaption { margin: 6px 2px 0; font: 400 10.5px/1.3 "Inter", system-ui, sans-serif; color: #6f7677; letter-spacing: 0.01em; }
 /* the ingredients, one to a row with a small tick box each (rows inside the paragraph's verse) */
+/* a recipe's icon (DishIcon.jsx): the line drawing and the coloured icon stacked in one box, cross-faded */
+.dish-icon { position: relative; display: inline-block; flex: none; vertical-align: middle; }
+.dish-icon svg { position: absolute; inset: 0; display: block; overflow: visible; }
+.dish-icon svg + svg { filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3)); }
+.group-label.titled .dish-icon { color: #c9ccc8; }
+.peek-grid .dish-icon { display: block; }
+/* a book of recipes in the keypad: its recipes as app icons on a home screen, the name under each in white */
+.keys.steps .steps-grid.steps-apps { grid-template-columns: repeat(3, 1fr); grid-template-rows: none; grid-auto-rows: max-content; align-content: start; gap: 18px 6px; padding-top: 10px; }
+.keys.steps .steps-grid.steps-apps .key { height: auto; padding: 4px 2px; gap: 7px; background: none; border-radius: 16px; }
+.keys.steps .steps-grid.steps-apps .key small { font: 500 11.5px/1.2 "Inter", system-ui, sans-serif; color: #e6e6e3; white-space: normal; text-align: center; }
+.keys.steps .steps-grid.steps-apps .key:active .dish-icon { transform: scale(0.92); }
+.keys.steps .steps-grid.steps-apps .dish-icon { transition: transform 0.12s; }
 .section p.rows .verse { display: block; }
 .section p.rows .row { display: flex; align-items: baseline; }
 .section p.ingredients { font-size: 0.94em; }

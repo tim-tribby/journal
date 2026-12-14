@@ -1,5 +1,6 @@
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon, iconFor } from "./icons.jsx";
+import { DishIcon } from "./DishIcon.jsx";
 import { viewH } from "./interaction/dom.js";
 
 // The "peek" stage, driven by how far the finger has travelled to the right.
@@ -53,14 +54,15 @@ const sectionTitle = (s) => s.heading ?? s.chapterTitle ?? `${s.bookName} ${s.ch
 // In chapter mode the item's mark is its number instead of an icon.
 // A neighbouring card's head: the page's own heading markup under the page's own styles (the `section` class scopes them),
 // hung from the top of the card's text exactly as the page hangs its heading over its paragraph, so a pick shows no shift
-const PageHead = ({ sec }) => (
+// (a recipe's icon rides in it, its colour coming in as the swipe goes on: `p` from the line drawing to the full icon)
+const PageHead = ({ sec, p = 0 }) => (
   <span className="section peek-card-head">
-    {sec.chapterTitle && <div className="group-label titled"><span className="chapter-num">{sec.chapter}</span>{sec.chapterTitle}</div>}
+    {sec.chapterTitle && <div className="group-label titled"><span className="chapter-num">{sec.chapter}</span>{sec.dish && <DishIcon id={sec.dish} p={p} size={26} />}{sec.chapterTitle}</div>}
     {sec.num != null && !sec.chapterTitle && <h2>{sec.num}</h2>}
     {sec.heading && <h3><Icon name={iconFor(sec.heading)} />{sec.heading}</h3>}
   </span>
 );
-const Mark = ({ sec }) => (sec.num != null ? <span className="peek-num">{sec.num}</span> : <Icon name={iconFor(sectionTitle(sec))} />);
+const Mark = ({ sec }) => (sec.num != null ? <span className="peek-num">{sec.num}</span> : sec.dish && sec.chapterTitle ? <DishIcon id={sec.dish} p={1} size={24} /> : <Icon name={iconFor(sectionTitle(sec))} />);   // a recipe's first section: its icon in colour
 // A section's opening text, marked up as the page marks it (a verse span per verse, the Bible's numbers when they are shown)
 // so its lines break where the page's do: the page can then fade up under it without a shift
 const Blurb = ({ sec, nums, style }) => {
@@ -85,6 +87,7 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
   const plain = !skipCards && !skipAll;
   const s = skipAll ? real + 2 : skipCards ? real + 1 : real <= 1 ? real : 1 + 2 * (real - 1);
   const reveal = clamp01(real);
+  const dishP = ease(clamp01((real - 0.15) / 0.7));   // a recipe's icon on the cards: the page's line drawing, filling with colour as the swipe opens the cards
   const t12 = plain ? ease(real - 1) : ease(s - 1), t23 = plain ? ease(real - 1) : ease(s - 2);
   const over = 0;
   const out = leaving ? leave : 0;
@@ -416,10 +419,10 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
             {isCur
               ? <span className="peek-item-head" style={{ height: Math.min(b.h, 40) }}>
                   {sec.chapterTitle
-                    ? <span className="group-label titled" style={{ maxWidth: Math.max(0, b.w - 14) }}><span className="chapter-num">{sec.chapter}</span><span className="group-label-text">{sec.chapterTitle}</span></span>   /* a titled chapter's heading, just as the document draws it */
+                    ? <span className="group-label titled" style={{ maxWidth: Math.max(0, b.w - 14) }}><span className="chapter-num">{sec.chapter}</span>{sec.dish && <DishIcon id={sec.dish} p={dishP} size={26} />}<span className="group-label-text">{sec.chapterTitle}</span></span>   /* a titled chapter's heading, just as the document draws it */
                     : <><Mark sec={sec} /><b style={{ maxWidth: Math.max(0, b.w - 44) }}>{sectionTitle(sec)}</b></>}
                 </span>
-              : <PageHead sec={sec} />}
+              : <PageHead sec={sec} p={dishP} />}
             {!curBlurb(i) && <Blurb sec={sec} nums={verseNumbers} />}
           </button>
         );

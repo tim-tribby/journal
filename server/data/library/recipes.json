@@ -1,5 +1,5 @@
 {
- "_readme": "Sample data: a small recipe collection. Divisions are the kinds of cooking, books are the kinds of dish, chapters are recipes (titled), verses are paragraphs; the ingredients and the method get headings. A chapter may carry an image (src under /library/, alt, credit, license, page) and an ingredients verse may carry its items as a list; the paragraph text stays for search. A chapter's first verse may be its lead (a description), the chapter may carry facts (serves, prep, cook, wait), and the method verse its steps, numbered.",
+ "_readme": "Sample data: a small recipe collection. Divisions are the kinds of cooking, books are the kinds of dish, chapters are recipes (titled), verses are paragraphs; the ingredients and the method get headings. A chapter may carry an image (src under /library/, alt, credit, license, page) and an ingredients verse may carry its items as a list; the paragraph text stays for search. A chapter's first verse may be its lead (a description), the chapter may carry facts (serves, prep, cook, wait), and the method verse its steps, numbered. A chapter may name its dish's icon (dish), drawn by the client (DishIcon.jsx).",
  "id": "recipes",
  "name": "Recipes",
  "icon": "bread",
@@ -15,6 +15,7 @@
       {
        "chapter": 1,
        "title": "No-Knead Loaf",
+       "dish": "loaf",
        "verses": [
         {
          "verse": 1,
@@ -67,6 +68,7 @@
       {
        "chapter": 2,
        "title": "Flatbreads",
+       "dish": "flatbread",
        "verses": [
         {
          "verse": 1,
@@ -115,6 +117,7 @@
       {
        "chapter": 3,
        "title": "Oat Soda Bread",
+       "dish": "sodabread",
        "verses": [
         {
          "verse": 1,
@@ -169,6 +172,7 @@
       {
        "chapter": 1,
        "title": "Leftover Vegetable Soup",
+       "dish": "vegsoup",
        "verses": [
         {
          "verse": 1,
@@ -222,6 +226,7 @@
       {
        "chapter": 2,
        "title": "Red Lentil Soup",
+       "dish": "lentilsoup",
        "verses": [
         {
          "verse": 1,
@@ -273,6 +278,7 @@
       {
        "chapter": 3,
        "title": "Barley and Mushroom Stew",
+       "dish": "stew",
        "verses": [
         {
          "verse": 1,
@@ -340,6 +346,7 @@
       {
        "chapter": 1,
        "title": "Honey Cake",
+       "dish": "honeycake",
        "verses": [
         {
          "verse": 1,
@@ -394,6 +401,7 @@
       {
        "chapter": 2,
        "title": "Baked Apples",
+       "dish": "bakedapple",
        "verses": [
         {
          "verse": 1,
@@ -443,6 +451,7 @@
       {
        "chapter": 3,
        "title": "Oatmeal Biscuits",
+       "dish": "biscuits",
        "verses": [
         {
          "verse": 1,
