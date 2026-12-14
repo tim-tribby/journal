@@ -41,7 +41,7 @@ const SLOT = 18, SLOT1 = 21;                                  // arc length per 
 const BOOK_R = 66, ROW = 22, ROW1 = 33.4;                     // the books ring's centreline, from the clock's centre; a row's height in the rings, and in the strip (a little taller)
 // the rows sit a row apart out from the books: at t the pitch is ROW + (ROW1 − ROW)·t, the sections at BOOK_R + pitch, and the
 // chapters at BOOK_R + pitch·(1 + t), moving out a row in the strip to make room for the sections between them and the books;
-// the divisions (a level up from the books) at BOOK_R − pitch, under the books, and the parts (the testaments; a shelf's name where
+// the divisions (a level up from the books) at BOOK_R − pitch, under the books, and the parts (the shelves, the Bible one of them; a shelf's name where
 // it has none) at BOOK_R − 2·pitch under them, rows the strip alone has: the hub's edge moves in two rows as the strip opens to make room
 const CH_R = BOOK_R + ROW;
 const BOOK_PX = 10.5, CH_PX = 11.5;                           // their type sizes; a row's text path runs a little inside its centreline so the glyphs sit centred in the band
@@ -79,7 +79,7 @@ function curve(r, t, W) {
 
 const H = 3600e3;
 const TILE = 22, TILE_GAP = 6;                                // the parts row's tiles: a rounded square each, an icon on a colour of its own, the part's name this far after it
-const PART_COLOR = { "The Old Testament": "#a9823f", "The New Testament": "#6e80b4", "Books": "#5f8f79", "Wikipedia": "#4f82ab", "Recipes": "#b56d4c", "Journal": "#8c6ea8" };
+const PART_COLOR = { "The Bible": "#a9823f", "Books": "#5f8f79", "Wikipedia": "#4f82ab", "Recipes": "#b56d4c", "Journal": "#8c6ea8" };
 
 // a click under the finger as it crosses onto a new event. Android has navigator.vibrate; iOS Safari has no such
 // call, but toggling a switch-style checkbox through its label clicks the Taptic engine (iOS 17.4 and later).
@@ -136,9 +136,9 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 10e3); return () => clearInterval(t); }, []);
   // the shape: t from 0 (rings) to 1 (strip across the bottom), press (the finger on the rings), zoom (the strip's size)
   const { divisions } = useDivisions(books, sections);
-  // the parts: runs of books under one testament (the Bible's), or, on a shelf without testaments, under the shelf's own name
-  // drawn in the strip as coloured tiles with an icon each, not names: the testaments the tablets and the cross, the other shelves their own icons
-  const parts = useMemo(() => { const out = []; for (const b of books ?? []) { const name = b.testament?.name ?? b.library?.name ?? "Other", last = out[out.length - 1]; if (last && last.name === name) last.books.push(b); else out.push({ name, books: [b], icon: b.testament ? (/old/i.test(name) ? "tablets" : "cross") : b.library?.icon ?? "book", color: PART_COLOR[name] ?? "#6f7a7c" }); } return out; }, [books]);
+  // the parts: the shelves of the library, the Bible one of them (both testaments together under its name), each a run of books
+  // drawn in the strip as coloured tiles with an icon each: the Bible a cross, the other shelves their own icons
+  const parts = useMemo(() => { const out = []; for (const b of books ?? []) { const name = b.library?.name ?? "The Bible", last = out[out.length - 1]; if (last && last.name === name) last.books.push(b); else out.push({ name, books: [b], icon: b.testament ? "cross" : b.library?.icon ?? "book", color: PART_COLOR[name] ?? "#6f7a7c" }); } return out; }, [books]);
   const [shape, setShapeState] = useState({ t: 0, press: 0, zoom: 1 }); const shapeRef = useRef(shape), anim = useRef(0), drag = useRef(null);
   const setShape = (v) => { shapeRef.current = v; setShapeState(v); };
   const [W, setW] = useState(() => window.innerWidth);
@@ -373,7 +373,7 @@ export default function Clock({ api, onOpenKeys, onFace, places, events = [], bo
     namesRow("sec", secR, BOOK_PX, groups.map((g) => g.name), gi, throughGrp, null, extra > 0),
     namesRow("book", BOOK_R, BOOK_PX, (books ?? []).map((b) => b.name), bi, throughBook, null, true),
     namesRow("div", divR, BOOK_PX, divisions.map((d) => d.name.replace(/^The /, "")), di, throughDiv, null, extra > 0),   // a level up: the divisions, under the books
-    namesRow("part", partR, BOOK_PX, parts.map((p) => p.name.replace(/^The /, "")), pi, throughPart, null, extra > 0, (i) => TILE + TILE_GAP + w(parts[i].name.replace(/^The /, ""))),   // and up again: the testaments (a shelf where it has none), under the divisions, an icon tile and the name after it
+    namesRow("part", partR, BOOK_PX, parts.map((p) => p.name.replace(/^The /, "")), pi, throughPart, null, extra > 0, (i) => TILE + TILE_GAP + w(parts[i].name.replace(/^The /, ""))),   // and up again: the shelves (the Bible one of them), under the divisions, an icon tile and the name after it
   ];
   // the hub: the room inside the inner ring, down to the bottom edge (at t = 1 the strip has no hub: its inner edge is the bottom)
   const hubPath = (() => { const c = cv.hub, [x0] = c.P(-c.reach), [x1] = c.P(c.reach); return `${c.path(c.reach, c.reach)} L ${x1.toFixed(2)} ${BH + 20} L ${x0.toFixed(2)} ${BH + 20} Z`; })();
