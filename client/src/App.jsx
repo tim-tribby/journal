@@ -9,7 +9,7 @@ import Keypad from "./Keypad.jsx";
 import Stepped from "./Stepped.jsx";
 import Dock from "./Dock.jsx";
 import { loadPlaces, savePlaces, withPlace, loadEvents, saveEvents, loadMinutes, saveMinutes } from "./Places.jsx";
-const TICK_MS = 200, REST_MS = 400, REST_SLOP = 2, FLASH_MS = 1500;   // the clock's minutes: how often a rest is credited, how long a stop takes to count as a rest, how far the scroll may drift and still be the same rest, how long a new line is lit   // the strip itself is hidden for now; the events show on the clock
+const TICK_MS = 200, REST_MS = 400, REST_SLOP = 2, FLASH_MS = 1500, FLUSH_MS = 2000;   // the clock's minutes: how often a rest is credited, how long a stop takes to count as a rest, how far the scroll may drift and still be the same rest, how long a new line is lit   // the strip itself is hidden for now; the events show on the clock
 import Clock from "./Clock.jsx";
 import Overlay from "./Overlay.jsx";
 import Hints from "./Hints.jsx";
@@ -539,18 +539,21 @@ export default function App() {
   const [minutes, setMinutes] = useState(loadMinutes);
   const minutesRef = useRef(minutes); useEffect(() => { minutesRef.current = minutes; saveMinutes(minutes); }, [minutes]);
   const [lineFlash, setLineFlash] = useState(null);           // the clock minute whose line was just made or replaced
-  const rest = useRef({ y: null, since: 0, doneKey: null, chapterKey: null, chapterSince: 0, tally: new Map() });   // tally: minute → Map(y → { dur, at, ... })
+  const rest = useRef({ y: null, since: 0, doneKey: null, chapterKey: null, chapterSince: 0, tally: new Map(), durAcc: 0, flushed: 0 });   // tally: minute → Map(y → { dur, at, ... }); durAcc: reading time on the done chapter not yet written to the events; flushed: when the growing counts were last written to state (every FLUSH_MS, not every tick: each write re-renders the app and saves to storage, which would stutter the clock's animation)
   useEffect(() => {
     const t = setInterval(() => {
       const now = Date.now(), r = rest.current, y = Math.round(scrollRef.current?.y ?? 0);
       if (document.visibilityState !== "visible") { r.y = null; r.chapterKey = null; return; }   // nothing counts while the screen is off or the app is away: the rest starts afresh on return
-      const el = (mainRef.current && domHelpers.verseAtY(mainRef.current, domHelpers.viewH() * 0.45)?.closest(".section")) ?? null;   // the nearest section to the middle, even when a heading or gap is there
+      const el = r.elY === y && r.el?.isConnected ? r.el : ((mainRef.current && domHelpers.verseAtY(mainRef.current, domHelpers.viewH() * 0.45)?.closest(".section")) ?? null);   // the nearest section to the middle, even when a heading or gap is there; the same as last tick's while the scroll stands still (the search costs a hit test of the whole page)
+      r.el = el; r.elY = y;
       const bookId = el?.dataset.book, chapter = Number(el?.dataset.chapter), b = bookId && books?.find((x) => x.id === bookId);
       // the chapter rested on, for the places and the hours' log
       const ck = b ? `${bookId}:${chapter}` : null;
       if (ck !== r.chapterKey) { r.chapterKey = ck; r.chapterSince = now; }
       else if (ck && ck !== r.doneKey && now - r.chapterSince >= 20e3) { r.doneKey = ck; arrive(bookId, chapter); }
-      else if (ck && ck === r.doneKey) setEvents((es) => { const i = es.findIndex((e) => `${e.bookId}:${e.chapter}` === ck); return i < 0 ? es : es.map((e, j) => (j === i ? { ...e, dur: (e.dur ?? 0) + TICK_MS } : e)); });
+      else if (ck && ck === r.doneKey) r.durAcc += TICK_MS;
+      const flush = now - r.flushed >= FLUSH_MS; if (flush) r.flushed = now;
+      if (flush && r.durAcc && r.doneKey) { const add = r.durAcc, key = r.doneKey; r.durAcc = 0; setEvents((es) => { const i = es.findIndex((e) => `${e.bookId}:${e.chapter}` === key); return i < 0 ? es : es.map((e, j) => (j === i ? { ...e, dur: (e.dur ?? 0) + add } : e)); }); }
       // the rest: the scroll offset standing still
       if (r.y === null || Math.abs(y - r.y) > REST_SLOP) { r.y = y; r.since = now; return; }
       if (now - r.since < REST_MS || !b) return;
@@ -559,7 +562,7 @@ export default function App() {
       for (const m of r.tally.keys()) if (m < minute - 2) r.tally.delete(m);
       // one line per chapter in the hour: its position is that of the longest rest in the chapter so far, its tick the first rest's
       const ms = minutesRef.current, same = (x) => x.bookId === bookId && x.chapter === chapter, held = ms.find((x) => same(x) && now - x.at < 3600e3);
-      if (held && (held.rest ?? held.at) === r.since) setMinutes(ms.map((x) => (x === held ? { ...x, dur: mine.dur } : x)));             // the rest that owns the line, still going
+      if (held && (held.rest ?? held.at) === r.since) { if (flush) setMinutes(ms.map((x) => (x === held ? { ...x, dur: mine.dur } : x))); }   // the rest that owns the line, still going: its count written now and then
       else if (held) { if (mine.dur > held.dur) setMinutes(ms.map((x) => (x === held ? { ...x, y: r.y, dur: mine.dur, rest: r.since } : x))); }   // a longer rest in the chapter takes the position over, quietly
       else {   // the chapter's first rest this hour: a new line, in place of any older one it had; only this flashes
         setLineFlash({ key: `m${minute}:${bookId}:${chapter}`, t: now });

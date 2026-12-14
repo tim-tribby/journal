@@ -367,14 +367,15 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   // chapter being read sits on the marker (a number centred on it, a titled chapter starting at it) with the fraction read
   // already past, and the rest follow in order either way, across the books. Each has a width: a number its slot, a titled
   // chapter its measure and a gap; `a0` is where in its width the chapter's reading point starts (a number's middle)
+  const inView = (c, a, w) => { const [x0, y0] = c.P(a), [x1, y1] = c.P(a + w); return x1 > -60 && x0 < W + 60 && Math.min(y0, y1) < BH + 40 && Math.max(y0, y1) > -40; };   // an item from arc a, w long, on curve c: any of it on the screen? (only what shows is drawn: the rows reach far past the edges, and each text drawn costs the frame)
   const slot = SLOT + (SLOT1 - SLOT) * t + gapExtra, chMark = marker(textR(chR, CH_PX)), chSlots = [], wCh = measureAt(CH_PX);
   const chW = (i) => { const c = allCh[i]; return c?.titled ? wCh(c.label) + CH_GAP + gapExtra : slot; }, chA0 = (i) => (allCh[i]?.titled ? 0 : slot / 2);
   const g0 = at && book ? chBase.get(at.bookId) + at.chapter : 0;   // the chapter being read, counted through the library from 1
   if (at && nCh) {
     let arc = -chMark - at.frac * chW(g0 - 1) - chA0(g0 - 1);
-    for (let g = g0; g <= allCh.length && arc < cv.ch.reach; g++) { chSlots.push({ ...allCh[g - 1], g, arc, w: chW(g - 1), a0: chA0(g - 1), off: cv.ch.reach + arc }); arc += chW(g - 1); }
+    for (let g = g0; g <= allCh.length && arc < cv.ch.reach; g++) { if (inView(cv.ch, arc, chW(g - 1))) chSlots.push({ ...allCh[g - 1], g, arc, w: chW(g - 1), a0: chA0(g - 1), off: cv.ch.reach + arc }); arc += chW(g - 1); }
     arc = -chMark - at.frac * chW(g0 - 1) - chA0(g0 - 1);
-    for (let g = g0 - 1; g >= 1; g--) { arc -= chW(g - 1); if (arc + chW(g - 1) < -cv.ch.reach) break; chSlots.push({ ...allCh[g - 1], g, arc, w: chW(g - 1), a0: chA0(g - 1), off: cv.ch.reach + arc }); }
+    for (let g = g0 - 1; g >= 1; g--) { arc -= chW(g - 1); if (arc + chW(g - 1) < -cv.ch.reach) break; if (inView(cv.ch, arc, chW(g - 1))) chSlots.push({ ...allCh[g - 1], g, arc, w: chW(g - 1), a0: chA0(g - 1), off: cv.ch.reach + arc }); }
   }
   // the chapter numbers run on in order to the edge: nothing is pinned at the end, so the row reads continuously
   // the names rows: the name being read starts its own fraction before the marker, and the names run on either way with a gap
@@ -384,9 +385,9 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
     const path = C(textR(r, px)), band = C(r), mark = marker(textR(r, px)), n = names.length, width = widthOf ?? ((i) => w(names[i])), nameGap = gap ?? namesGap, slots = [];
     if (show && cur >= 0 && cur < n) {
       let arc = -mark - through * width(cur);
-      for (let i = cur; i < n && arc < path.reach; i++) { slots.push({ i, name: names[i], arc, w: width(i), off: path.reach + arc }); arc += width(i) + nameGap; }
+      for (let i = cur; i < n && arc < path.reach; i++) { if (inView(path, arc, width(i))) slots.push({ i, name: names[i], arc, w: width(i), off: path.reach + arc }); arc += width(i) + nameGap; }
       arc = -mark - through * width(cur);
-      for (let i = cur - 1; i >= 0; i--) { arc -= width(i) + nameGap; if (arc + width(i) < -path.reach) break; slots.push({ i, name: names[i], arc, w: width(i), off: path.reach + arc }); }
+      for (let i = cur - 1; i >= 0; i--) { arc -= width(i) + nameGap; if (arc + width(i) < -path.reach) break; if (inView(path, arc, width(i))) slots.push({ i, name: names[i], arc, w: width(i), off: path.reach + arc }); }
     }
     return { key, path, band, slots, cur, through, n, width, gap: nameGap, go };
   };
@@ -439,12 +440,15 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
           <path d={full(cv.mid3)} className="clock-ring-edge" style={{ opacity: extra }} />
           {/* the marker: a hairline down the strip where the item being read sits, through the rows that scroll (not the tabs, which stand still) */}
           <line x1={xm} x2={xm} y1={cv.chBand.P(-cv.chBand.reach + (cv.chBand.reach + marker(chR)))[1] - pitch / 2} y2={Math.min(cv.mid3.P(-cv.mid3.reach + (cv.mid3.reach + marker(BOOK_R - pitch / 2)))[1], edge.P(-edge.reach + (edge.reach + marker(hubR + Math.min(hid, 1) * tabH + Math.max(0, hid - 1) * pitch)))[1])} className="clock-ring-mark" style={{ opacity: extra }} />
-          {chSlots.map(({ n, bookId, g, off, a0, titled, label }) => (
-            <text key={g} className={`clock-ring-ch ${titled ? "titled" : ""} ${bookId === at.bookId && n === at.chapter ? "cur" : ""}`}>
-              <textPath href="#clock-lane-ch" startOffset={(off + a0).toFixed(1)} textAnchor={titled ? "start" : "middle"}>{label}</textPath>
+          {chSlots.map(({ n, bookId, g, off, arc, a0, titled, label }) => titled ? (
+            <text key={g} className={`clock-ring-ch titled ${bookId === at.bookId && n === at.chapter ? "cur" : ""}`}>
+              <textPath href="#clock-lane-ch" startOffset={(off + a0).toFixed(1)} textAnchor="start">{label}</textPath>
             </text>
-          ))}
-          {nameRows.map((r) => r.slots.map((sl) => r.key === "recent" ? (() => {   // the recents: a tab each, set square to the row's curve, the chapter's icon with its name under it, in the design chosen (Settings: Recent tabs); the one being read marked
+          ) : (() => {   // a number: plain text set square to the curve at its middle (too short to show the curve, and text on a path costs the frame's layout)
+            const a = arc + a0, [x, y] = cv.ch.P(a), [x0, y0] = cv.ch.P(a - 1), [x1, y1] = cv.ch.P(a + 1), ang = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI;
+            return <text key={g} className={`clock-ring-ch ${bookId === at.bookId && n === at.chapter ? "cur" : ""}`} transform={`translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${ang.toFixed(2)})`} textAnchor="middle">{label}</text>;
+          })())}
+          {nameRows.map((r) => (r.key === "book" || extra > 0.02) && r.slots.map((sl) => r.key === "recent" ? (() => {   // the recents: a tab each, set square to the row's curve, the chapter's icon with its name under it, in the design chosen (Settings: Recent tabs); the one being read marked
             const a = sl.arc + sl.w / 2, [x, y] = r.band.P(a), [x0, y0] = r.band.P(a - 1), [x1, y1] = r.band.P(a + 1), ang = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI, p = lastGone[sl.i], cur = sl.i === r.cur;
             const hw = sl.w / 2, top = -tabH / 2 + TAB_IN, foot = tabH / 2, gold = "#ffe9b8", grey = "#6c7476";
             const icon = (fill, sc, dy) => <path d={ICON_PATHS[p.icon] ?? ICON_PATHS.book} transform={`translate(0 ${dy.toFixed(2)}) scale(${sc}) translate(-12 -12)`} fill="none" stroke={fill} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />;

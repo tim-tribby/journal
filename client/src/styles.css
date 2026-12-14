@@ -671,7 +671,7 @@ main.body-scroll { cursor: grab; }
 .clock-hitem .clock-label { position: absolute; bottom: calc(100% + 8px); right: 0; color: #c3cdc7; }
 .clock-hitem .clock-when { color: #8c9a94; }
 /* the chapter ring around the clock: a square hung off the screen corner, so the ring clips at the right and bottom edges */
-.clock-ring { position: absolute; right: calc(0px - var(--gap)); bottom: calc(0px - var(--gap)); width: 100vw; height: 260px; pointer-events: none; overflow: hidden; }   /* spans the screen, so the strip can open across it */
+.clock-ring { position: absolute; right: calc(0px - var(--gap)); bottom: calc(0px - var(--gap)); width: 100vw; height: 260px; pointer-events: none; overflow: hidden; will-change: transform; }   /* on a layer of its own: the page under it is not repainted as it animates */   /* spans the screen, so the strip can open across it */
 .clock-ring-band { fill: none; stroke: #303638; pointer-events: stroke; touch-action: none; }   /* the rows are thick strokes along their curves, so they bend with the strip; one colour throughout */
 .clock-ring-hub { fill: #303638; pointer-events: auto; touch-action: none; }
 .clock-ring-base { fill: #242829; pointer-events: none; }   /* the ground under the open strip, darker than its rows: the tabs' feet on the edge between */
@@ -689,6 +689,7 @@ main.body-scroll { cursor: grab; }
   transform: scale(calc(1 - 0.06 * var(--press, 0))); opacity: calc(1 - 1.5 * var(--t, 0));
 }
 .clock.opening .clock-face { pointer-events: none; }
+.clock.opening .clock-ring text { text-rendering: optimizeSpeed; }   /* while the strip opens or closes the type is set the quick way: every frame lays it out afresh */
 .clock.opening .clock-face .icon { opacity: 0; transition: none; }   /* the icon leaves the button the moment the strip starts to open: it is in flight to its tab (Clock.jsx) */
 .dock ~ .clock.opening .clock-face { opacity: 0; pointer-events: none; }   /* the dock over the strip takes its place */
 
