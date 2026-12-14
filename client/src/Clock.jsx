@@ -421,7 +421,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   const heads = at && book ? [
     { key: "ch", r: chR, aria: "Change the chapter", at: "chapter" },
     { key: "book", r: BOOK_R, aria: "Change the book", at: "book" },
-    lib ? { key: "part", r: partR, h: tabH, aria: "Change the shelf", at: "lib" } : null,
+    { key: "part", r: partR, h: tabH, aria: "Recents", at: "recent" },   // the recents row's head opens the recents pad
   ].filter(Boolean).map((h) => ({ ...h, h: h.h ?? pitch })).filter((h) => headY(h.r + h.h / 2) < edgeY - 0.5) : [];
   return (
     <div className={`clock ${stack ? "stacked" : ""} ${t > 0 ? "opening" : ""}`} style={{ "--t": t, "--press": press, "--dial-top": `${dialTop.toFixed(1)}px` }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>

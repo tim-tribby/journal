@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useDial, dialVars } from "./dial.js";
 import { Icon, iconFor, bookIcon } from "./icons.jsx";
+// the recents pad's tabs: how far back each looks, with an icon of the library's own and a name
+const SPANS = [["second", "Second", "fire", 60e3], ["hour", "Hour", "lamp", 3600e3], ["day", "Day", "sun", 24 * 3600e3], ["week", "Week", "wheat", 7 * 24 * 3600e3], ["month", "Month", "ring", 30 * 24 * 3600e3]];
+const RECENT_MAX = 12;
 import { useCurrentSection, useDivisions } from "./Keypad.jsx";
 // the divisions drawn as the spines of books on a shelf: muted bindings in the picture's tones, with a short name on each
 export const TILE_NAME = { "Pentateuch": "Law", "Historical Books": "History", "Wisdom and Poetry": "Poetry", "Major Prophets": "Prophets", "Minor Prophets": "Minor", "Gospels": "Gospels", "Acts": "Acts", "Paul's Letters": "Paul", "General Letters": "Letters", "Revelation": "Rev.",
@@ -44,12 +47,13 @@ const spineFont = (name, room) => {
   return two([`${words.slice(0, -1).join(" ")} ${h[0]}-`, h[1]]);   // "1 Thessa-" / "lonians"
 };
 
-export default function Stepped({ clockApi, api, sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter, onArrive, onWrite }) {
+export default function Stepped({ clockApi, api, events = [], sections, groups, books, mainRef, scrollRef, hidden = false, besidePad = false, showGroups = false, onSection, onChapter, onArrive, onWrite }) {
   const { divisions, libraries, bookStart } = useDivisions(books, sections);
   const cur = useCurrentSection(sections, mainRef, scrollRef);   // only to know there is a page to stand on
   const START = { level: "lib", lib: null, div: null, book: null };
   const [pick, setPick] = useState(START);                   // the path chosen so far (ids / names) and the level on show
   const [typed, setTyped] = useState(0);                     // the chapter number being typed, 0 while none is
+  const [span, setSpan] = useState("day");                   // the recents pad's tab on show: how far back it looks
   const [arrival, setArrival] = useState(null);              // the place just arrived at: its name floats down from the card to the top of the dial, then fades
   useEffect(() => { if (!arrival) return; const id = setTimeout(() => setArrival(null), 3600); return () => clearTimeout(id); }, [arrival]);
   const [open, setOpen] = useState(false);
@@ -58,7 +62,8 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   // opened from a tap on the page or the dial, at the tapped line's level: the shelves, that book's shelf (its books as spines, for a division or a book), its groups, or its chapter pad
   if (api) api.current = { open: (bookId, at = "chapter") => {
     const b = (books ?? []).find((x) => x.id === bookId), d = b && divisions.find((x) => x.books.includes(b)), l = d && libraries.find((x) => x.divisions.includes(d));
-    const level = !d || at === "lib" ? "lib" : at === "div" || at === "book" ? "div" : at === "group" && showGroups ? "group" : "chapter";   // a book asked for from the dial opens the whole shelf, every book on it to pick
+    const level = at === "recent" ? "recent" : !d || at === "lib" ? "lib" : at === "div" || at === "book" ? "div" : at === "group" && showGroups ? "group" : "chapter";   // a book asked for from the dial opens the whole shelf, every book on it to pick
+    if (level === "recent") { const now = Date.now(); setSpan((SPANS.find(([, , , ms]) => events.some((e) => now - e.at < ms)) ?? SPANS[2])[0]); }   // the recents open on the nearest tab with anything in it
     setPick(level === "lib" ? START : { level, lib: l?.id ?? null, div: level === "div" ? null : d.name, book: level === "div" || level === "book" ? null : b.id });
     setLeaving(false); setOpen(true);
   } };
@@ -113,7 +118,7 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   const lib = libraries.find((l) => l.id === pick.lib) ?? null;
   const div = divisions.find((d) => d.name === pick.div) ?? null;
   const book = books.find((b) => b.id === pick.book) ?? null;
-  const level = pick.level === "lib" || !lib ? "lib" : pick.level === "div" || !div ? "div" : (pick.level === "chapter" || pick.level === "group") && !book ? "book" : pick.level;
+  const level = pick.level === "recent" ? "recent" : pick.level === "lib" || !lib ? "lib" : pick.level === "div" || !div ? "div" : (pick.level === "chapter" || pick.level === "group") && !book ? "book" : pick.level;
 
   const goLib = (l) => { setPick(l.divisions.length === 1 ? { level: "book", lib: l.id, div: l.divisions[0].name, book: null } : { level: "div", lib: l.id, div: null, book: null }); onSection?.(bookStart.get(l.divisions[0].books[0].id) ?? 0); };   // one division only: straight to its books
   // a book picked on the shelf: the page goes to it and the pad goes away (the shelf is where the book is chosen; the chapter is picked on the page or the dial)
@@ -123,11 +128,21 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   const done = (text) => { setArrival({ text, at: Date.now() }); close(); setPick(START); };
   const goBook = (b) => { onSection?.(bookStart.get(b.id) ?? 0); if (stripOpen && !showGroups) { done(b.name); return; } setPick({ level: showGroups ? "group" : "chapter", lib: lib.id, div: div.name, book: b.id }); };
   // a level back from here (nothing at the top level): divisions to the shelves, books to the shelf's divisions (or the shelves, when it has just the one), chapters or groups to the books
-  backRef.current = level === "lib" ? null : level === "div" ? () => setPick(START) : level === "book" ? () => setPick(lib.divisions.length === 1 ? START : { level: "div", lib: lib.id, div: null, book: null }) : () => setPick({ level: "book", lib: lib.id, div: div.name, book: null });
+  backRef.current = level === "lib" ? null : level === "div" || level === "recent" ? () => setPick(START) : level === "book" ? () => setPick(lib.divisions.length === 1 ? START : { level: "div", lib: lib.id, div: null, book: null }) : () => setPick({ level: "book", lib: lib.id, div: div.name, book: null });
   const goGroup = (g) => { onSection?.(g.start); if (stripOpen) { done(g.name); return; } setPick({ ...pick, level: "chapter" }); };
 
   let keys = [];
-  if (level === "lib") {
+  if (level === "recent") {
+    // the chapters last gone to within the tab's span, newest first, one key each with the chapter's icon (its first heading's, or its group's, or its book's, as on the clock)
+    const now = Date.now(), ms = SPANS.find(([k]) => k === span)?.[3] ?? Infinity, seen = new Set(), icon = new Map();
+    for (const sec of sections) { const k = `${sec.bookId}-${sec.chapter}`; if (!icon.has(k)) icon.set(k, sec.heading ? iconFor(sec.heading) : sec.groupName && sec.firstOfGroup ? iconFor(sec.groupName) : bookIcon(sec.bookId)); }
+    for (const e of [...events].sort((a, b) => b.at - a.at)) {
+      if (now - e.at >= ms || keys.length >= RECENT_MAX) break;
+      const k = `${e.bookId}-${e.chapter}`; if (seen.has(k) || !icon.has(k)) continue; seen.add(k);
+      const name = (books ?? []).find((b) => b.id === e.bookId)?.name ?? e.bookName, label = `${name} ${e.chapter}`;
+      keys.push({ key: k, icon: icon.get(k), label, go: () => { onChapter?.(e.bookId, e.chapter); onArrive?.(e.bookId, e.chapter); done(label); } });
+    }
+  } else if (level === "lib") {
     keys = libraries.map((l, i) => ({ key: l.id, icon: l.icon, label: l.name.replace(/^The /, ""), tile: ROOT_COLOR[i % ROOT_COLOR.length], hero: i === 0, count: l.divisions.reduce((n, d) => n + d.books.length, 0), go: () => goLib(l) }));   // the shelves: big bright tiles, the first across the whole card, each with its icon, name and the count of its books
   } else if (level === "div") {
     keys = [];   // the shelf: every book of the shelf as a spine, stacked in columns, each group of books (a division) in a colour of its own; a tap on a spine goes to that book and the pad goes away (see below)
@@ -164,7 +179,7 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
   return (<>
     {/* where we are going, floating above the card's top right corner, outside it: it fills in as the levels are picked through */}
     <div className={`steps-where-to ${level === "lib" ? "ask" : ""} ${leaving ? "leaving" : ""} ${shelf ? "tall" : ""}`} style={dv} aria-live="polite">
-      {level === "lib" ? "Where to?" : level === "div" ? <>{(lib?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "book" ? <>{(div?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "group" ? <>{book?.name} <i>›</i></> : <>{book?.name} {typed ? <b>{typed}</b> : <i>…</i>}</>}
+      {level === "lib" ? "Where to?" : level === "recent" ? "Recents" : level === "div" ? <>{(lib?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "book" ? <>{(div?.name ?? "").replace(/^The /, "")} <i>›</i></> : level === "group" ? <>{book?.name} <i>›</i></> : <>{book?.name} {typed ? <b>{typed}</b> : <i>…</i>}</>}
     </div>
     <div ref={rootRef} className={`keys steps ${besidePad ? "beside-pad" : ""} ${leaving ? "leaving" : ""} ${shelf ? "tall" : ""}`} style={dv}
       onPointerDown={swipeDown} onPointerMove={swipeMove} onPointerUp={(e) => swipeUp(e, false)} onPointerCancel={(e) => swipeUp(e, true)}
@@ -184,6 +199,21 @@ export default function Stepped({ clockApi, api, sections, groups, books, mainRe
               </div>
             </div>
           ))}
+        </div>
+      ) : level === "recent" ? (
+        <div key={level} ref={gridRef} className={`steps-recent-wrap ${backing ? "back" : ""}`} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setBacking(false); }}>
+          <div className="steps-tabs" role="tablist" aria-label="How far back">
+            {SPANS.map(([k, name, ic]) => (
+              <button key={k} type="button" role="tab" aria-selected={k === span} className={`steps-tab ${k === span ? "cur" : ""}`} onClick={() => setSpan(k)}><Icon name={ic} /><small>{name}</small></button>
+            ))}
+          </div>
+          {keys.length ? (
+            <div className="steps-grid steps-recent">
+              {keys.map((k) => (
+                <button key={k.key} type="button" className="key" aria-label={k.label} onClick={k.go}><Icon name={k.icon} /><small>{k.label}</small></button>
+              ))}
+            </div>
+          ) : <div className="steps-empty">Nothing gone to in the last {span}</div>}
         </div>
       ) : (
       <div key={level} ref={gridRef} className={`steps-grid steps-${level} ${level === "lib" ? "steps-root" : ""} ${keys.length > 12 ? "cols4" : ""} ${backing ? "back" : ""}`} onAnimationEnd={(e) => { if (e.target === e.currentTarget) setBacking(false); }}>
