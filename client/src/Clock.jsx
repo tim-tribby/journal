@@ -39,7 +39,7 @@ import { useDivisions } from "./Keypad.jsx";
 
 const RING = true;                                            // the rings of chapters and books around the clock
 const HOURS = false;                                          // the hour lines are off for now; set true to bring them back
-const SLOT = 18, SLOT1 = 21, CH_GAP = 16;                     // arc length per chapter number in the rings, and in the strip; the room after a titled chapter
+const SLOT = 18, SLOT1 = 17, CH_GAP = 12;                     // arc length per chapter number in the rings, and in the strip; the room after a titled chapter
 const BOOK_R = 66, ROW = 22, ROW1 = 33.4;                     // the books ring's centreline, from the clock's centre; a row's height in the rings, and in the strip (a little taller)
 // the rows sit a row apart: at t the pitch is ROW + (ROW1 − ROW)·t; the books are the rings' inner ring at BOOK_R, and the chapters at
 // BOOK_R + pitch beyond them (in the Bible their numbers alone; on the other shelves each chapter's number and its title together,
