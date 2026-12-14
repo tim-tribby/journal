@@ -4,7 +4,14 @@ import { useEffect, useState } from "react";
 // sheet of toggles. Settings persist in localStorage under "gospels.settings".
 
 const KEY = "gospels.settings";
-const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons", keysGroups: false, keysStepped: false, tapsToKeypad: false, peekKeepBand: true, chestsStyle: "cards" };
+const DEFAULTS = { byChapter: false, bodyScroll: false, skipCards: false, peekFromTop: false, bookLayout: "flow", verseNumbers: false, dialLock: false, bottomView: "buttons", keysGroups: false, keysStepped: false, tapsToKeypad: false, peekKeepBand: true, chestsStyle: "cards", tabDesign: "shoulders" };
+
+export const TAB_DESIGNS = [   // the shelf tabs along the bottom of the open dial strip (Clock.jsx): their looks
+  { id: "shoulders", name: "Blocks", hint: "A coloured block each with rounded shoulders, its foot on the strip's edge; the current one full, the rest faded." },
+  { id: "pills", name: "Pills", hint: "A pill each: the current one filled in its colour, the rest outlined." },
+  { id: "underline", name: "Icons", hint: "The icons alone in their colours, a bar under the current one along the edge." },
+  { id: "folders", name: "Folders", hint: "File-folder tabs with sloping sides, the current one in front and brighter." },
+];
 
 export const BOTTOM_VIEWS = [
   { id: "buttons", name: "Buttons", hint: "Rows of buttons: chapter digits, sections, books, divisions and the shelves of the library. The lit ones are where you are." },
@@ -119,6 +126,15 @@ export default function Settings({ settings, onChange, onResetSticky, onChests }
               onClick={() => toggle("keysStepped")}>
               <i />
             </button>
+          </label>}
+          {settings.bottomView === "buttons" && settings.keysStepped && <label className="settings-row">
+            <span>
+              <b>Shelf tabs</b>
+              <small>{TAB_DESIGNS.find((l) => l.id === settings.tabDesign)?.hint}</small>
+            </span>
+            <select className="select" value={settings.tabDesign} onChange={(e) => set("tabDesign", e.target.value)}>
+              {TAB_DESIGNS.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
           </label>}
           {settings.bottomView === "buttons" && <label className="settings-row">
             <span>
