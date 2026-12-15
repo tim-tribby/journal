@@ -76,7 +76,7 @@ const Blurb = ({ sec, nums, style }) => {
 const ABBR = { genesis: "Gen", exodus: "Exo", leviticus: "Lev", numbers: "Num", deuteronomy: "Deu", joshua: "Jos", judges: "Jdg", ruth: "Rut", "1samuel": "1Sa", "2samuel": "2Sa", "1kings": "1Ki", "2kings": "2Ki", "1chronicles": "1Ch", "2chronicles": "2Ch", ezra: "Ezr", nehemiah: "Neh", esther: "Est", job: "Job", psalms: "Psa", proverbs: "Pro", ecclesiastes: "Ecc", songofsolomon: "Sng", isaiah: "Isa", jeremiah: "Jer", lamentations: "Lam", ezekiel: "Ezk", daniel: "Dan", hosea: "Hos", joel: "Jol", amos: "Amo", obadiah: "Oba", jonah: "Jon", micah: "Mic", nahum: "Nah", habakkuk: "Hab", zephaniah: "Zep", haggai: "Hag", zechariah: "Zec", malachi: "Mal", matthew: "Mat", mark: "Mrk", luke: "Luk", john: "Jhn", acts: "Act", romans: "Rom", "1corinthians": "1Co", "2corinthians": "2Co", galatians: "Gal", ephesians: "Eph", philippians: "Php", colossians: "Col", "1thessalonians": "1Th", "2thessalonians": "2Th", "1timothy": "1Ti", "2timothy": "2Ti", titus: "Tit", philemon: "Phm", hebrews: "Heb", james: "Jas", "1peter": "1Pe", "2peter": "2Pe", "1john": "1Jn", "2john": "2Jn", "3john": "3Jn", jude: "Jud", revelation: "Rev" };
 
 export default function Peek({ peek, keepBand = false, verseNumbers = false, sections, groups: groups0, books, skipCards = false, skipAll = false, bookLayout = "flow", onPick, onPickBook, onExit, onBack, onScrollBy, onDragX, onDragXEnd }) {
-  const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll = 0, leaving = false, leave = 0, picked = null, topMode = null, stackBottom = 0 } = peek;
+  const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll: scroll0 = 0, photo = false, lift = 0, leaving = false, leave = 0, picked = null, topMode = null, stackBottom = 0 } = peek;
   const vw = window.innerWidth, vh = viewH();
   const B = breakpoints(vw, skipCards, skipAll);
   const real = stageOf(dx, vw, skipCards, skipAll);
@@ -89,6 +89,7 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
   const plain = !skipCards && !skipAll;
   const s = skipAll ? real + 2 : skipCards ? real + 1 : real <= 1 ? real : 1 + 2 * (real - 1);
   const reveal = clamp01(real);
+  const scroll = scroll0 + lift * ease(reveal);   // a photo begun on is carried fully into view (App.jsx peekFields)
   const dishP = ease(clamp01((real - 0.15) / 0.7));   // a recipe's icon on the cards: the page's line drawing, filling with colour as the swipe opens the cards
   const t12 = plain ? ease(real - 1) : ease(s - 1), t23 = plain ? ease(real - 1) : ease(s - 2);
   const over = 0;
@@ -402,7 +403,7 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
       <div className="peek-bg" style={{ opacity: reveal * (1 - out) }} />
       <div className="peek-layer" ref={aboveRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, stackBottom)}px 0 ${Math.max(0, vh - Math.max(winTop, stackBottom))}px 0)` }} />
       <div className="peek-layer" ref={belowRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, winBottom)}px 0 0 0)` }} />
-      {(keepBand || s < 2) && <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: `inset(${Math.max(winTop, stackBottom)}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />}
+      {(keepBand || s < 2) && <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: photo ? `inset(${winTop}px 0 ${Math.max(0, vh - winBottom)}px 0)` : `inset(${Math.max(winTop, stackBottom)}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />}
 
       {/* stage 1: cards */}
       {cardHeaders.map(({ g, b }) => (

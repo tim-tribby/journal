@@ -648,7 +648,7 @@ export default function App() {
     const pR = p.getBoundingClientRect();
     const lh = parseFloat(getComputedStyle(p).lineHeight) || 33;
     const lines = Math.max(1, Math.round(pR.height / lh));
-    let winTop, winBottom;
+    let winTop, winBottom, photo = false, lift = 0;
     if (topMode) {
       // include the line that is partly under the stack; the band is clipped at the stack's edge
       const k0 = Math.max(0, Math.floor((topMode.stackBottom - pR.top) / lh));
@@ -664,10 +664,18 @@ export default function App() {
       winBottom = pR.top + k1 * lh;
       // begun on the section's picture (a recipe's dish): the band is the picture, so it stays where it is as the page slides away, under its card's title
       const img = opts.index == null ? secEl.querySelector("figure.dish img") : null, iR = img?.getBoundingClientRect();
-      if (iR && iR.height && pt.y >= iR.top - 6 && pt.y < pR.top) { winTop = Math.round(iR.top); winBottom = Math.round(iR.bottom); }
+      if (iR && iR.height && pt.y >= iR.top - 6 && pt.y < pR.top) {
+        winTop = Math.round(iR.top); winBottom = Math.round(iR.bottom); photo = true;
+        // the whole photo, never cropped: if part of it is under the pinned headings or off the screen, the stage carries it into full view as the page slides away, just under the pinned headings (where its own title stays pinned when the page comes back)
+        // when the recipe's title is the pinned one, the photo goes where it sits with its title exactly in that pinned row (so the title stays pinned, not
+        // pushed under the headings or swapped for the previous recipe's); else just under the headings
+        const gl = secEl.querySelector(".group-label.titled"), slot = pinned?.group && pinned.group.index === index ? pinned.group : null;
+        const minTop = Math.max((pinned?.bottom ?? 0) + 2, slot && gl ? slot.top + (iR.top - gl.getBoundingClientRect().top) : (pinned?.bottom ?? 0) + 8), maxBottom = viewH() - 16;
+        lift = iR.top < minTop ? minTop - iR.top : iR.bottom > maxBottom ? Math.max(minTop - iR.top, maxBottom - iR.bottom) : 0;
+      }
     }
     return { index, dx: 0, y: pt.y, mainRect: { left: m.left, width: m.width }, winTop, winBottom, textLeft: pR.left, textWidth: pR.width, released: false, topMode,
-      stackBottom: pinned?.bottom ?? 0, skip: !!opts.skip, skipAll: !!opts.skipAll };
+      stackBottom: pinned?.bottom ?? 0, skip: !!opts.skip, skipAll: !!opts.skipAll, photo, lift };
   };
   const startPeek = (pt, anywhere = false, opts = {}) => {
     const f = peekFields(pt, anywhere, opts);
@@ -789,7 +797,7 @@ export default function App() {
     const el = main().querySelector(`.section[data-index="${i}"]`);
     // the card come from (the band of the page's own lines): the page comes back where the band now is, moved as far as the stage
     // was scrolled, so the lines under the finger do not jump; not from the pinned stack, which does not scroll
-    if (peek && i === peek.index && !peek.topMode) { leavePeek(null, 0, { kind: "section", index: i }, false); scrollRef.current.scrollTo?.(scrollRef.current.y - (peek.scroll ?? 0)); return; }
+    if (peek && i === peek.index && !peek.topMode) { leavePeek(null, 0, { kind: "section", index: i }, false); scrollRef.current.scrollTo?.(scrollRef.current.y - (peek.scroll ?? 0) - (peek.lift ?? 0) * Math.min(1, stageOf(peek.dx, window.innerWidth))); return; }
     // from the cards: the picked card stays frozen and the page fades up under it, its heading centred on the card's head (32px below the card's top);
     // only the blurb's trailing dots give way to the text. From the grid the page slides in from the right as before
     const onCards = !!peek && !peek.skipAll && !peek.skip && !settings.skipCards && stageOf(peek.dx, window.innerWidth) < 1.5;
