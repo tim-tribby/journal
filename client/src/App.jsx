@@ -159,7 +159,7 @@ const Section = memo(function Section({ s, i, parts, holeRef, holeOffset, holeNo
       {s.heading && <h3><Icon name={iconFor(s.heading)} />{s.heading}</h3>}
       {/* a recipe's ingredients and steps are rows inside the paragraph, inside their verse, so the paragraph stays where the text is, the full column wide:
           the peek, the focus and the break-apart all measure it. (Search reads the sentence the rows came from, on the server.) */}
-      <p className={s.verses.some((v) => v.items) ? "rows ingredients" : s.verses.some((v) => v.steps) ? "rows steps" : s.verses.some((v) => v.lead) ? "lead" : undefined}>
+      <p className={s.verses.some((v) => v.items) ? "rows ingredients" : s.verses.some((v) => v.steps) ? "rows method" : s.verses.some((v) => v.lead) ? "lead" : undefined}>
         {s.verses.map((v) => (
           <Fragment key={v.verse}>
           <span className="verse" id={`v-${v.ref}`} data-ref={v.ref}>

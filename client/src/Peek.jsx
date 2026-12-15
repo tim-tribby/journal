@@ -131,11 +131,25 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
       wrap.style.setProperty("--pl", cs.paddingLeft); wrap.style.setProperty("--pr", cs.paddingRight);
       for (const el of visible) {
         const c = el.cloneNode(true); c.removeAttribute("id"); c.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+        // a copied photo is drawn in the same frame as the copy: not lazy (a lazy image in a layer can wait for its own load check) and decoded
+        // with the frame rather than after it, which left the photo blank for a frame or two as the swipe began, a flicker
+        c.querySelectorAll("img").forEach((im) => { im.removeAttribute("loading"); im.decoding = "sync"; });
         c.style.top = `${el.getBoundingClientRect().top}px`; wrap.appendChild(c);
       }
       return wrap;
     };
     const wraps = [aboveRef, bandRef, belowRef].map((ref) => { if (!ref.current) return null; const w = build(); ref.current.replaceChildren(w); return w; });
+    // a band begun on a photo holds the photo alone, placed where it was when the finger came down: the page can still be moving under the
+    // touch (a scroll coasting, a late reflow) as the copy is taken, and a whole copy would then slip inside the band, the text above the
+    // photo showing through it for a frame or two (a flicker)
+    const im = photo && bandRef.current ? main.querySelector(`.section[data-index="${index}"] figure.dish img`) : null;
+    if (im) {
+      const fig = document.createElement("figure"); fig.className = "dish";
+      const r = im.getBoundingClientRect();
+      Object.assign(fig.style, { position: "absolute", margin: "0", left: `${r.left}px`, top: `${winTop}px`, width: `${r.width}px`, height: `${winBottom - winTop}px` });
+      const c = im.cloneNode(); c.removeAttribute("loading"); c.decoding = "sync"; Object.assign(c.style, { width: "100%", height: "100%", aspectRatio: "auto" });
+      fig.appendChild(c); bandRef.current.replaceChildren(fig); wraps[1] = null;
+    }
     // a section whose first line's top margin collapses through it on the page (a book's first chapter, under its shelf's and book's names) would
     // sit that margin lower in its clone, which is positioned on its own: each clone is set so its first child is where the page's is
     const w0 = wraps.find(Boolean);
