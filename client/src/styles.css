@@ -1,5 +1,9 @@
 * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-html, body { margin: 0; background: #2b3031; color: #e2e2e2; }
+/* the ground: the grey under a page that is mostly text (the Bible, the journal, articles), black under one that is mostly pictures and lists (a
+   recipe), measured from what is on the screen (App.jsx), easing from one to the other */
+@property --ground { syntax: "<color>"; inherits: true; initial-value: #2b3031; }
+:root { --ground: #2b3031; transition: --ground 0.6s ease; }
+html, body { margin: 0; background: var(--ground); color: #e2e2e2; }
 body {
   font-family: "Fraunces", Georgia, serif;
   font-size: 19px;
@@ -106,7 +110,7 @@ main { padding-top: calc(env(safe-area-inset-top, 0px) + 28px); padding-bottom: 
 .statusbar-shield {
   position: absolute; top: 0; left: 0; right: 0; z-index: 10;
   height: env(safe-area-inset-top, 0px);
-  background: #2b3031;
+  background: var(--ground);
   pointer-events: none;
 }
 
@@ -276,7 +280,7 @@ main.peeking { opacity: 0; }
 .peek { position: absolute; inset: 0; z-index: 25; overflow: hidden; touch-action: none; }
 .peek.scrollable { cursor: grab; }
 .peek.leaving, .peek.leaving * { pointer-events: none !important; }
-.peek-bg { position: absolute; inset: 0; background: #2b3031; pointer-events: none; }   /* the document's grey, not black */
+.peek-bg { position: absolute; inset: 0; background: var(--ground); pointer-events: none; }   /* the document's grey, not black */
 .peek ~ .clock, .peek ~ .dial, .peek ~ .steps-open, .peek ~ .keys.steps, .peek ~ .steps-where-to { z-index: 26; }   /* the clock, the dial and the plus stay in view over the peek, and the pad the plus opens comes up over it */
 .peek-layer { position: absolute; inset: 0; will-change: transform, opacity; pointer-events: none; }
 .peek-doc { position: absolute; top: 0; }
@@ -438,11 +442,11 @@ main.body-scroll { cursor: grab; }
 .peek-card-head { position: absolute; left: 0; right: 0; bottom: calc(100% - 50px); display: flow-root; margin: 0; pointer-events: none; white-space: nowrap; }   /* placed in layout (no transform: a fractional transform rasters differently from the page) with its bottom 50px under the card's top */
 .peek-card-head .group-label { margin-top: 0; }
 .peek-card-head + i { position: absolute; top: 50px; left: 0; right: 0; margin: 0; }   /* the text starts exactly 50px under the card's top, anchored like the head: no flow, no padding, nothing an engine centres or collapses */
-.peek-card.picked .peek-card-head, .peek-card.picked i { background: #2b3031; }   /* the picked card hides the page under its own head and text until it is placed; a cut then, not a crossfade */   /* the text starts 50px under the card's top (8px of padding and this), the head being out of the flow */
+.peek-card.picked .peek-card-head, .peek-card.picked i { background: var(--ground); }   /* the picked card hides the page under its own head and text until it is placed; a cut then, not a crossfade */   /* the text starts 50px under the card's top (8px of padding and this), the head being out of the flow */
 .peek-card-head h2, .peek-card-head h3, .peek-card-head .group-label { overflow: hidden; text-overflow: ellipsis; }
 .peek-card .peek-item-head .group-label { margin: 0; min-width: 0; }   /* the current card's label (the band's), centred in its row */   /* a titled chapter's heading on a card: the document's own, colour and all */
 .peek-card .group-label-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sticky-backdrop { position: absolute; top: 0; left: 0; right: 0; height: var(--stack-bottom, 0px); background: #2b3031; }
+.sticky-backdrop { position: absolute; top: 0; left: 0; right: 0; height: var(--stack-bottom, 0px); background: var(--ground); }
 .sticky.empty .sticky-backdrop { height: var(--sat); }
 .sticky-slot { position: absolute; left: 0; right: 0; overflow: hidden; visibility: hidden; }
 .sticky-clone { position: absolute; top: 0; margin: 0; }
@@ -484,7 +488,7 @@ main.body-scroll { cursor: grab; }
 
 /* ---- press spotlight: an opaque cover over the page (the page is untouched) ---- */
 .spotcover {
-  position: absolute; inset: 0; z-index: 9; background: #2b3031; opacity: 0; pointer-events: none;
+  position: absolute; inset: 0; z-index: 9; background: var(--ground); opacity: 0; pointer-events: none;
   transition: opacity 0.16s ease; overflow: hidden;
 }
 .spotcover.on { opacity: 1; pointer-events: auto; touch-action: none; }
@@ -526,7 +530,7 @@ main.body-scroll { cursor: grab; }
 
 /* ---- breakout (leftward drag): section spreads into verses / phrases / words ---- */
 .breakout { position: absolute; inset: 0; z-index: 25; overflow: hidden; touch-action: none; }
-.bk-bg { position: absolute; inset: 0; background: #2b3031; pointer-events: none; opacity: 0; }
+.bk-bg { position: absolute; inset: 0; background: var(--ground); pointer-events: none; opacity: 0; }
 .bk-origins, .bk-pieces { position: absolute; inset: 0; pointer-events: none; will-change: transform; }
 .bk-frag, .bk-piece { position: absolute; white-space: pre; font: inherit; color: #e2e2e2; will-change: transform; }
 .bk-col { position: absolute; top: 0; will-change: transform; font: inherit; color: #e2e2e2; --t01: 0; }
@@ -546,7 +550,7 @@ main.body-scroll { cursor: grab; }
 
 /* ---- the dial: where the passage being read sits (chapter · group · book). Tap: opens into a strip. Pull its top edge down: closes. ---- */
 .dial { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; z-index: 15; pointer-events: none; overflow: hidden; font: inherit; display: block; }
-.dial-disc { fill: #2b3031; pointer-events: none; cursor: pointer; touch-action: none; }   /* pointer-events is set per shape by the component */
+.dial-disc { fill: var(--ground); pointer-events: none; cursor: pointer; touch-action: none; }   /* pointer-events is set per shape by the component */
 .dial-strip-hit { fill: transparent; pointer-events: none; cursor: grab; touch-action: none; }
 .dial-marker { stroke: rgba(255, 233, 184, 0.35); stroke-width: 1; }
 .dial-text .cur { fill: #ffe9b8; }
@@ -957,7 +961,7 @@ main.body-scroll { cursor: grab; }
 }
 .steps-write .icon { width: 15px; height: 15px; }
 .steps-write:active { background: rgba(255, 233, 184, 0.14); color: #ffe9b8; }
-.write { position: absolute; inset: 0; z-index: 44; background: #2b3031; display: flex; flex-direction: column; }
+.write { position: absolute; inset: 0; z-index: 44; background: var(--ground); display: flex; flex-direction: column; }
 .write-head { flex: none; margin: 0; padding: calc(env(safe-area-inset-top, 0px) + 28px) 20px 0; }   /* the entry's heading, where and as the document puts it */
 .write-head .group-label { margin: 0 0 14px; }
 .write-error { flex: none; padding: 0 20px 6px; color: #ffb4a8; font: 400 13px/1.4 "Inter", system-ui, sans-serif; }

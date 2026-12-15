@@ -140,7 +140,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
     return () => { if (scrollRef) scrollRef.current.onScrollRing = null; cancelAnimationFrame(raf); };
   }, [mainRef, scrollRef, books]);
   // every chapter of every book in the library's order, and where each book's run starts in it
-  const { allCh, chBase } = useMemo(() => { const allCh = [], chBase = new Map(); for (const b of books ?? []) { chBase.set(b.id, allCh.length); const titled = !!b.library && b.library.id !== "bible"; b.chapters.forEach((c, i) => allCh.push({ bookId: b.id, n: i + 1, titled, label: titled ? (b.chapters.length > 1 ? `${i + 1} ${c.title ?? ""}`.trim() : c.title ?? String(i + 1)) : String(i + 1) })); } return { allCh, chBase }; }, [books]);
+  const { allCh, chBase } = useMemo(() => { const allCh = [], chBase = new Map(); for (const b of books ?? []) { chBase.set(b.id, allCh.length); const titled = !!b.library && b.library.id !== "bible"; b.chapters.forEach((c, i) => allCh.push({ bookId: b.id, n: i + 1, titled, label: titled ? (b.library.id === "books" && b.chapters.length > 1 ? `${i + 1} ${c.title ?? ""}`.trim() : c.title ?? String(i + 1)) : String(i + 1) })); } return { allCh, chBase }; }, [books]);
   const [now, setNow] = useState(Date.now);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 10e3); return () => clearInterval(t); }, []);
   // the shape: t from 0 (rings) to 1 (strip across the bottom), press (the finger on the rings), zoom (the strip's size)
@@ -265,6 +265,9 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   const touch = useRef(null), hide = useRef(0);
   // the paths gone, newest first, one per chapter, each with its icon: a swipe up on the button runs back through the older ones, a swipe down forward through the newer
   const chapterIcon = useMemo(() => { const icon = new Map(); for (const sec of sections) { const k = `${sec.bookId}-${sec.chapter}`; if (!icon.has(k)) icon.set(k, sec.heading ? iconFor(sec.heading) : sec.groupName && sec.firstOfGroup ? iconFor(sec.groupName) : bookIcon(sec.bookId)); } return icon; }, [sections]);   // a chapter's icon: its first heading's, or its group's, or its book's; the face and the recents show the same
+  // a chapter's name where it is shown on its own: a titled one (a recipe, a journal entry, an article) by its title, a Bible chapter or a book's by its book and number
+  const chTitle = useMemo(() => { const m = new Map(); for (const b of books ?? []) if (b.library && b.library.id !== "bible" && b.library.id !== "books") for (const c of b.chapters) if (c.title) m.set(`${b.id}-${c.chapter}`, c.title); return m; }, [books]);
+  const nm = (bookId, name, chapter) => chTitle.get(`${bookId}-${chapter}`) ?? `${name} ${chapter}`;
   const chapterDish = useMemo(() => { const m = new Map(); for (const sec of sections) if (sec.dish) m.set(`${sec.bookId}-${sec.chapter}`, sec.dish); return m; }, [sections]);   // a recipe's dish, for its tab's coloured icon
   const recentPaths = useMemo(() => {
     const icon = chapterIcon;
@@ -454,7 +457,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
             const hw = sl.w / 2, top = -tabH / 2 + TAB_IN, foot = tabH / 2, gold = "#ffe9b8", grey = "#6c7476";
             // a recipe's tab carries its dish's icon in colour, a touch larger than the line icons (its square is its ground), the current one at full strength, the rest a little dimmed
             const icon = (fill, sc, dy) => p.dish ? <g transform={`translate(0 ${dy.toFixed(2)}) scale(${(sc * 28 / 60).toFixed(4)}) translate(-30 -30)`} opacity={cur ? 1 : 0.8}><DishGlyph id={p.dish} /></g> : <path d={ICON_PATHS[p.icon] ?? ICON_PATHS.book} transform={`translate(0 ${dy.toFixed(2)}) scale(${sc}) translate(-12 -12)`} fill="none" stroke={fill} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />;
-            const label = fitName(`${p.name} ${p.chapter}`, sl.w - 4), name = (fill, dy) => <text x="0" y={dy.toFixed(2)} textAnchor="middle" fontSize={TAB_NAME_PX} fontWeight={cur ? 600 : 500} fill={fill} style={{ fontFamily: '"Inter", system-ui, sans-serif', letterSpacing: "0.01em" }}>{label}</text>;
+            const label = fitName(nm(p.bookId, p.name, p.chapter), sl.w - 4), name = (fill, dy) => <text x="0" y={dy.toFixed(2)} textAnchor="middle" fontSize={TAB_NAME_PX} fontWeight={cur ? 600 : 500} fill={fill} style={{ fontFamily: '"Inter", system-ui, sans-serif', letterSpacing: "0.01em" }}>{label}</text>;
             let body;
             if (tabDesign === "pills") {   // a pill about the icon, the current one filled, the rest outlined; the name under
               const h = 22, cy = top + 2 + h / 2;
@@ -507,7 +510,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
       <div className="clock-stack">
         {list.map((p, i) => { const k = keyOf(p); return (
           <div key={k} data-key={k} className={`clock-item ${active === k ? "active" : ""}`} style={{ "--i": i }}>
-            <span className="clock-label">{p.bookName} {p.chapter}</span>
+            <span className="clock-label">{nm(p.bookId, p.bookName, p.chapter)}</span>
             <span className="clock-line" style={{ opacity: 0.12 + 0.88 * Math.pow(1 - (now - p.at) / H, 2) }} />   {/* the same gold, dimming with age, as its mark on the face */}
           </div>
         ); })}
@@ -515,17 +518,17 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
       <div className="clock-hours">
         {hours.map((p, i) => { const t = new Date(p.hour * H); return (
           <div key={p.key} data-key={p.key} className={`clock-hitem ${active === p.key ? "active" : ""}`} style={{ "--i": i }}>
-            <span className="clock-label"><span className="clock-when">{t.getHours() % 12 || 12}{t.getHours() < 12 ? "am" : "pm"}</span> {p.bookName} {p.chapter}</span>
+            <span className="clock-label"><span className="clock-when">{t.getHours() % 12 || 12}{t.getHours() < 12 ? "am" : "pm"}</span> {nm(p.bookId, p.bookName, p.chapter)}</span>
             <span className="clock-vline" />
           </div>
         ); })}
       </div>
-      {liftPath && <div className="clock-peek" aria-live="polite">{liftPath.name} {liftPath.chapter}</div>}
+      {liftPath && <div className="clock-peek" aria-live="polite">{nm(liftPath.bookId, liftPath.name, liftPath.chapter)}</div>}
       <button type="button" className={`clock-face ${lift && !lift.settle ? "lifting" : ""} ${lift?.settle ? "settle" : ""}`} aria-label="Current: tap for the chapters most gone to, swipe up for the paths before">
         <div className="clock-face-col" style={{ transform: liftPx ? `translateY(${(-liftPx).toFixed(1)}px)` : undefined }}>
-          <span className="clock-disc"><span className="clock-face-ring" aria-hidden="true" />{faceDish ? <DishIcon id={faceDish} p={1} size={34} /> : <Icon name={faceIcon} />}{book && at && <span className="clock-disc-name">{book.name} {at.chapter}</span>}</span>
-          {liftCol.below.map((p, i) => <span key={p.key} className="clock-disc" style={{ top: `${(i + 1) * LIFT_PITCH}px` }}><span className="clock-face-ring" aria-hidden="true" />{p.dish ? <DishIcon id={p.dish} p={1} size={34} /> : <Icon name={p.icon} />}<span className="clock-disc-name">{p.name} {p.chapter}</span></span>)}
-          {liftCol.above.map((p, i) => <span key={p.key} className="clock-disc" style={{ top: `${-(i + 1) * LIFT_PITCH}px` }}><span className="clock-face-ring" aria-hidden="true" />{p.dish ? <DishIcon id={p.dish} p={1} size={34} /> : <Icon name={p.icon} />}<span className="clock-disc-name">{p.name} {p.chapter}</span></span>)}
+          <span className="clock-disc"><span className="clock-face-ring" aria-hidden="true" />{faceDish ? <DishIcon id={faceDish} p={1} size={34} /> : <Icon name={faceIcon} />}{book && at && <span className="clock-disc-name">{nm(at.bookId, book.name, at.chapter)}</span>}</span>
+          {liftCol.below.map((p, i) => <span key={p.key} className="clock-disc" style={{ top: `${(i + 1) * LIFT_PITCH}px` }}><span className="clock-face-ring" aria-hidden="true" />{p.dish ? <DishIcon id={p.dish} p={1} size={34} /> : <Icon name={p.icon} />}<span className="clock-disc-name">{nm(p.bookId, p.name, p.chapter)}</span></span>)}
+          {liftCol.above.map((p, i) => <span key={p.key} className="clock-disc" style={{ top: `${-(i + 1) * LIFT_PITCH}px` }}><span className="clock-face-ring" aria-hidden="true" />{p.dish ? <DishIcon id={p.dish} p={1} size={34} /> : <Icon name={p.icon} />}<span className="clock-disc-name">{nm(p.bookId, p.name, p.chapter)}</span></span>)}
         </div>
         {stack && <svg className="clock-dial" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
           {recent.map((p) => { const m = new Date(p.at), deg = (m.getMinutes() + m.getSeconds() / 60) * 6; return (

@@ -57,7 +57,7 @@ const sectionTitle = (s) => s.heading ?? s.chapterTitle ?? `${s.bookName} ${s.ch
 // (a recipe's icon rides in it, its colour coming in as the swipe goes on: `p` from the line drawing to the full icon)
 const PageHead = ({ sec, p = 0, style }) => (
   <span className="section peek-card-head" style={style}>
-    {sec.chapterTitle && <div className="group-label titled"><span className="chapter-num">{sec.chapter}</span>{sec.dish && <DishIcon id={sec.dish} p={p} size={26} />}{sec.chapterTitle}</div>}
+    {sec.chapterTitle && <div className="group-label titled">{sec.library === "books" && <span className="chapter-num">{sec.chapter}</span>}{sec.dish && <DishIcon id={sec.dish} p={p} size={26} />}{sec.chapterTitle}</div>}
     {sec.num != null && !sec.chapterTitle && <h2>{sec.num}</h2>}
     {sec.heading && <h3><Icon name={iconFor(sec.heading)} />{sec.heading}</h3>}
   </span>
@@ -452,7 +452,7 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
             {isCur
               ? <span className="peek-item-head" style={{ height: Math.min(b.h, 40) }}>
                   {sec.chapterTitle
-                    ? <span className="group-label titled" style={{ maxWidth: Math.max(0, b.w - 14) }}><span className="chapter-num">{sec.chapter}</span>{sec.dish && <DishIcon id={sec.dish} p={dishP} size={26} />}<span className="group-label-text">{sec.chapterTitle}</span></span>   /* a titled chapter's heading, just as the document draws it */
+                    ? <span className="group-label titled" style={{ maxWidth: Math.max(0, b.w - 14) }}>{sec.library === "books" && <span className="chapter-num">{sec.chapter}</span>}{sec.dish && <DishIcon id={sec.dish} p={dishP} size={26} />}<span className="group-label-text">{sec.chapterTitle}</span></span>   /* a titled chapter's heading, just as the document draws it */
                     : <><Mark sec={sec} /><b style={{ maxWidth: Math.max(0, b.w - 44) }}>{sectionTitle(sec)}</b></>}
                 </span>
               /* a picked recipe: its title gives way to the page's as the page fades up */

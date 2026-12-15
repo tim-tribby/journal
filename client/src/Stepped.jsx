@@ -144,7 +144,7 @@ export default function Stepped({ clockApi, api, events = [], sections, groups, 
     for (const e of [...events].sort((a, b) => b.at - a.at)) {
       if (now - e.at >= ms || keys.length >= RECENT_MAX) break;
       const k = `${e.bookId}-${e.chapter}`; if (seen.has(k) || !icon.has(k)) continue; seen.add(k);
-      const name = (books ?? []).find((b) => b.id === e.bookId)?.name ?? e.bookName, label = `${name} ${e.chapter}`;
+      const name = (books ?? []).find((b) => b.id === e.bookId)?.name ?? e.bookName, bk = (books ?? []).find((b) => b.id === e.bookId), title = bk?.library && bk.library.id !== "bible" && bk.library.id !== "books" ? bk.chapters.find((c) => c.chapter === e.chapter)?.title : null, label = title ?? `${name} ${e.chapter}`;   // a titled chapter by its title alone
       const d = divisions.find((x) => x.books.some((b) => b.id === e.bookId));   // the tile's colour is its book's group's, as on the shelf: the same chapter is the same colour on every tab, so a path through them can be followed by eye
       keys.push({ key: k, icon: icon.get(k), dish: dish.get(k), label, tile: SHELF_COLOR[Math.max(0, divisions.indexOf(d)) % SHELF_COLOR.length], go: () => { onChapter?.(e.bookId, e.chapter); onArrive?.(e.bookId, e.chapter); done(label); } });
     }

@@ -14,7 +14,7 @@ export default function Write({ areaRef, title, number, onClose, onSave }) {
   };
   return (
     <div className="write" onPointerDown={(e) => e.stopPropagation()}>
-      <div className="section write-head"><div className="group-label titled"><span className="chapter-num">{number}</span>{title}</div></div>
+      <div className="section write-head"><div className="group-label titled">{title}</div></div>
       {error && <div className="write-error">{error}</div>}
       <textarea ref={areaRef} className="write-area" value={text} onChange={(e) => setText(e.target.value)} onBlur={finish} aria-label="New journal entry"
         autoCapitalize="sentences" autoCorrect="on" spellCheck="true" />

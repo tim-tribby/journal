@@ -88,7 +88,7 @@ function flatten(books, byChapter = false) {
             firstOfDivision: ci === 0 && vi === 0 && !!b.division?.first, divisionName: b.division?.name ?? null,
             firstOfLibrary: ci === 0 && vi === 0 && !!b.library?.first, libraryName: b.library?.name ?? null, library: b.library?.id ?? "bible",
             heading: byChapter ? null : v.heading ?? null, num: byChapter ? c.chapter : null,
-            chapterTitle: vi === 0 && !b.groups?.length ? c.title ?? null : null,   // a titled chapter: its number and name share one heading row
+            chapterTitle: vi === 0 && !b.groups?.length ? c.title ?? null : null,   // a titled chapter (a recipe, a journal entry, an article): its name is its heading, with no number; a book's chapters (the books shelf) keep theirs
             image: vi === 0 ? c.image ?? null : null,   // the chapter's picture (a recipe's dish), under its title
             facts: vi === 0 ? c.facts ?? null : null,   // a recipe's servings and times, in a row under the picture
             dish: c.dish ?? null,   // the recipe's icon (DishIcon.jsx), on every section of the chapter: the page draws it by the title, the keypad and the swipe in colour
@@ -152,7 +152,7 @@ const Section = memo(function Section({ s, i, parts, holeRef, holeOffset, holeNo
       {s.firstOfDivision && <div className="division-label">{s.divisionName}</div>}
       {s.firstOfBook && <h1 id={s.bookId}>{s.bookName}</h1>}
       {s.firstOfGroup && !s.chapterTitle && <div className="group-label">{s.groupName}</div>}
-      {s.chapterTitle && <div className="group-label titled"><span className="chapter-num">{s.chapter}</span>{s.dish && <DishIcon id={s.dish} p={0} size={26} />}{s.chapterTitle}</div>}   {/* a recipe's icon by its title: the line drawing on the page */}
+      {s.chapterTitle && <div className="group-label titled">{s.library === "books" && <span className="chapter-num">{s.chapter}</span>}{s.dish && <DishIcon id={s.dish} p={0} size={26} />}{s.chapterTitle}</div>}   {/* a recipe's icon by its title: the line drawing on the page */}
       {s.firstOfChapter && byChapter && !s.chapterTitle && <h2>{s.chapter}</h2>}
       {s.image && <figure className="dish"><img src={s.image.src} alt={s.image.alt ?? ""} loading="lazy" decoding="async" />{s.image.credit && <figcaption>Photo: {s.image.credit}{s.image.license ? `, ${s.image.license}` : ""}</figcaption>}</figure>}
       {s.facts && <dl className="dish-facts">{[["serves", "Serves"], ["prep", "Prep"], ["cook", "Cook"], ["wait", "Rising"]].filter(([k]) => s.facts[k]).map(([k, name]) => <div key={k}><dt>{name}</dt><dd>{s.facts[k]}</dd></div>)}</dl>}
@@ -578,6 +578,30 @@ export default function App() {
       if (document.visibilityState !== "visible") { r.y = null; r.chapterKey = null; return; }   // nothing counts while the screen is off or the app is away: the rest starts afresh on return
       const el = r.elY === y && r.el?.isConnected ? r.el : ((mainRef.current && domHelpers.verseAtY(mainRef.current, domHelpers.viewH() * 0.45)?.closest(".section")) ?? null);   // the nearest section to the middle, even when a heading or gap is there; the same as last tick's while the scroll stands still (the search costs a hit test of the whole page)
       r.el = el; r.elY = y;
+      // the ground: grey under a screen that is mostly running text, black under one that is mostly pictures, lists and space (a recipe).
+      // Points down the text's column are tried: the share of them on a paragraph of prose (not a list's rows) decides, with a margin either
+      // way so a screen half and half does not flicker between the two. Measured when the scroll moves (and once at the start), not under the swipe's view
+      if ((y !== r.groundY || !r.groundSet) && mainRef.current && !mainRef.current.classList.contains("peeking")) {
+        r.groundY = y;
+        const m = mainRef.current, mr = m.getBoundingClientRect(), cs = getComputedStyle(m), x0 = mr.left + parseFloat(cs.paddingLeft), x1 = mr.right - parseFloat(cs.paddingRight);
+        const top = (scrollRef.current.pinned?.bottom ?? 0) + 8, bottom = domHelpers.viewH() - 24;
+        let hit = 0, n = 0;
+        for (let k = 0; k < 18; k++) for (const fx of [0.25, 0.6]) {
+          const e = document.elementFromPoint(x0 + (x1 - x0) * fx, top + (bottom - top) * (k + 0.5) / 18);
+          if (!e || !m.contains(e)) continue;   // under a button or the dial: not counted
+          n++;
+          const para = e.closest("p"); if (para && !para.classList.contains("rows")) hit++;
+        }
+        if (n >= 8) {
+          const share = hit / n, dark = r.groundDark ?? false;
+          const next = share > 0.55 ? false : share < 0.4 ? true : dark;
+          if (next !== r.groundDark || !r.groundSet) {
+            r.groundDark = next; r.groundSet = true;
+            document.documentElement.style.setProperty("--ground", next ? "#000000" : "#2b3031");
+            document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next ? "#000000" : "#2b3031");
+          }
+        }
+      }
       const bookId = el?.dataset.book, chapter = Number(el?.dataset.chapter), b = bookId && books?.find((x) => x.id === bookId);
       // where the page is: the chapter and how far into it, for the next boot
       if (b && restored.current && y !== r.savedY) { const ch = document.getElementById(`${bookId}-${chapter}`), m = mainRef.current; if (ch && m) { r.savedY = y; try { localStorage.setItem(LAST_KEY, JSON.stringify({ bookId, chapter, rel: Math.round(y - (ch.getBoundingClientRect().top - m.getBoundingClientRect().top)) })); } catch {} } }
