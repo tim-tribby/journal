@@ -76,7 +76,7 @@ const Blurb = ({ sec, nums, style }) => {
 const ABBR = { genesis: "Gen", exodus: "Exo", leviticus: "Lev", numbers: "Num", deuteronomy: "Deu", joshua: "Jos", judges: "Jdg", ruth: "Rut", "1samuel": "1Sa", "2samuel": "2Sa", "1kings": "1Ki", "2kings": "2Ki", "1chronicles": "1Ch", "2chronicles": "2Ch", ezra: "Ezr", nehemiah: "Neh", esther: "Est", job: "Job", psalms: "Psa", proverbs: "Pro", ecclesiastes: "Ecc", songofsolomon: "Sng", isaiah: "Isa", jeremiah: "Jer", lamentations: "Lam", ezekiel: "Ezk", daniel: "Dan", hosea: "Hos", joel: "Jol", amos: "Amo", obadiah: "Oba", jonah: "Jon", micah: "Mic", nahum: "Nah", habakkuk: "Hab", zephaniah: "Zep", haggai: "Hag", zechariah: "Zec", malachi: "Mal", matthew: "Mat", mark: "Mrk", luke: "Luk", john: "Jhn", acts: "Act", romans: "Rom", "1corinthians": "1Co", "2corinthians": "2Co", galatians: "Gal", ephesians: "Eph", philippians: "Php", colossians: "Col", "1thessalonians": "1Th", "2thessalonians": "2Th", "1timothy": "1Ti", "2timothy": "2Ti", titus: "Tit", philemon: "Phm", hebrews: "Heb", james: "Jas", "1peter": "1Pe", "2peter": "2Pe", "1john": "1Jn", "2john": "2Jn", "3john": "3Jn", jude: "Jud", revelation: "Rev" };
 
 export default function Peek({ peek, keepBand = false, verseNumbers = false, sections, groups: groups0, books, skipCards = false, skipAll = false, bookLayout = "flow", onPick, onPickBook, onExit, onBack, onScrollBy, onDragX, onDragXEnd }) {
-  const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll: scroll0 = 0, photo = false, lift = 0, leaving = false, leave = 0, picked = null, topMode = null, stackBottom = 0 } = peek;
+  const { index, dx, y, x: fx = 0, mainRect, winTop, winBottom, textLeft, textWidth, released, scroll: scroll0 = 0, photo = false, lift = 0, title = null, photoEl = null, leaving = false, leave = 0, picked = null, topMode = null, stackBottom = 0 } = peek;
   const vw = window.innerWidth, vh = viewH();
   const B = breakpoints(vw, skipCards, skipAll);
   const real = stageOf(dx, vw, skipCards, skipAll);
@@ -89,7 +89,8 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
   const plain = !skipCards && !skipAll;
   const s = skipAll ? real + 2 : skipCards ? real + 1 : real <= 1 ? real : 1 + 2 * (real - 1);
   const reveal = clamp01(real);
-  const scroll = scroll0 + lift * ease(reveal);   // a photo begun on is carried fully into view (App.jsx peekFields)
+  const scroll = scroll0 + lift * ease(reveal);
+  const liftNow = lift * ease(reveal);   // the current card's title does not ride it: it stays where the page's title was (photo begun on)   // a photo begun on is carried fully into view (App.jsx peekFields)
   const dishP = ease(clamp01((real - 0.15) / 0.7));   // a recipe's icon on the cards: the page's line drawing, filling with colour as the swipe opens the cards
   const t12 = plain ? ease(real - 1) : ease(s - 1), t23 = plain ? ease(real - 1) : ease(s - 2);
   const over = 0;
@@ -114,7 +115,7 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
   const H1 = 50 + BLURB_LINES * LH, BLURB_H = 2 + BLURB_LINES * LH;
   // Where the current section's name sits in every stage: just above the band,
   // or (swipe-from-the-top) exactly where it is pinned.
-  const anchorY = topMode ? topMode.anchorY - (34 - topMode.anchorH) / 2 : winTop - 34;
+  const anchorY = topMode ? topMode.anchorY - (34 - topMode.anchorH) / 2 : photo && title ? title.top + title.h / 2 - 17 : winTop - 34;
   const stageRef = useRef(null);
   const aboveRef = useRef(null), bandRef = useRef(null), belowRef = useRef(null);
   const [lit, setLit] = useState({ kind: "section", index });
@@ -147,7 +148,7 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
       const fig = document.createElement("figure"); fig.className = "dish";
       const r = im.getBoundingClientRect();
       Object.assign(fig.style, { position: "absolute", margin: "0", left: `${r.left}px`, top: `${winTop}px`, width: `${r.width}px`, height: `${winBottom - winTop}px` });
-      const c = im.cloneNode(); c.removeAttribute("loading"); c.decoding = "sync"; Object.assign(c.style, { width: "100%", height: "100%", aspectRatio: "auto" });
+      const c = photoEl ?? im.cloneNode(); c.removeAttribute("loading"); c.decoding = "sync"; Object.assign(c.style, { width: "100%", height: "100%", aspectRatio: "auto" });
       fig.appendChild(c); bandRef.current.replaceChildren(fig); wraps[1] = null;
     }
     // a section whose first line's top margin collapses through it on the page (a book's first chapter, under its shelf's and book's names) would
@@ -423,7 +424,7 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}>
       {/* the stage dims to the document's grey as the page slides away */}
       <div className="peek-bg" style={{ opacity: reveal * (1 - out) }} />
-      <div className="peek-layer" ref={aboveRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, stackBottom)}px 0 ${Math.max(0, vh - Math.max(winTop, stackBottom))}px 0)` }} />
+      <div className="peek-layer" ref={aboveRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, stackBottom)}px 0 ${Math.max(0, vh - Math.max(photo && title ? Math.min(title.top, winTop) : winTop, stackBottom))}px 0)` }} />
       <div className="peek-layer" ref={belowRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, winBottom)}px 0 0 0)` }} />
       {(keepBand || s < 2) && <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: photo ? `polygon(0 ${winTop}px, 100% ${winTop}px, 100% ${winBottom}px, 0 ${winBottom}px)` /* the whole photo, even the part below the screen's edge (an inset stops at the layer's box) */ : `inset(${Math.max(winTop, stackBottom)}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />}
 
@@ -436,10 +437,11 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
       {cards.map(({ i, b }) => {
         const sec = sections[i], k = i - index, isCur = k === 0;
         const sx = isCur ? 0 : s < 1 ? slideIn(k) : cardsOutX;
-        const op = isCur ? (s < 1 ? reveal : cardOp) : cardOp;
+        const still = isCur && photo && title;   // begun on a photo: the title is the page's own, already there, so it neither fades in nor moves
+        const op = isCur ? (s < 1 ? (still ? 1 : reveal) : cardOp) : cardOp;
         // the picked card: nudged by a fraction of a pixel onto the page's text; it stays opaque, backed, until the page is in place
         // under it, and only then goes (a cut, not a crossfade: two half-faded copies of the same text would thin it for a moment)
-        const pk = pickedIs(i), ty = b.y + scroll + (pk ? picked.nudge ?? 0 : 0);
+        const pk = pickedIs(i), ty = b.y + scroll - (still ? liftNow : 0) + (pk ? picked.nudge ?? 0 : 0);
         return (
           <button type="button" key={`c${sec.key}`} data-index={i}
             className={`peek-item peek-card ${sec.image ? "has-dish" : ""} ${isCur ? "current" : ""} ${isCur && topMode ? "tm" : ""} ${isLit("section", i) ? "lit" : ""} ${pk ? "picked" : ""}`}

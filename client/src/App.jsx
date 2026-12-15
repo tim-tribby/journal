@@ -672,7 +672,7 @@ export default function App() {
     const pR = p.getBoundingClientRect();
     const lh = parseFloat(getComputedStyle(p).lineHeight) || 33;
     const lines = Math.max(1, Math.round(pR.height / lh));
-    let winTop, winBottom, photo = false, lift = 0;
+    let winTop, winBottom, photo = false, lift = 0, title = null, photoEl = null;
     if (topMode) {
       // include the line that is partly under the stack; the band is clipped at the stack's edge
       const k0 = Math.max(0, Math.floor((topMode.stackBottom - pR.top) / lh));
@@ -691,15 +691,22 @@ export default function App() {
       if (iR && iR.height && pt.y >= iR.top - 6 && pt.y < pR.top) {
         winTop = Math.round(iR.top); winBottom = Math.round(iR.bottom); photo = true;
         // the whole photo, never cropped: if part of it is under the pinned headings or off the screen, the stage carries it into full view as the page slides away, just under the pinned headings (where its own title stays pinned when the page comes back)
-        // when the recipe's title is the pinned one, the photo goes where it sits with its title exactly in that pinned row (so the title stays pinned, not
-        // pushed under the headings or swapped for the previous recipe's); else just under the headings
+        // when the recipe's title is the pinned one, the photo goes where it sits with its title exactly in that pinned row (so the title stays pinned)
         const gl = secEl.querySelector(".group-label.titled"), slot = pinned?.group && pinned.group.index === index ? pinned.group : null;
-        const minTop = Math.max((pinned?.bottom ?? 0) + 2, slot && gl ? slot.top + (iR.top - gl.getBoundingClientRect().top) : (pinned?.bottom ?? 0) + 8), maxBottom = viewH() - 16;
+        const gR = gl?.getBoundingClientRect(), stackB = pinned?.bottom ?? 0;
+        // its title as it is on the screen: in the pinned row, or on the page below the pinned lines; one under the pinned lines (sliding in under
+        // the previous recipe's name) is not to be seen, and the photo is brought down far enough for its title to clear them
+        const covered = !slot && gR && gR.top < stackB - 1;
+        const minTop = Math.max(stackB + 2, slot && gR ? slot.top + (iR.top - gR.top) : covered ? stackB + 4 + (iR.top - gR.top) : stackB + 8), maxBottom = viewH() - 16;
         lift = iR.top < minTop ? minTop - iR.top : iR.bottom > maxBottom ? Math.max(minTop - iR.top, maxBottom - iR.bottom) : 0;
+        // the card's title starts where the title was seen and stays (none seen: it comes in with the photo, as on any card)
+        title = slot ? { top: slot.top, h: slot.height } : gR && !covered ? { top: gR.top, h: gR.height } : null;
+        // the photo's copy for the swipe, made and decoded now, as the finger comes down, so it is ready to paint in the frame the page gives way to it
+        photoEl = img.cloneNode(); photoEl.removeAttribute("loading"); photoEl.decode?.().catch(() => {});
       }
     }
     return { index, dx: 0, y: pt.y, mainRect: { left: m.left, width: m.width }, winTop, winBottom, textLeft: pR.left, textWidth: pR.width, released: false, topMode,
-      stackBottom: pinned?.bottom ?? 0, skip: !!opts.skip, skipAll: !!opts.skipAll, photo, lift };
+      stackBottom: pinned?.bottom ?? 0, skip: !!opts.skip, skipAll: !!opts.skipAll, photo, lift, title, photoEl };
   };
   const startPeek = (pt, anywhere = false, opts = {}) => {
     const f = peekFields(pt, anywhere, opts);
@@ -1152,7 +1159,7 @@ export default function App() {
             anchorLeft={(mainRef.current?.getBoundingClientRect().left ?? 0)} legend={coverCats.current} />}
         </div>
       </div>
-      <Sticky mainRef={mainRef} scrollRef={scrollRef} measureKey={`${sections.length}:${hole ? hole.ref + hole.offset : ""}`} hidden={!!peek && !peek.leaving} />
+      <Sticky mainRef={mainRef} scrollRef={scrollRef} measureKey={`${sections.length}:${hole ? hole.ref + hole.offset : ""}`} hidden={!!peek && !peek.leaving && !peek.photo} />   {/* begun on a photo, the pinned lines stay and fade under the swipe's ground as it opens, rather than going in one frame (a flicker); the card's title sits on its own line there */}
       <Trackpad mainRef={mainRef} scrollRef={scrollRef} onTap={reset} hidden={settings.bodyScroll}
         redirect={(dy) => { if (!coverRef.current?.classList.contains("on")) return false; coverScrollBy(dy); return true; }} />
       {settings.bottomView === "dial" && <Dials sections={sections} groups={groups} books={books} mainRef={mainRef} scrollRef={scrollRef} hidden={!!nav} showRight={settings.bodyScroll} lockLanes={!!settings.dialLock} />}
