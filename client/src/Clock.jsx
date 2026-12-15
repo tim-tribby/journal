@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { verseAtY, viewH } from "./interaction/dom.js";
 import { setDial } from "./dial.js";
 import { Icon, iconFor, bookIcon, ICON_PATHS } from "./icons.jsx";
-import { DishGlyph } from "./DishIcon.jsx";
+import { DishGlyph, DishIcon } from "./DishIcon.jsx";
 import { useDivisions } from "./Keypad.jsx";
 
 // A round button in the bottom-right corner, where a clock once was: it shows
@@ -337,7 +337,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   if (hidden) return null;
 
   // the face's icon: the section being read, by its heading, or its group's name, or its book
-  const cur = at ? sections[at.index] : null, faceIcon = (at && chapterIcon.get(`${at.bookId}-${at.chapter}`)) || (cur ? bookIcon(cur.bookId) : "book");   // the chapter's icon, the same as its tab in the strip's recents
+  const cur = at ? sections[at.index] : null, faceDish = (at && chapterDish.get(`${at.bookId}-${at.chapter}`)) || null, faceIcon = (at && chapterIcon.get(`${at.bookId}-${at.chapter}`)) || (cur ? bookIcon(cur.bookId) : "book");   // the chapter's icon, the same as its tab in the strip's recents
   // drawn up: a column of discs, the current one at the top and the paths before it below, one full disc each, moves up under the
   // hub's clip, so the next disc comes into view from below as the one above leaves; the column moves with the finger, pixel for pixel
   const liftCol = lift?.col ?? { below: [], above: [] };
@@ -486,9 +486,10 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
             const fx = xm + (W - CORNER - xm) / k, fy = BH + (CY - BH) / k;   // the face's centre, in the drawing's coordinates
             const e = t * t * (3 - 2 * t), px = fx + (tx - fx) * e, py = fy + (ty - fy) * e, sc = (38 / 24 / k) + (0.72 - 38 / 24 / k) * e;   // eased; from the face's 38px icon to the tab's
             const dish = lastGone[ri]?.dish, op = hid > 0 ? 1 - e : 1;
-            // a recipe: the line icon gives way to its dish's coloured icon on the way down, so it lands as the tab's own
+            // a recipe: the face's coloured icon flies down to its tab, the same icon all the way
             const linePath = <path d={ICON_PATHS[faceIcon] ?? ICON_PATHS.book} transform={`translate(${px.toFixed(2)} ${py.toFixed(2)}) scale(${sc.toFixed(3)}) translate(-12 -12)`} fill="none" stroke="#ffe9b8" strokeWidth={(1.4 + 0.5 * e).toFixed(2)} strokeLinecap="round" strokeLinejoin="round" style={{ opacity: dish ? op * (1 - e) : op }} />;
-            return dish ? <>{linePath}<g transform={`translate(${px.toFixed(2)} ${py.toFixed(2)}) scale(${(sc * 28 / 60).toFixed(4)}) translate(-30 -30)`} opacity={(op * e).toFixed(3)}><DishGlyph id={dish} /></g></> : linePath;
+            const gs = 34 / 60 / k + (0.72 * 28 / 60 - 34 / 60 / k) * e;   // from the face's 34px coloured icon to the tab's
+            return dish ? <g transform={`translate(${px.toFixed(2)} ${py.toFixed(2)}) scale(${gs.toFixed(4)}) translate(-30 -30)`} opacity={op.toFixed(3)}><DishGlyph id={dish} /></g> : linePath;
           })()}
           {/* under the open strip the ground is darker: the tabs stand on the strip's edge, not run off the screen; drawn last, the rows put away slide down under it */}
           <path d={basePath} className="clock-ring-base" style={{ opacity: extra, pointerEvents: extra > 0.5 ? "auto" : "none" }} {...handlers("hub")} />
@@ -522,9 +523,9 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
       {liftPath && <div className="clock-peek" aria-live="polite">{liftPath.name} {liftPath.chapter}</div>}
       <button type="button" className={`clock-face ${lift && !lift.settle ? "lifting" : ""} ${lift?.settle ? "settle" : ""}`} aria-label="Current: tap for the chapters most gone to, swipe up for the paths before">
         <div className="clock-face-col" style={{ transform: liftPx ? `translateY(${(-liftPx).toFixed(1)}px)` : undefined }}>
-          <span className="clock-disc"><span className="clock-face-ring" aria-hidden="true" /><Icon name={faceIcon} />{book && at && <span className="clock-disc-name">{book.name} {at.chapter}</span>}</span>
-          {liftCol.below.map((p, i) => <span key={p.key} className="clock-disc" style={{ top: `${(i + 1) * LIFT_PITCH}px` }}><span className="clock-face-ring" aria-hidden="true" /><Icon name={p.icon} /><span className="clock-disc-name">{p.name} {p.chapter}</span></span>)}
-          {liftCol.above.map((p, i) => <span key={p.key} className="clock-disc" style={{ top: `${-(i + 1) * LIFT_PITCH}px` }}><span className="clock-face-ring" aria-hidden="true" /><Icon name={p.icon} /><span className="clock-disc-name">{p.name} {p.chapter}</span></span>)}
+          <span className="clock-disc"><span className="clock-face-ring" aria-hidden="true" />{faceDish ? <DishIcon id={faceDish} p={1} size={34} /> : <Icon name={faceIcon} />}{book && at && <span className="clock-disc-name">{book.name} {at.chapter}</span>}</span>
+          {liftCol.below.map((p, i) => <span key={p.key} className="clock-disc" style={{ top: `${(i + 1) * LIFT_PITCH}px` }}><span className="clock-face-ring" aria-hidden="true" />{p.dish ? <DishIcon id={p.dish} p={1} size={34} /> : <Icon name={p.icon} />}<span className="clock-disc-name">{p.name} {p.chapter}</span></span>)}
+          {liftCol.above.map((p, i) => <span key={p.key} className="clock-disc" style={{ top: `${-(i + 1) * LIFT_PITCH}px` }}><span className="clock-face-ring" aria-hidden="true" />{p.dish ? <DishIcon id={p.dish} p={1} size={34} /> : <Icon name={p.icon} />}<span className="clock-disc-name">{p.name} {p.chapter}</span></span>)}
         </div>
         {stack && <svg className="clock-dial" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
           {recent.map((p) => { const m = new Date(p.at), deg = (m.getMinutes() + m.getSeconds() / 60) * 6; return (
