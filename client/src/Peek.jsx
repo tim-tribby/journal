@@ -135,7 +135,15 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
       }
       return wrap;
     };
-    for (const ref of [aboveRef, bandRef, belowRef]) if (ref.current) ref.current.replaceChildren(build());
+    const wraps = [aboveRef, bandRef, belowRef].map((ref) => { if (!ref.current) return null; const w = build(); ref.current.replaceChildren(w); return w; });
+    // a section whose first line's top margin collapses through it on the page (a book's first chapter, under its shelf's and book's names) would
+    // sit that margin lower in its clone, which is positioned on its own: each clone is set so its first child is where the page's is
+    const w0 = wraps.find(Boolean);
+    if (w0) visible.forEach((el, k) => {
+      const c = w0.children[k], a = el.firstElementChild, ac = c?.firstElementChild; if (!a || !ac) return;
+      const d = (a.getBoundingClientRect().top - el.getBoundingClientRect().top) - (ac.getBoundingClientRect().top - c.getBoundingClientRect().top);
+      if (Math.abs(d) > 0.5) for (const w of wraps) if (w?.children[k]) w.children[k].style.top = `${parseFloat(w.children[k].style.top) + d}px`;
+    });
   }, [index]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- stage 1: card stack (items + group heading slots) ----------------------
@@ -403,7 +411,7 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
       <div className="peek-bg" style={{ opacity: reveal * (1 - out) }} />
       <div className="peek-layer" ref={aboveRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, stackBottom)}px 0 ${Math.max(0, vh - Math.max(winTop, stackBottom))}px 0)` }} />
       <div className="peek-layer" ref={belowRef} style={{ ...restStyle, clipPath: `inset(${Math.max(0, winBottom)}px 0 0 0)` }} />
-      {(keepBand || s < 2) && <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: photo ? `inset(${winTop}px 0 ${Math.max(0, vh - winBottom)}px 0)` : `inset(${Math.max(winTop, stackBottom)}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />}
+      {(keepBand || s < 2) && <div className="peek-layer" ref={bandRef} style={{ ...bandStyle, clipPath: photo ? `polygon(0 ${winTop}px, 100% ${winTop}px, 100% ${winBottom}px, 0 ${winBottom}px)` /* the whole photo, even the part below the screen's edge (an inset stops at the layer's box) */ : `inset(${Math.max(winTop, stackBottom)}px 0 ${Math.max(0, vh - winBottom)}px 0)` }} />}
 
       {/* stage 1: cards */}
       {cardHeaders.map(({ g, b }) => (
