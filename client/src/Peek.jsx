@@ -66,6 +66,8 @@ const Mark = ({ sec }) => (sec.num != null ? <span className="peek-num">{sec.num
 // A section's opening text, marked up as the page marks it (a verse span per verse, the Bible's numbers when they are shown)
 // so its lines break where the page's do: the page can then fade up under it without a shift
 const Blurb = ({ sec, nums, style }) => {
+  // a section with a picture (a recipe's dish) shows the picture in place of its first lines: the photo and the title say more at a glance than the text
+  if (sec.image) return <span className="peek-dish" style={style}><img src={sec.image.src} alt="" decoding="async" draggable={false} /></span>;
   const out = []; let n = 0;
   for (const v of sec.verses) { if (n > 600) break; n += v.text.length; out.push(<Fragment key={v.verse}><span className="verse">{nums && sec.library === "bible" && <sup>{v.verse}</sup>}{v.text}</span>{" "}</Fragment>); }
   return <i style={style}>{out}</i>;

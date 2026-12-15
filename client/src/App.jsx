@@ -662,6 +662,9 @@ export default function App() {
       const k0 = Math.max(0, k - 3), k1 = Math.min(lines, k + 4);
       winTop = pR.top + k0 * lh;
       winBottom = pR.top + k1 * lh;
+      // begun on the section's picture (a recipe's dish): the band is the picture, so it stays where it is as the page slides away, under its card's title
+      const img = opts.index == null ? secEl.querySelector("figure.dish img") : null, iR = img?.getBoundingClientRect();
+      if (iR && iR.height && pt.y >= iR.top - 6 && pt.y < pR.top) { winTop = Math.round(iR.top); winBottom = Math.round(iR.bottom); }
     }
     return { index, dx: 0, y: pt.y, mainRect: { left: m.left, width: m.width }, winTop, winBottom, textLeft: pR.left, textWidth: pR.width, released: false, topMode,
       stackBottom: pinned?.bottom ?? 0, skip: !!opts.skip, skipAll: !!opts.skipAll };
