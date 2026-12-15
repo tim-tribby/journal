@@ -795,10 +795,13 @@ export default function App() {
     const onCards = !!peek && !peek.skipAll && !peek.skip && !settings.skipCards && stageOf(peek.dx, window.innerWidth) < 1.5;
     // the card's text (the page's own type and leading) starts 50px under the card's top: the page's first line lands on it
     const para = onCards && el ? el.querySelector("figure.dish img") ?? el.querySelector("p") : null;   // a recipe's card shows its photo there, not its text: the photo lands on it
+    // a recipe's card crops its photo from the middle: the page's photo (as wide, so at the same scale) lands centred on the card's, the picture where it was
+    const cardImg = para?.tagName === "IMG" ? document.querySelector(`.peek-card[data-index="${i}"] .peek-dish img`)?.getBoundingClientRect() : null;
+    const to = cardImg ? cardImg.top + cardImg.height / 2 - para.getBoundingClientRect().height / 2 : (cardTop ?? 24) + 50;
     const landTop = para
-      ? (cardTop ?? 24) + 50 - (para.getBoundingClientRect().top - el.getBoundingClientRect().top)
+      ? to - (para.getBoundingClientRect().top - el.getBoundingClientRect().top)
       : (cardTop ?? 24) + 8;
-    leavePeek(el, landTop, { kind: "section", index: i }, !onCards, para ? { el: para, to: (cardTop ?? 24) + 50 } : null);
+    leavePeek(el, landTop, { kind: "section", index: i }, !onCards, para ? { el: para, to } : null);
   };
   const peekPickBook = (bookId) => {
     leavePeek(document.getElementById(bookId), 24, { kind: "book", id: bookId });
