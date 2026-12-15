@@ -55,8 +55,8 @@ const sectionTitle = (s) => s.heading ?? s.chapterTitle ?? `${s.bookName} ${s.ch
 // A neighbouring card's head: the page's own heading markup under the page's own styles (the `section` class scopes them),
 // hung from the top of the card's text exactly as the page hangs its heading over its paragraph, so a pick shows no shift
 // (a recipe's icon rides in it, its colour coming in as the swipe goes on: `p` from the line drawing to the full icon)
-const PageHead = ({ sec, p = 0 }) => (
-  <span className="section peek-card-head">
+const PageHead = ({ sec, p = 0, style }) => (
+  <span className="section peek-card-head" style={style}>
     {sec.chapterTitle && <div className="group-label titled"><span className="chapter-num">{sec.chapter}</span>{sec.dish && <DishIcon id={sec.dish} p={p} size={26} />}{sec.chapterTitle}</div>}
     {sec.num != null && !sec.chapterTitle && <h2>{sec.num}</h2>}
     {sec.heading && <h3><Icon name={iconFor(sec.heading)} />{sec.heading}</h3>}
@@ -413,7 +413,7 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
         const pk = pickedIs(i), ty = b.y + scroll + (pk ? picked.nudge ?? 0 : 0);
         return (
           <button type="button" key={`c${sec.key}`} data-index={i}
-            className={`peek-item peek-card ${isCur ? "current" : ""} ${isCur && topMode ? "tm" : ""} ${isLit("section", i) ? "lit" : ""} ${pk ? "picked" : ""}`}
+            className={`peek-item peek-card ${sec.image ? "has-dish" : ""} ${isCur ? "current" : ""} ${isCur && topMode ? "tm" : ""} ${isLit("section", i) ? "lit" : ""} ${pk ? "picked" : ""}`}
             style={pk
               ? { width: b.w, height: b.h, left: b.x, top: ty, transform: "none", willChange: "auto", opacity: 1 }   /* placed in layout, not by a transform: a fractional transform is resampled, a fractional position is rastered crisp like the page */
               : { width: b.w, height: b.h, transform: `translate(${b.x + sx + outX}px, ${ty}px)`, opacity: op * (1 - out) }}
@@ -424,7 +424,7 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
                     ? <span className="group-label titled" style={{ maxWidth: Math.max(0, b.w - 14) }}><span className="chapter-num">{sec.chapter}</span>{sec.dish && <DishIcon id={sec.dish} p={dishP} size={26} />}<span className="group-label-text">{sec.chapterTitle}</span></span>   /* a titled chapter's heading, just as the document draws it */
                     : <><Mark sec={sec} /><b style={{ maxWidth: Math.max(0, b.w - 44) }}>{sectionTitle(sec)}</b></>}
                 </span>
-              : <PageHead sec={sec} p={dishP} />}
+              : <PageHead sec={sec} p={dishP} style={pk && sec.image ? { opacity: 1 - out } : undefined} />}   /* a picked recipe: its title gives way to the page's, which lands higher, over the photo opening out */
             {!curBlurb(i) && <Blurb sec={sec} nums={verseNumbers} />}
           </button>
         );

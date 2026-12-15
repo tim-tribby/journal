@@ -802,6 +802,18 @@ export default function App() {
       ? to - (para.getBoundingClientRect().top - el.getBoundingClientRect().top)
       : (cardTop ?? 24) + 8;
     leavePeek(el, landTop, { kind: "section", index: i }, !onCards, para ? { el: para, to } : null);
+    if (cardImg) uncrop(para, (para.getBoundingClientRect().height - cardImg.height) / 2);
+  };
+  // the page's photo opens out from the card's crop: the sharp picture's clip grows from the card's band to the whole photo, and the
+  // parts the crop hid come up out of a blur (a blurred copy under it, sharpening as the clip reaches it)
+  const uncrop = (img, c) => {
+    if (!(c > 1) || !img.animate) return;
+    const ghost = img.cloneNode(); ghost.removeAttribute("loading"); ghost.alt = ""; ghost.className = "dish-ghost";
+    Object.assign(ghost.style, { top: `${img.offsetTop}px`, left: `${img.offsetLeft}px`, width: `${img.offsetWidth}px`, height: `${img.offsetHeight}px` });
+    img.before(ghost);
+    const ms = 640, easing = "cubic-bezier(0.2, 0.7, 0.2, 1)";
+    img.animate([{ clipPath: `inset(${c}px 0 ${c}px 0 round 12px)` }, { clipPath: "inset(0px 0 0px 0 round 14px)" }], { duration: ms, easing });
+    ghost.animate([{ filter: "blur(16px)", opacity: 1 }, { filter: "blur(6px)", opacity: 1, offset: 0.55 }, { filter: "blur(0px)", opacity: 0 }], { duration: ms, easing }).onfinish = () => ghost.remove();
   };
   const peekPickBook = (bookId) => {
     leavePeek(document.getElementById(bookId), 24, { kind: "book", id: bookId });

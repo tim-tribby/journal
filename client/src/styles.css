@@ -60,7 +60,8 @@ main { max-width: 680px; margin: 0 0 0 clamp(20px, 8vw, 120px); padding: 64px 20
 .verse { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* a recipe's dish: a photograph under the title, the width of the column, rounded, with its credit in small type under it */
 .dish { margin: 14px 0 18px; }
-.dish img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 14px; background: #1f2425; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
+.dish { position: relative; }
+.dish img { position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 14px; background: #1f2425; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35); }
 .dish figcaption { margin: 6px 2px 0; font: 400 10.5px/1.3 "Inter", system-ui, sans-serif; color: #6f7677; letter-spacing: 0.01em; }
 /* the ingredients, one to a row with a small tick box each (rows inside the paragraph's verse) */
 /* a recipe's icon (DishIcon.jsx): the line drawing and the coloured icon stacked in one box, cross-faded */
@@ -426,6 +427,8 @@ main.body-scroll { cursor: grab; }
 .peek-card .icon, .peek-card.lit .icon, .peek-card.current .icon { color: #c9ccc8; }
 .peek-card i { color: #e2e2e2; }
 .peek-card .peek-num, .peek-card.lit .peek-num, .peek-card.current .peek-num { color: #2b3031; background: #e2e2e2; }
+.peek-card.picked.has-dish .peek-card-head { background: none; }   /* nothing to hide under a recipe's title: the page's photo opens out there */
+.dish .dish-ghost { position: absolute; margin: 0; box-shadow: none; clip-path: inset(0 round 14px); pointer-events: none; }   /* under the photo as it opens out from a card's crop (App.jsx uncrop) */
 .peek-dish { display: block; height: calc(var(--lh) * 5 - 6px); margin: 4px 0 0; }
 .peek-dish img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; background: #1f2425; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }   /* a neighbouring recipe on the cards: its photo under its title, in place of its first lines. Cropped from the middle; picking the card lands the page's photo centred on it */
 .peek-card-head + .peek-dish { position: absolute; top: 50px; left: 0; right: 0; margin: 0; }
