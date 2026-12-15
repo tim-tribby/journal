@@ -3,7 +3,7 @@ import { useDial, dialVars } from "./dial.js";
 import { Icon, iconFor, bookIcon } from "./icons.jsx";
 import { DishIcon } from "./DishIcon.jsx";
 // the recents pad's tabs: how far back each looks, each with the places' shape for that span (the circle with a dot, the circle, the dot, the bar, the square) and a colour of its own
-const SPANS = [["second", "Second", "#e0609f", 60e3], ["hour", "Hour", "#ef8a3c", 3600e3], ["day", "Day", "#e3b232", 24 * 3600e3], ["week", "Week", "#3aa86e", 7 * 24 * 3600e3], ["month", "Month", "#3d7fd3", 30 * 24 * 3600e3]];
+const SPANS = [["minute", "Minute", "#e0609f", 60e3], ["hour", "Hour", "#ef8a3c", 3600e3], ["day", "Day", "#e3b232", 24 * 3600e3], ["week", "Week", "#3aa86e", 7 * 24 * 3600e3], ["month", "Month", "#3d7fd3", 30 * 24 * 3600e3]];
 const RECENT_MAX = 12;
 import { useCurrentSection, useDivisions } from "./Keypad.jsx";
 import { Shape } from "./Places.jsx";
