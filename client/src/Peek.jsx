@@ -144,16 +144,22 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
   const headerSlots = new Set();
   const titledSlots = new Set();   // a titled chapter's group has no heading row of its own: its card carries the name
   for (let g = Math.max(0, gidx[index] - 40); g < Math.min(groups.length, gidx[index] + 40); g++) (groups[g].whole ? titledSlots : headerSlots).add(slotOfGroup(g));
+  // a recipe's photo on its card: as the page shows it (its full 3:2 frame, as wide as the text), the card as tall as it needs; only a photo
+  // taller than it is wide is cropped to the card's usual band of five lines (and opens out of it when picked)
+  const photoH = (sec) => (sec?.image && !(sec.image.h > sec.image.w) ? Math.round(textWidth * 2 / 3) : 0);
+  const cardH = (i) => { const ph = photoH(sections[i]); return ph ? 54 + ph : H1; };
+  const itemAt = new Map();
+  for (let i = Math.max(0, index - 60); i < Math.min(sections.length, index + 60); i++) itemAt.set(slotOfItem(i), i);
   const L1box = new Map();
   {
     let bottom = winTop - CARD_GAP;
     for (let slot = slotCur - 1, n = 0; slot >= 0 && n < 40; slot--, n++) {
-      const h = headerSlots.has(slot) ? HH1 : titledSlots.has(slot) ? 0 : H1;
+      const h = headerSlots.has(slot) ? HH1 : titledSlots.has(slot) ? 0 : itemAt.has(slot) ? cardH(itemAt.get(slot)) : H1;
       L1box.set(slot, { x: textLeft, y: bottom - h, w: textWidth, h }); bottom -= h ? h + G1 : 0;
     }
     let top = winBottom + 18;
     for (let slot = slotCur + 1, n = 0; n < 40; slot++, n++) {
-      const h = headerSlots.has(slot) ? HH1 : titledSlots.has(slot) ? 0 : H1;
+      const h = headerSlots.has(slot) ? HH1 : titledSlots.has(slot) ? 0 : itemAt.has(slot) ? cardH(itemAt.get(slot)) : H1;
       L1box.set(slot, { x: textLeft, y: top, w: textWidth, h }); top += h ? h + G1 : 0;
     }
   }
@@ -424,8 +430,9 @@ export default function Peek({ peek, keepBand = false, verseNumbers = false, sec
                     ? <span className="group-label titled" style={{ maxWidth: Math.max(0, b.w - 14) }}><span className="chapter-num">{sec.chapter}</span>{sec.dish && <DishIcon id={sec.dish} p={dishP} size={26} />}<span className="group-label-text">{sec.chapterTitle}</span></span>   /* a titled chapter's heading, just as the document draws it */
                     : <><Mark sec={sec} /><b style={{ maxWidth: Math.max(0, b.w - 44) }}>{sectionTitle(sec)}</b></>}
                 </span>
-              : <PageHead sec={sec} p={dishP} style={pk && sec.image ? { opacity: 1 - out } : undefined} />}   /* a picked recipe: its title gives way to the page's, which lands higher, over the photo opening out */
-            {!curBlurb(i) && <Blurb sec={sec} nums={verseNumbers} />}
+              /* a picked recipe: its title gives way to the page's as the page fades up */
+              : <PageHead sec={sec} p={dishP} style={pk && sec.image ? { opacity: 1 - out } : undefined} />}
+            {!curBlurb(i) && <Blurb sec={sec} nums={verseNumbers} style={photoH(sec) ? { height: photoH(sec) } : undefined} />}
           </button>
         );
       })}

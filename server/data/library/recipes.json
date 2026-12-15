@@ -53,6 +53,8 @@
        ],
        "image": {
         "src": "/library/files/recipes/no-knead-loaf.jpg",
+        "w": 960,
+        "h": 640,
         "alt": "No-Knead Loaf",
         "credit": "Kbedell",
         "license": "CC BY-SA 3.0",
@@ -103,6 +105,8 @@
        ],
        "image": {
         "src": "/library/files/recipes/flatbreads.jpg",
+        "w": 960,
+        "h": 640,
         "alt": "Flatbreads",
         "credit": "safaritravelplus",
         "license": "CC0",
@@ -152,6 +156,8 @@
        ],
        "image": {
         "src": "/library/files/recipes/oat-soda-bread.jpg",
+        "w": 960,
+        "h": 640,
         "alt": "Oat Soda Bread",
         "credit": "O'Dea",
         "license": "CC BY-SA 4.0",
@@ -212,6 +218,8 @@
        ],
        "image": {
         "src": "/library/files/recipes/leftover-vegetable-soup.jpg",
+        "w": 960,
+        "h": 640,
         "alt": "Leftover Vegetable Soup",
         "credit": "Horacio Cambeiro",
         "license": "CC BY-SA 3.0",
@@ -264,6 +272,8 @@
        ],
        "image": {
         "src": "/library/files/recipes/red-lentil-soup.jpg",
+        "w": 960,
+        "h": 640,
         "alt": "Red Lentil Soup",
         "credit": "Andy Li",
         "license": "CC0",
@@ -320,6 +330,8 @@
        ],
        "image": {
         "src": "/library/files/recipes/barley-mushroom-stew.jpg",
+        "w": 960,
+        "h": 640,
         "alt": "Barley and Mushroom Stew",
         "credit": "Cajsa Lilliehook from Portland",
         "license": "CC BY-SA 2.0",
@@ -387,6 +399,8 @@
        ],
        "image": {
         "src": "/library/files/recipes/honey-cake.jpg",
+        "w": 960,
+        "h": 640,
         "alt": "Honey Cake",
         "credit": "NDElsga",
         "license": "CC BY-SA 4.0",
@@ -437,6 +451,8 @@
        ],
        "image": {
         "src": "/library/files/recipes/baked-apples.jpg",
+        "w": 960,
+        "h": 640,
         "alt": "Baked Apples",
         "credit": "Andrey Korzun",
         "license": "CC BY-SA 4.0",
@@ -488,6 +504,8 @@
        ],
        "image": {
         "src": "/library/files/recipes/oatmeal-biscuits.jpg",
+        "w": 960,
+        "h": 640,
         "alt": "Oatmeal Biscuits",
         "credit": "Paul Martin",
         "license": "CC BY 2.0",
