@@ -597,7 +597,7 @@ export default function App() {
           const next = share > 0.55 ? false : share < 0.4 ? true : dark;
           if (next !== r.groundDark || !r.groundSet) {
             r.groundDark = next; r.groundSet = true;
-            document.documentElement.style.setProperty("--ground", next ? "#000000" : "#2b3031");
+            document.documentElement.style.setProperty("--ground", next ? "#000000" : "#2b3031"); document.documentElement.classList.toggle("ground-dark", next);   // the surfaces over it take black's own palette (styles.css)
             document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next ? "#000000" : "#2b3031");
           }
         }
