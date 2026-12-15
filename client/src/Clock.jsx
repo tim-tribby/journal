@@ -232,8 +232,10 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
         g.pos -= stepX / k;
         while (g.pos > row.width(g.i) + row.gap && g.i < row.n - 1) { g.pos -= row.width(g.i) + row.gap; g.i++; }
         while (g.pos < -row.gap && g.i > 0) { g.i--; g.pos += row.width(g.i) + row.gap; }
-        g.pos = Math.max(0, Math.min(row.width(g.i), g.pos));
-        moved = seekNames(row.key, g.i, g.pos / row.width(g.i));
+        // the running position may stand in the gap either side of the name (it is only clamped at the row's two ends): clamped to the name on
+        // every move, a slow drag could never gather the gap's width in one step, and stuck at the start of a name going back (at its end going on)
+        g.pos = Math.max(g.i > 0 ? -row.gap : 0, Math.min(row.width(g.i) + (g.i < row.n - 1 ? row.gap : 0), g.pos));
+        moved = seekNames(row.key, g.i, clamp01(g.pos / row.width(g.i)));
       }
       if (stepX) g.ratio = 0.5 * g.ratio + 0.5 * Math.abs(moved / (stepX / k));
       return;
