@@ -794,7 +794,7 @@ export default function App() {
     // only the blurb's trailing dots give way to the text. From the grid the page slides in from the right as before
     const onCards = !!peek && !peek.skipAll && !peek.skip && !settings.skipCards && stageOf(peek.dx, window.innerWidth) < 1.5;
     // the card's text (the page's own type and leading) starts 50px under the card's top: the page's first line lands on it
-    const para = onCards && el ? el.querySelector("p") : null;
+    const para = onCards && el ? el.querySelector("figure.dish img") ?? el.querySelector("p") : null;   // a recipe's card shows its photo there, not its text: the photo lands on it
     const landTop = para
       ? (cardTop ?? 24) + 50 - (para.getBoundingClientRect().top - el.getBoundingClientRect().top)
       : (cardTop ?? 24) + 8;
