@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { verseAtY, viewH } from "./interaction/dom.js";
 import { setDial } from "./dial.js";
 import { Icon, iconFor, bookIcon, ICON_PATHS } from "./icons.jsx";
+import { DishGlyph } from "./DishIcon.jsx";
 import { useDivisions } from "./Keypad.jsx";
 
 // A round button in the bottom-right corner, where a clock once was: it shows
@@ -264,12 +265,13 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   const touch = useRef(null), hide = useRef(0);
   // the paths gone, newest first, one per chapter, each with its icon: a swipe up on the button runs back through the older ones, a swipe down forward through the newer
   const chapterIcon = useMemo(() => { const icon = new Map(); for (const sec of sections) { const k = `${sec.bookId}-${sec.chapter}`; if (!icon.has(k)) icon.set(k, sec.heading ? iconFor(sec.heading) : sec.groupName && sec.firstOfGroup ? iconFor(sec.groupName) : bookIcon(sec.bookId)); } return icon; }, [sections]);   // a chapter's icon: its first heading's, or its group's, or its book's; the face and the recents show the same
+  const chapterDish = useMemo(() => { const m = new Map(); for (const sec of sections) if (sec.dish) m.set(`${sec.bookId}-${sec.chapter}`, sec.dish); return m; }, [sections]);   // a recipe's dish, for its tab's coloured icon
   const recentPaths = useMemo(() => {
     const icon = chapterIcon;
     const seen = new Set(), out = [];
-    for (const e of [...events].sort((a, b) => b.at - a.at)) { const k = `${e.bookId}-${e.chapter}`; if (seen.has(k) || !icon.has(k)) continue; seen.add(k); out.push({ ...e, key: k, icon: icon.get(k), name: (books ?? []).find((b) => b.id === e.bookId)?.name ?? e.bookName }); }
+    for (const e of [...events].sort((a, b) => b.at - a.at)) { const k = `${e.bookId}-${e.chapter}`; if (seen.has(k) || !icon.has(k)) continue; seen.add(k); out.push({ ...e, key: k, icon: icon.get(k), dish: chapterDish.get(k), name: (books ?? []).find((b) => b.id === e.bookId)?.name ?? e.bookName }); }
     return out;
-  }, [events, chapterIcon, books]);
+  }, [events, chapterIcon, chapterDish, books]);
   const [lift, setLift] = useState(null);                     // the button drawn like a joystick: { off (the column's travel, up positive), k (paths back, or forward if negative), col (the column), settle, target }
   const DISC = 102, LIFT_PITCH = DISC + 10, LIFT_GAIN = 1;     // the discs' size and pitch in the column; the column moves with the finger, pixel for pixel
   const lastTap = useRef(null);                               // the strip item tapped last: tapped again, once current, it opens the keypad
@@ -399,7 +401,7 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
   };
   const bi = book ? books.indexOf(book) : -1, throughBook = book ? (at.chapter - 1 + at.frac) / nCh : 0;
   // the chapters last gone to, newest first, the one being read first of all (put there if it is not among them, so the row always has it: the face's icon is its tab's), and marked
-  const lastGone = useMemo(() => { const k = at ? `${at.bookId}-${at.chapter}` : null, out = recentPaths.filter((p) => p.key !== k); if (k) out.unshift(recentPaths.find((p) => p.key === k) ?? { bookId: at.bookId, chapter: at.chapter, key: k, icon: chapterIcon.get(k) ?? "book", name: book?.name ?? "" }); return out.slice(0, TAB_MAX); }, [recentPaths, at?.bookId, at?.chapter, chapterIcon, book]);
+  const lastGone = useMemo(() => { const k = at ? `${at.bookId}-${at.chapter}` : null, out = recentPaths.filter((p) => p.key !== k); if (k) out.unshift(recentPaths.find((p) => p.key === k) ?? { bookId: at.bookId, chapter: at.chapter, key: k, icon: chapterIcon.get(k) ?? "book", dish: chapterDish.get(k), name: book?.name ?? "" }); return out.slice(0, TAB_MAX); }, [recentPaths, at?.bookId, at?.chapter, chapterIcon, chapterDish, book]);
   const ri = at ? lastGone.findIndex((p) => p.bookId === at.bookId && p.chapter === at.chapter) : -1;
   const nameRows = [
     namesRow("book", BOOK_R, BOOK_PX, (books ?? []).map((b) => b.name), bi, throughBook, null, true),   // the books: the rings' inner ring, under the chapters
@@ -450,7 +452,8 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
           {nameRows.map((r) => (r.key === "book" || extra > 0.02) && r.slots.map((sl) => r.key === "recent" ? (() => {   // the recents: a tab each, set square to the row's curve, the chapter's icon with its name under it, in the design chosen (Settings: Recent tabs); the one being read marked
             const a = sl.arc + sl.w / 2, [x, y] = r.band.P(a), [x0, y0] = r.band.P(a - 1), [x1, y1] = r.band.P(a + 1), ang = (Math.atan2(y1 - y0, x1 - x0) * 180) / Math.PI, p = lastGone[sl.i], cur = sl.i === r.cur;
             const hw = sl.w / 2, top = -tabH / 2 + TAB_IN, foot = tabH / 2, gold = "#ffe9b8", grey = "#6c7476";
-            const icon = (fill, sc, dy) => <path d={ICON_PATHS[p.icon] ?? ICON_PATHS.book} transform={`translate(0 ${dy.toFixed(2)}) scale(${sc}) translate(-12 -12)`} fill="none" stroke={fill} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />;
+            // a recipe's tab carries its dish's icon in colour, a touch larger than the line icons (its square is its ground), the current one at full strength, the rest a little dimmed
+            const icon = (fill, sc, dy) => p.dish ? <g transform={`translate(0 ${dy.toFixed(2)}) scale(${(sc * 28 / 60).toFixed(4)}) translate(-30 -30)`} opacity={cur ? 1 : 0.8}><DishGlyph id={p.dish} /></g> : <path d={ICON_PATHS[p.icon] ?? ICON_PATHS.book} transform={`translate(0 ${dy.toFixed(2)}) scale(${sc}) translate(-12 -12)`} fill="none" stroke={fill} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />;
             const label = fitName(`${p.name} ${p.chapter}`, sl.w - 4), name = (fill, dy) => <text x="0" y={dy.toFixed(2)} textAnchor="middle" fontSize={TAB_NAME_PX} fontWeight={cur ? 600 : 500} fill={fill} style={{ fontFamily: '"Inter", system-ui, sans-serif', letterSpacing: "0.01em" }}>{label}</text>;
             let body;
             if (tabDesign === "pills") {   // a pill about the icon, the current one filled, the rest outlined; the name under
@@ -482,7 +485,10 @@ export default function Clock({ api, onOpenKeys, onFace, tabDesign = "underline"
             const tx = xm + (xt - xm) * k1 / k, ty = BH + (yt - BH) * k1 / k;
             const fx = xm + (W - CORNER - xm) / k, fy = BH + (CY - BH) / k;   // the face's centre, in the drawing's coordinates
             const e = t * t * (3 - 2 * t), px = fx + (tx - fx) * e, py = fy + (ty - fy) * e, sc = (38 / 24 / k) + (0.72 - 38 / 24 / k) * e;   // eased; from the face's 38px icon to the tab's
-            return <path d={ICON_PATHS[faceIcon] ?? ICON_PATHS.book} transform={`translate(${px.toFixed(2)} ${py.toFixed(2)}) scale(${sc.toFixed(3)}) translate(-12 -12)`} fill="none" stroke="#ffe9b8" strokeWidth={(1.4 + 0.5 * e).toFixed(2)} strokeLinecap="round" strokeLinejoin="round" style={{ opacity: hid > 0 ? 1 - e : 1 }} />;
+            const dish = lastGone[ri]?.dish, op = hid > 0 ? 1 - e : 1;
+            // a recipe: the line icon gives way to its dish's coloured icon on the way down, so it lands as the tab's own
+            const linePath = <path d={ICON_PATHS[faceIcon] ?? ICON_PATHS.book} transform={`translate(${px.toFixed(2)} ${py.toFixed(2)}) scale(${sc.toFixed(3)}) translate(-12 -12)`} fill="none" stroke="#ffe9b8" strokeWidth={(1.4 + 0.5 * e).toFixed(2)} strokeLinecap="round" strokeLinejoin="round" style={{ opacity: dish ? op * (1 - e) : op }} />;
+            return dish ? <>{linePath}<g transform={`translate(${px.toFixed(2)} ${py.toFixed(2)}) scale(${(sc * 28 / 60).toFixed(4)}) translate(-30 -30)`} opacity={(op * e).toFixed(3)}><DishGlyph id={dish} /></g></> : linePath;
           })()}
           {/* under the open strip the ground is darker: the tabs stand on the strip's edge, not run off the screen; drawn last, the rows put away slide down under it */}
           <path d={basePath} className="clock-ring-base" style={{ opacity: extra, pointerEvents: extra > 0.5 ? "auto" : "none" }} {...handlers("hub")} />

@@ -1,8 +1,7 @@
 // A recipe's icon, drawn like an app on a phone's home screen: a rounded square in a bright gradient with the dish on it,
 // shaded and glossy. The same shapes draw a quiet version for the page, in lines of the text's colour (mono), so the two can
 // cross-fade into each other: `p` is how far the colour has come in (0 = the line drawing, 1 = the full icon).
-
-let uid = 0;
+import { useId } from "react";
 // each dish: its ground's two colours and its shapes. A shape is [tag, attrs, mono]: mono "line" draws its outline in the
 // text colour, "dot" fills it in the text colour (small details), "skip" leaves it out of the line drawing (shading, gloss)
 const DISHES = {
@@ -85,10 +84,27 @@ const Shapes = ({ shapes, mono }) => shapes.map(([Tag, a, how], i) => {
     : <Tag key={i} {...rest} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />;
 });
 
+// the coloured icon as an SVG group on a 60-unit square, for drawing inside another SVG (the strip's tabs) as well as in its own
+export function DishGlyph({ id }) {
+  const dish = DISHES[id], g = `dish-g-${useId().replace(/:/g, "")}`;
+  if (!dish) return null;
+  return (
+    <g>
+      <defs>
+        <linearGradient id={g} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={dish.bg[0]} /><stop offset="1" stopColor={dish.bg[1]} /></linearGradient>
+        <linearGradient id={`${g}-gl`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.35" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+      </defs>
+      <rect x="0" y="0" width="60" height="60" rx="14" fill={`url(#${g})`} />
+      <Shapes shapes={dish.shapes} />
+      <rect x="0" y="0" width="60" height="30" rx="14" fill={`url(#${g}-gl)`} />
+      <rect x="0.5" y="0.5" width="59" height="59" rx="13.5" fill="none" stroke="#fff" strokeOpacity="0.25" />
+    </g>
+  );
+}
+
 // p: 0 shows the line drawing, 1 the coloured icon, between them a cross-fade (the colour scaling up a touch as it comes)
 export function DishIcon({ id, p = 1, size = 28, className = "" }) {
   const dish = DISHES[id]; if (!dish) return null;
-  const g = `dish-g-${id}-${(uid = (uid + 1) % 1e6)}`;
   const colour = p > 0, line = p < 1;
   return (
     <span className={`dish-icon ${className}`} style={{ width: size, height: size }} aria-hidden="true">
@@ -100,14 +116,7 @@ export function DishIcon({ id, p = 1, size = 28, className = "" }) {
       )}
       {colour && (
         <svg viewBox="0 0 60 60" width={size} height={size} style={{ opacity: p, transform: p < 1 ? `scale(${0.86 + 0.14 * p})` : undefined }}>
-          <defs>
-            <linearGradient id={g} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={dish.bg[0]} /><stop offset="1" stopColor={dish.bg[1]} /></linearGradient>
-            <linearGradient id={`${g}-gl`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#fff" stopOpacity="0.35" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
-          </defs>
-          <rect x="0" y="0" width="60" height="60" rx="14" fill={`url(#${g})`} />
-          <Shapes shapes={dish.shapes} />
-          <rect x="0" y="0" width="60" height="30" rx="14" fill={`url(#${g}-gl)`} />
-          <rect x="0.5" y="0.5" width="59" height="59" rx="13.5" fill="none" stroke="#fff" strokeOpacity="0.25" />
+          <DishGlyph id={id} />
         </svg>
       )}
     </span>
