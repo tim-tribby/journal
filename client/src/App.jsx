@@ -108,6 +108,7 @@ function flatten(books, byChapter = false) {
   return { sections: out, groups };
 }
 
+const LAST_KEY = "gospels.last";   // where the page was last read: { bookId, chapter, rel (the scroll past the chapter's top) }
 const loadMarks = () => { try { return JSON.parse(localStorage.getItem("gospels.marks") ?? "[]"); } catch { return []; } };
 const saveMarks = (m) => localStorage.setItem("gospels.marks", JSON.stringify(m));
 const uid = () => Math.random().toString(36).slice(2, 9);
@@ -255,6 +256,27 @@ export default function App() {
     window.addEventListener("orientationchange", fitStandaloneViewport);
     return () => { window.removeEventListener("resize", fitStandaloneViewport); window.removeEventListener("orientationchange", fitStandaloneViewport); };
   }, []);
+
+  // Booting up: the page opens where it was last read (the chapter, and how far into it), or failing that at the newest place on the
+  // path (the recents); a #hash deep link wins over both. Placed again once web fonts are in, since the swap reflows the whole document
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!books || restored.current) return;
+    restored.current = true;
+    if (window.location.hash) return;
+    let last = null; try { last = JSON.parse(localStorage.getItem(LAST_KEY) ?? "null"); } catch {}
+    const ev = loadEvents()[0];
+    const spot = last?.bookId ? last : ev ? { bookId: ev.bookId, chapter: ev.chapter, rel: null } : null;
+    if (!spot) return;
+    const go = () => {
+      const el = document.getElementById(`${spot.bookId}-${spot.chapter}`), m = mainRef.current;
+      if (!el || !m || !scrollRef.current.scrollTo) return;
+      if (spot.rel == null) { scrollToEl(el); return; }
+      scrollRef.current.scrollTo(el.getBoundingClientRect().top - m.getBoundingClientRect().top + spot.rel);
+    };
+    go();
+    document.fonts?.ready.then(() => requestAnimationFrame(go));
+  }, [books]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // #hash deep links (e.g. #luke or #john-3). Re-run once web fonts are in,
   // since the swap reflows the whole document.
@@ -557,6 +579,8 @@ export default function App() {
       const el = r.elY === y && r.el?.isConnected ? r.el : ((mainRef.current && domHelpers.verseAtY(mainRef.current, domHelpers.viewH() * 0.45)?.closest(".section")) ?? null);   // the nearest section to the middle, even when a heading or gap is there; the same as last tick's while the scroll stands still (the search costs a hit test of the whole page)
       r.el = el; r.elY = y;
       const bookId = el?.dataset.book, chapter = Number(el?.dataset.chapter), b = bookId && books?.find((x) => x.id === bookId);
+      // where the page is: the chapter and how far into it, for the next boot
+      if (b && restored.current && y !== r.savedY) { const ch = document.getElementById(`${bookId}-${chapter}`), m = mainRef.current; if (ch && m) { r.savedY = y; try { localStorage.setItem(LAST_KEY, JSON.stringify({ bookId, chapter, rel: Math.round(y - (ch.getBoundingClientRect().top - m.getBoundingClientRect().top)) })); } catch {} } }
       // the chapter rested on, for the places and the hours' log
       const ck = b ? `${bookId}:${chapter}` : null;
       if (ck !== r.chapterKey) { r.chapterKey = ck; r.chapterSince = now; }
