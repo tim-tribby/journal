@@ -579,27 +579,26 @@ export default function App() {
       const el = r.elY === y && r.el?.isConnected ? r.el : ((mainRef.current && domHelpers.verseAtY(mainRef.current, domHelpers.viewH() * 0.45)?.closest(".section")) ?? null);   // the nearest section to the middle, even when a heading or gap is there; the same as last tick's while the scroll stands still (the search costs a hit test of the whole page)
       r.el = el; r.elY = y;
       // the ground: grey under a screen that is mostly running text, black under one that is mostly pictures, lists and space (a recipe).
-      // Points down the text's column are tried: the share of them on a paragraph of prose (not a list's rows) decides, with a margin either
-      // way so a screen half and half does not flicker between the two. Measured when the scroll moves (and once at the start), not under the swipe's view
-      if ((y !== r.groundY || !r.groundSet) && mainRef.current && !mainRef.current.classList.contains("peeking")) {
+      // The share of the screen's height that prose paragraphs (not a list's rows) cover decides, with a margin either way so a screen half and
+      // half does not flicker between the two. Measured once the scroll has stood still a tick (not while it moves, nor under the swipe's view),
+      // from the sizes of the few sections on the screen, walked out from the one at the reading line: no hit tests, which on a page millions of
+      // pixels tall are costly enough to starve the frames (the page then painted late, blank or behind)
+      const still = y === r.tickY; r.tickY = y;
+      if (still && el && y !== r.groundY && mainRef.current && !mainRef.current.classList.contains("peeking")) {
         r.groundY = y;
-        const m = mainRef.current, mr = m.getBoundingClientRect(), cs = getComputedStyle(m), x0 = mr.left + parseFloat(cs.paddingLeft), x1 = mr.right - parseFloat(cs.paddingRight);
         const top = (scrollRef.current.pinned?.bottom ?? 0) + 8, bottom = domHelpers.viewH() - 24;
-        let hit = 0, n = 0;
-        for (let k = 0; k < 18; k++) for (const fx of [0.25, 0.6]) {
-          const e = document.elementFromPoint(x0 + (x1 - x0) * fx, top + (bottom - top) * (k + 0.5) / 18);
-          if (!e || !m.contains(e)) continue;   // under a button or the dial: not counted
-          n++;
-          const para = e.closest("p"); if (para && !para.classList.contains("rows")) hit++;
+        let s0 = el, n = 0; while (s0.previousElementSibling && n++ < 40 && s0.previousElementSibling.getBoundingClientRect().bottom > top) s0 = s0.previousElementSibling;
+        let text = 0;
+        for (let sec = s0, k = 0; sec && k < 60; sec = sec.nextElementSibling, k++) {
+          const sr = sec.getBoundingClientRect(); if (sr.top >= bottom) break; if (sr.bottom <= top) continue;
+          for (const para of sec.querySelectorAll(":scope > p")) { if (para.classList.contains("rows")) continue; const pr = para.getBoundingClientRect(); text += Math.max(0, Math.min(pr.bottom, bottom) - Math.max(pr.top, top)); }
         }
-        if (n >= 8) {
-          const share = hit / n, dark = r.groundDark ?? false;
-          const next = share > 0.55 ? false : share < 0.4 ? true : dark;
-          if (next !== r.groundDark || !r.groundSet) {
-            r.groundDark = next; r.groundSet = true;
-            document.documentElement.style.setProperty("--ground", next ? "#000000" : "#2b3031"); document.documentElement.classList.toggle("ground-dark", next);   // the surfaces over it take black's own palette (styles.css)
-            document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next ? "#000000" : "#2b3031");
-          }
+        const share = text / Math.max(1, bottom - top), dark = r.groundDark ?? false;
+        const next = share > 0.55 ? false : share < 0.4 ? true : dark;
+        if (next !== r.groundDark || !r.groundSet) {
+          r.groundDark = next; r.groundSet = true;
+          document.documentElement.style.setProperty("--ground", next ? "#000000" : "#2b3031"); document.documentElement.classList.toggle("ground-dark", next);   // the surfaces over it take black's own palette (styles.css)
+          document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next ? "#000000" : "#2b3031");
         }
       }
       const bookId = el?.dataset.book, chapter = Number(el?.dataset.chapter), b = bookId && books?.find((x) => x.id === bookId);
